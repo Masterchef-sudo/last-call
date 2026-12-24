@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6bkjvbfhx4vd"
-path="res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.jpg-3eecd86da351014fb5c809d9091fd0e3.ctex"
+path.s3tc="res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.jpg-3eecd86da351014fb5c809d9091fd0e3.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c7cf3aa49994d382755a4dfe72776a1c"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/marble_bust_01_marble_bust_01_rough_1k.jpg"
-dest_files=["res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.jpg-3eecd86da351014fb5c809d9091fd0e3.ctex"]
+dest_files=["res://.godot/imported/marble_bust_01_marble_bust_01_rough_1k.jpg-3eecd86da351014fb5c809d9091fd0e3.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wgc7cm7qdp3a"
-path="res://.godot/imported/bull_head_bull_head_nor_gl_1k.jpg-505e92303f03189de2d4a3ed5132e387.ctex"
+path.s3tc="res://.godot/imported/bull_head_bull_head_nor_gl_1k.jpg-505e92303f03189de2d4a3ed5132e387.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b96b6edc0e18d2d7d234799aec94b67f"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bull_head_bull_head_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/bull_head_bull_head_nor_gl_1k.jpg-505e92303f03189de2d4a3ed5132e387.ctex"]
+dest_files=["res://.godot/imported/bull_head_bull_head_nor_gl_1k.jpg-505e92303f03189de2d4a3ed5132e387.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

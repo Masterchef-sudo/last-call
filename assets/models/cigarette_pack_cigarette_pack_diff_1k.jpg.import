@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qprb2epohkoj"
-path="res://.godot/imported/cigarette_pack_cigarette_pack_diff_1k.jpg-f8cb95a8db2f537de3843542f0a590d1.ctex"
+path.s3tc="res://.godot/imported/cigarette_pack_cigarette_pack_diff_1k.jpg-f8cb95a8db2f537de3843542f0a590d1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "77c7d30bdf9353e8cf3ab5a25f77d8d1"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/cigarette_pack_cigarette_pack_diff_1k.jpg"
-dest_files=["res://.godot/imported/cigarette_pack_cigarette_pack_diff_1k.jpg-f8cb95a8db2f537de3843542f0a590d1.ctex"]
+dest_files=["res://.godot/imported/cigarette_pack_cigarette_pack_diff_1k.jpg-f8cb95a8db2f537de3843542f0a590d1.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

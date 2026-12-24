@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1jduxvd40f4s"
-path="res://.godot/imported/carved_wooden_elephant_carved_wooden_elephant_diff_1k.jpg-952312a16e50f6f9416d302592126395.ctex"
+path.s3tc="res://.godot/imported/carved_wooden_elephant_carved_wooden_elephant_diff_1k.jpg-952312a16e50f6f9416d302592126395.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "01427010ee1e2235fbb74092c1663994"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/carved_wooden_elephant_carved_wooden_elephant_diff_1k.jpg"
-dest_files=["res://.godot/imported/carved_wooden_elephant_carved_wooden_elephant_diff_1k.jpg-952312a16e50f6f9416d302592126395.ctex"]
+dest_files=["res://.godot/imported/carved_wooden_elephant_carved_wooden_elephant_diff_1k.jpg-952312a16e50f6f9416d302592126395.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

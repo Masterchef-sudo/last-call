@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nb2vcqc7ypo8"
-path="res://.godot/imported/brass_pot_01_brass_pot_01_diff_1k.jpg-a4a88f6ff42e6fb3055f5d99a486d7b6.ctex"
+path.s3tc="res://.godot/imported/brass_pot_01_brass_pot_01_diff_1k.jpg-a4a88f6ff42e6fb3055f5d99a486d7b6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3edb4bcfbd150cffd5860c8ab024da6a"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/brass_pot_01_brass_pot_01_diff_1k.jpg"
-dest_files=["res://.godot/imported/brass_pot_01_brass_pot_01_diff_1k.jpg-a4a88f6ff42e6fb3055f5d99a486d7b6.ctex"]
+dest_files=["res://.godot/imported/brass_pot_01_brass_pot_01_diff_1k.jpg-a4a88f6ff42e6fb3055f5d99a486d7b6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

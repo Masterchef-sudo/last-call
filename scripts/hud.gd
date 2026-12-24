@@ -1,16 +1,18 @@
 class_name Hud
 extends CanvasLayer
 ## 2D layer. Rule: the bar itself shows things, this layer only shows what the bar can not.
-## Everything here looks like old print: ink on paper, one text font, one poster font, one hand.
+## No boxes: light words on a soft shadow, one text font, one poster font, one hand.
 signal advanced
 signal chosen(i: int)
 const CREAM := Color("efe3c6")
 const GOLD := Color("f0c558")
-const RED := Color("c4261e")
+const RED := Color("e4553f")
 const DIM := Color("b3a283")
-const INK := Color("1c1517")
-const FADED := Color("7c6a55")
-const PAPER: Texture2D = preload("res://assets/tex/paper.png")
+const INK := Color("efe3c6")
+const BLACK := Color("14100f")
+const FADED := Color("b9a98a")
+const CARD: Texture2D = preload("res://assets/tex/card.png")
+const SHADE: Texture2D = preload("res://assets/tex/shade.png")
 var f20: Font = preload("res://assets/fonts/OldStandard-Bold.ttf")
 var f40: Font = preload("res://assets/fonts/Ultra.ttf")
 var hand: Font = preload("res://assets/fonts/Kalam.ttf")
@@ -71,13 +73,14 @@ func put(l: Control, r: Rect2, parent: Control, al := HORIZONTAL_ALIGNMENT_LEFT)
 	if l is Label:
 		l.horizontal_alignment = al
 
+## A soft shadow behind the words. No edges, so nothing looks glued on.
 func paper(r: Rect2, parent: Control) -> NinePatchRect:
 	var p := NinePatchRect.new()
-	p.texture = PAPER
-	p.region_rect = Rect2(Vector2(fmod(r.position.x * 7.0, 300), 40), r.size * 2.0)
-	p.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_STRETCH
+	p.texture = SHADE
+	for i in 4:
+		p.set_patch_margin(i, 34)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(p, r, parent)
+	put(p, r.grow(16), parent)
 	return p
 
 func rule(r: Rect2, parent: Control, col := INK) -> void:
@@ -88,7 +91,7 @@ func rule(r: Rect2, parent: Control, col := INK) -> void:
 
 func cut(name_: String, r: Rect2, parent: Control) -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = load("res://assets/tex/cut_%s.png" % name_)
+	t.texture = load("res://assets/tex/cut_%s_l.png" % name_)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -122,8 +125,7 @@ func _ready() -> void:
 		cross.draw_circle(Vector2(320, 180), 1.7 if cross_hot else 0.9, CREAM if cross_hot else Color(CREAM, 0.7), true, -1, true))
 	root.add_child(card)
 	root.add_child(speech)
-	paper(Rect2(120, 248, 400, 94), speech)
-	rule(Rect2(126, 253, 388, 1), speech)
+	paper(Rect2(96, 240, 448, 108), speech)
 	speech_n = label(11, RED, f40); put(speech_n, Rect2(134, 257, 300, 16), speech)
 	speech_t = label(13, INK); put(speech_t, Rect2(134, 273, 372, 46), speech)
 	speech_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -132,7 +134,7 @@ func _ready() -> void:
 	put(btns, Rect2(134, 321, 374, 17), speech)
 	speech.hide()
 
-## Ink on paper. Hover turns it over: paper on ink.
+## Just a word with a thin line under it. Hover fills it in.
 func button(text: String, act: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -141,19 +143,19 @@ func button(text: String, act: Callable) -> Button:
 	b.add_theme_font_size_override("font_size", 12)
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		var s := StyleBoxFlat.new()
-		s.bg_color = { "normal": Color("e6d9b8"), "hover": INK, "pressed": RED, "disabled": Color("cdbf9f") }[st]
-		s.border_color = INK if st != "disabled" else Color("a89877")
-		s.set_border_width_all(1)
+		s.bg_color = { "normal": Color(0, 0, 0, 0.0), "hover": INK, "pressed": RED, "disabled": Color(0, 0, 0, 0.0) }[st]
+		s.border_color = Color(INK, 0.55) if st != "disabled" else Color(INK, 0.15)
+		s.border_width_bottom = 1
 		s.content_margin_left = 8
 		s.content_margin_right = 8
 		s.content_margin_top = 0
 		s.content_margin_bottom = 0
 		b.add_theme_stylebox_override(st, s)
 	b.add_theme_color_override("font_color", INK)
-	b.add_theme_color_override("font_hover_color", CREAM)
-	b.add_theme_color_override("font_pressed_color", CREAM)
-	b.add_theme_color_override("font_hover_pressed_color", CREAM)
-	b.add_theme_color_override("font_disabled_color", Color("9a8a6c"))
+	b.add_theme_color_override("font_hover_color", BLACK)
+	b.add_theme_color_override("font_pressed_color", BLACK)
+	b.add_theme_color_override("font_hover_pressed_color", BLACK)
+	b.add_theme_color_override("font_disabled_color", Color("7a6d58"))
 	b.pressed.connect(act)
 	return b
 
@@ -211,17 +213,15 @@ func night_card(title: String, rows: Array) -> void:
 	for c in card.get_children():
 		c.queue_free()
 	var h := 58 + rows.size() * 17
-	paper(Rect2(210, 70, 220, h), card)
-	rule(Rect2(216, 75, 208, 2), card)
-	rule(Rect2(216, 79, 208, 1), card)
+	paper(Rect2(2, 70, 268, h + 16), card)
 	var a := label(26, INK, f40)
 	a.text = title
-	put(a, Rect2(210, 82, 220, 32), card, HORIZONTAL_ALIGNMENT_CENTER)
-	var y := 116
+	put(a, Rect2(16, 86, 240, 32), card, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := 120
 	for r in rows:
 		var l := label(12, RED if r[1] == GOLD else INK)
 		l.text = r[0]
-		put(l, Rect2(210, y, 220, 18), card, HORIZONTAL_ALIGNMENT_CENTER)
+		put(l, Rect2(6, y, 260, 18), card, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 17
 	card_t = 3.6 + rows.size() * 0.9
 
@@ -271,9 +271,8 @@ func tip(t: String, d: String) -> void:
 		var h := 25 + 14 * lines
 		var cx := 545.0 if tip_side else 320.0
 		var y := 196.0 if tip_side else 330.0 - h
-		tip_bg.size = Vector2(w, h)
-		tip_bg.position = Vector2(cx - w / 2, y)
-		tip_bg.region_rect = Rect2(60, 40, w * 2, h * 2)
+		tip_bg.size = Vector2(w + 70, h + 44)
+		tip_bg.position = Vector2(cx - w / 2 - 35, y - 22)
 		tip_t.position = Vector2(cx - 200, y + 3)
 		tip_d.position = Vector2(cx - 220, y + 19)
 

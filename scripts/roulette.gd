@@ -39,12 +39,12 @@ var cousin: Node3D
 func setup(main) -> void:
 	m = main
 	var wood = m.mat(Color(1.0, 0.7, 0.5), 0.6, 0, "wood_table_worn", 1.2, true)
-	var dark = m.mat(Color(0.9, 0.6, 0.45), 0.8, 0, "dark_paneled_wood", 1.3, true)
 	var felt = m.mat(Color(0.06, 0.29, 0.17), 1.0, 0, "hessian_230", 3.0, true)
 	var brass = m.mat(Color(0.85, 0.58, 0.22), 0.3, 0.7)
 	m.box(Vector3(0, 0.79, 0), Vector3(1.78, 0.07, 0.94), wood, self)
 	m.box(Vector3(0, 0.829, 0), Vector3(1.68, 0.012, 0.84), felt, self)
-	m.box(Vector3(0, 0.38, 0), Vector3(1.3, 0.76, 0.5), dark, self)
+	var legs: Node3D = m.prop("WoodenTable_03", Vector3.ZERO, 1.0, 0, self)
+	legs.scale = Vector3(1.30, 0.92, 1.55)
 	for z in [-0.445, 0.445]:
 		m.box(Vector3(0, 0.84, z), Vector3(1.78, 0.03, 0.05), wood, self)
 	for x in [-0.865, 0.865]:

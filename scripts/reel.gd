@@ -3,7 +3,7 @@ extends Node3D
 ## One physical reel: a drum with 12 faces.
 signal landed
 const N := 12
-const R := 0.3
+const R := 0.2
 var faces: Array[MeshInstance3D] = []
 var mats: Array
 var p := 0.0
@@ -53,15 +53,6 @@ func start(col: Array, turns: int, spd: float) -> void:
 	want = col
 	target = round(p) + turns
 	speed = spd
-	spinning = true
-	placed = false
-
-## One step down. Only the new top picture changes.
-func nudge(col: Array) -> void:
-	rest()
-	want = col
-	target = round(p) + 1
-	speed = 6.0
 	spinning = true
 	placed = false
 

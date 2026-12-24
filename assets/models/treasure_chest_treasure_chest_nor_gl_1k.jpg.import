@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bseqjq7v3p2t3"
-path="res://.godot/imported/treasure_chest_treasure_chest_nor_gl_1k.jpg-da070635a7d6001072feea07cc63d08f.ctex"
+path.s3tc="res://.godot/imported/treasure_chest_treasure_chest_nor_gl_1k.jpg-da070635a7d6001072feea07cc63d08f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ef908ef37334a26fb56f18b87d78d041"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/treasure_chest_treasure_chest_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/treasure_chest_treasure_chest_nor_gl_1k.jpg-da070635a7d6001072feea07cc63d08f.ctex"]
+dest_files=["res://.godot/imported/treasure_chest_treasure_chest_nor_gl_1k.jpg-da070635a7d6001072feea07cc63d08f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

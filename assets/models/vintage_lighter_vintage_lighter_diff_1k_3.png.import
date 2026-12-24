@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ng5m5fwhmxhl"
-path="res://.godot/imported/vintage_lighter_vintage_lighter_diff_1k_3.png-728d6aca241d7276ec7dc77531e1427c.ctex"
+path.s3tc="res://.godot/imported/vintage_lighter_vintage_lighter_diff_1k_3.png-728d6aca241d7276ec7dc77531e1427c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4c7db5e1ed473bb9b8bf46a952e3de23"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/vintage_lighter_vintage_lighter_diff_1k_3.png"
-dest_files=["res://.godot/imported/vintage_lighter_vintage_lighter_diff_1k_3.png-728d6aca241d7276ec7dc77531e1427c.ctex"]
+dest_files=["res://.godot/imported/vintage_lighter_vintage_lighter_diff_1k_3.png-728d6aca241d7276ec7dc77531e1427c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cavvu7kbvr3jn"
-path="res://.godot/imported/street_rat_street_rat_arm_1k.jpg-64dcd84ad678b35998428a2183a07a0e.ctex"
+path.s3tc="res://.godot/imported/street_rat_street_rat_arm_1k.jpg-64dcd84ad678b35998428a2183a07a0e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ea9fa0c1256b57a0041c2ba6e37793c1"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/street_rat_street_rat_arm_1k.jpg"
-dest_files=["res://.godot/imported/street_rat_street_rat_arm_1k.jpg-64dcd84ad678b35998428a2183a07a0e.ctex"]
+dest_files=["res://.godot/imported/street_rat_street_rat_arm_1k.jpg-64dcd84ad678b35998428a2183a07a0e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

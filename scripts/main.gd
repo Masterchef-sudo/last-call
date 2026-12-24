@@ -2,13 +2,25 @@ extends Node3D
 ## Scene, input and night flow. Numbers live in rules.gd.
 
 const VIEWS := {
-	"title": [Vector3(0.55, 1.5, 2.1), Vector3(-1.35, 1.38, -0.9), 60.0],
-	"machine": [Vector3(0.0, 1.5, 0.36), Vector3(0.0, 1.33, -1.0), 54.0],
-	"roulette": [Vector3(0.88, 1.86, 2.95), Vector3(1.70, 0.84, 2.95), 56.0],
-	"wheel": [Vector3(1.28, 1.52, 2.42), Vector3(1.74, 0.86, 2.41), 48.0],
-	"spin": [Vector3(0.0, 1.47, 0.22), Vector3(0.0, 1.37, -1.0), 51.0],
+	"title": [Vector3(-1.0, 1.62, 3.0), Vector3(1.05, 1.52, -1.2), 60.0],
+	"machine": [Vector3(0.0, 1.62, 0.36), Vector3(0.0, 1.455, -0.88), 54.0],
+	"roulette": [Vector3(0.03, 1.86, 2.3), Vector3(-0.79, 0.84, 2.3), 56.0],
+	"wheel": [Vector3(-0.37, 1.52, 2.83), Vector3(-0.83, 0.86, 2.84), 48.0],
+	"spin": [Vector3(0.0, 1.43, 0.06), Vector3(0.0, 1.315, -0.88), 50.0],
 }
-const LINE_COL := [Color("ffd23a"), Color("4fd1ff"), Color("7dff6a"), Color("ff7ad0"), Color("ff8a3a")]
+## Where things stand in the pub.
+const UP := 0.6
+const VINCE_AT := Vector3(5.12, 2.30, 0.03)
+const VINCE_YAW := -PI / 2
+const BAR_SPOT := Vector3(3.62, 0.62, 0.0)
+const TILL_AT := Vector3(4.61, 2.32, 1.07)
+const TILL_SPOT := Vector3(3.72, 0.62, 0.82)
+const GUEST_AT := Vector3(1.98, 0.0, 4.45)
+const STILL_AT := Vector3(4.55, 1.5, 5.15)
+const FACE := Transform3D(Basis(Vector3.RIGHT, -0.1753), Vector3(0, 0.7235, 0.0243))
+const CW := 0.1345
+const WINDOW_Y := 0.054
+const LINE_COL := [Color("ffd23a"), Color("4fd1ff"), Color("7dff6a"), Color("ff7ad0"), Color("ff8a3a"), Color("b48cff"), Color("ff5a4a"), Color("5affd0"), Color("d8ff4a"), Color("6a9bff"), Color("ffb0b0")]
 const GOODS := {
 	"beer": ["BEER", "+1 spin.  Drunk +1.  Each one costs more."],
 	"vodka": ["VODKA", "Next win +1x.  Drunk +2.  Each one costs more."],
@@ -18,7 +30,7 @@ const GOODS := {
 }
 const PROP := {
 	"wedge": ["lemon", 1.7], "poison": ["drain_cleaner", 0.95], "bull": ["bull_head", 0.42], "nag": ["horse_head", 0.45],
-	"goblet": ["brass_goblets:brass_goblet_01", 0.75], "ashtray": ["wooden_bowl_01", 0.6], "duck": ["rubber_duck_toy", 0.6], "pot": ["brass_pot_01", 0.6],
+	"goblet": ["brass_goblets:brass_goblet_01", 0.75], "ashtray": ["wooden_bowl_01", 0.6], "duck": ["jug_01", 0.5], "pot": ["brass_pot_01", 0.6],
 	"lighter": ["vintage_lighter", 2.6], "bucket": ["wooden_bucket_01", 0.45], "trap": ["mousetrap", 1.9], "watch": ["pocket_watch", 2.4],
 	"gnome": ["garden_gnome", 0.42], "alarm": ["alarm_clock_01", 1.3], "lens": ["magnifying_glass_01", 0.75], "bust": ["marble_bust_01", 0.42], "bulb": ["lightbulb_01", 1.8],
 	"apple": ["food_apple_01", 1.6], "can": ["metal_jerrycan", 0.42], "boombox": ["boombox", 0.36], "chest": ["treasure_chest", 0.23], "elephant": ["carved_wooden_elephant", 1.7],
@@ -46,6 +58,7 @@ var held := 0.0
 var run_cheese := 0
 var tv := TvShow.new()
 var deed: Array = []
+var deed_frame: Array = []
 var level_l: Label
 var cont_btn: Button
 var locked_mat: StandardMaterial3D
@@ -57,7 +70,6 @@ var tv_i := 0
 var tv_light: OmniLight3D
 var tv_label: Label3D
 var tv_screen: MeshInstance3D
-const TV_POS := Vector3(2.127, 1.959, 2.947)
 var clock_node: Node3D
 var knocks := 0
 var darts: Array = []
@@ -103,7 +115,25 @@ var pops: Array = []
 var pop_tw := {}
 var line_lamps: Array = []
 var deck := {}
-var nudge_l: Label3D
+var base := Transform3D.IDENTITY
+var bar_base := Transform3D(Basis(Vector3.UP, PI), Vector3(2.68, 0.94, 0.15))
+var still_base := Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(4.6, UP, 3.0))
+var tv_base := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.42, 0.74, 1.13))
+var dart_base := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.02, 0.22, 0.30))
+var face_n: Node3D
+var top_n: Node3D
+var top_mat: StandardMaterial3D
+var candle: StandardMaterial3D
+var candle_l: OmniLight3D
+var lines_l: Label3D
+var jack_l: Label3D
+var skel: Skeleton3D
+var head_i := -1
+var head_rest: Basis
+var juke_l: OmniLight3D
+var head_yaw := 0.0
+var head_pitch := 0.0
+var fans: Array = []
 var led_t := ""
 var idle_t := 0.0
 var carry: Node3D
@@ -116,11 +146,9 @@ var own_hots: Array = []
 var stock_hots: Array = []
 var radio_list: Array = []
 var radio_i := 0
-var radio_gap := 2.0
-var radio_on := true
+var radio_gap := 0.6
 var win_run := 0
 var stuck_t := 0.0
-var fan_blades: Node3D
 var nephew: Node3D
 var nephew_t := 6.0
 var drawer: Node3D
@@ -137,9 +165,6 @@ var symmat: Array = []
 var lever: Node3D
 var led: Label3D
 var pay_labels: Array = []
-var bulbs: Array = []
-var bulb_mat_on: StandardMaterial3D
-var bulb_mat_off: StandardMaterial3D
 var bulb_mode := 0
 var rat: Node3D
 var rat_home: Transform3D
@@ -173,7 +198,6 @@ var save := { "best": 0, "keep": "", "asc": 0, "cheese": 0, "perks": {}, "owner"
 var tried_smoke_hint := false
 var auto := false
 var guard_until := 0.0
-var ball_mat: StandardMaterial3D
 
 # ---------------------------------------------------------------- setup
 
@@ -182,8 +206,8 @@ func _ready() -> void:
 	g.rng.randomize()
 	load_save()
 	setup_audio()
-	hl_idle = overlay(0.17)
-	hl_hot = overlay(0.34)
+	hl_idle = overlay(0.05)
+	hl_hot = overlay(0.17)
 	build_room()
 	build_machine()
 	build_bar()
@@ -193,7 +217,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cam.near = 0.03
 	add_child(player)
-	player.place(Vector3(0.7, 0.02, 1.7), 0.35)
+	player.place(BAR_SPOT, -PI / 2)
 	player.stepped.connect(func(): play("step%d" % randi_range(1, 5), -17, randf_range(0.9, 1.05)))
 	set_view("title", 0.0)
 	var pl := CanvasLayer.new()
@@ -267,7 +291,7 @@ func setup_audio() -> void:
 	music.bus = "Radio"
 	music.volume_db = -17.0
 	add_child(music)
-	music.finished.connect(func(): radio_gap = randf_range(35.0, 80.0))
+	music.finished.connect(func(): radio_gap = randf_range(5.0, 12.0) if juke == 0 else randf_range(20.0, 45.0))
 	sfx["spin"].loop = true
 	spin_snd.stream = sfx["spin"]
 	spin_snd.volume_db = -13
@@ -283,7 +307,7 @@ func setup_audio() -> void:
 	bub.volume_db = -14
 	bub.max_distance = 3.5
 	bub.unit_size = 1.0
-	bub.position = Vector3(2.1, 1, 0.4)
+	bub.position = STILL_AT
 	add_child(bub)
 
 func play(n: String, db := -6.0, pitch := 1.0) -> void:
@@ -342,9 +366,13 @@ func box(pos: Vector3, size: Vector3, m: Material, parent: Node3D = self) -> Mes
 	b.size = size
 	n.mesh = b
 	n.material_override = m
-	n.position = pos
+	n.transform = local(pos, parent)
 	parent.add_child(n)
 	return n
+
+func local(pos: Vector3, parent: Node3D, yaw := 0.0) -> Transform3D:
+	var tr := Transform3D(Basis(Vector3.UP, yaw), pos)
+	return base * tr if parent == self else tr
 
 func cyl(pos: Vector3, r: float, h: float, m: Material, parent: Node3D = self, r2 := -1.0) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -355,7 +383,7 @@ func cyl(pos: Vector3, r: float, h: float, m: Material, parent: Node3D = self, r
 	c.radial_segments = 20
 	n.mesh = c
 	n.material_override = m
-	n.position = pos
+	n.transform = local(pos, parent)
 	parent.add_child(n)
 	return n
 
@@ -373,9 +401,8 @@ func prop(id: String, pos: Vector3, s := 1.0, yaw := 0.0, parent: Node3D = self)
 		sc.free()
 	else:
 		holder.add_child(sc)
-	holder.position = pos
+	holder.transform = local(pos, parent, deg_to_rad(yaw))
 	holder.scale = Vector3.ONE * s
-	holder.rotation.y = deg_to_rad(yaw)
 	parent.add_child(holder)
 	return holder
 
@@ -383,7 +410,7 @@ func paint(n: Node, m: Material) -> void:
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		c.material_override = m
 
-func text3(txt: String, pos: Vector3, yaw: float, size: int, col: Color, px := 0.001, font: Font = null) -> Label3D:
+func text3(txt: String, pos: Vector3, yaw: float, size: int, col: Color, px := 0.001, font: Font = null, parent: Node3D = self) -> Label3D:
 	var l := Label3D.new()
 	l.text = txt
 	l.font = font if font else hud.f20
@@ -391,25 +418,22 @@ func text3(txt: String, pos: Vector3, yaw: float, size: int, col: Color, px := 0
 	l.pixel_size = px
 	l.outline_size = 0
 	l.modulate = col
-	l.position = pos
-	l.rotation.y = deg_to_rad(yaw)
+	l.transform = local(pos, parent, deg_to_rad(yaw))
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	add_child(l)
+	parent.add_child(l)
 	return l
 
-## A piece of paper with ink on it.
+## A dark worn card with light words on it.
 func note3(txt: String, pos: Vector3, yaw: float, w: float, h: float, size: int, font: Font = null, col := Hud.INK, parent: Node3D = self) -> Label3D:
 	var b := Node3D.new()
-	b.position = pos
-	b.rotation.y = deg_to_rad(yaw)
+	b.transform = local(pos, parent, deg_to_rad(yaw))
 	parent.add_child(b)
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(w, h)
 	q.mesh = qm
 	var pm := StandardMaterial3D.new()
-	pm.albedo_texture = Hud.PAPER
-	pm.albedo_color = Color(0.92, 0.9, 0.86)
+	pm.albedo_texture = Hud.CARD
 	pm.uv1_scale = Vector3(minf(1.0, w * 1.2), minf(1.0, h * 2.0), 1)
 	pm.uv1_offset = Vector3(randf() * 0.4, randf() * 0.4, 0)
 	pm.roughness = 1.0
@@ -430,7 +454,7 @@ func note3(txt: String, pos: Vector3, yaw: float, w: float, h: float, size: int,
 
 func omni(pos: Vector3, col: Color, e: float, r: float, shadow := false) -> OmniLight3D:
 	var l := OmniLight3D.new()
-	l.position = pos
+	l.position = base * pos
 	l.light_color = col
 	l.light_energy = e
 	l.omni_range = r
@@ -446,7 +470,7 @@ func hot(node: Node3D, center: Vector3, size: Vector3, v: String, title: Callabl
 	s.size = size
 	c.shape = s
 	a.add_child(c)
-	a.position = center
+	a.transform = base * Transform3D(Basis.IDENTITY, center)
 	add_child(a)
 	var h := { "node": node, "area": a, "view": v, "title": title, "desc": desc, "act": act, "scale": node.scale if node else Vector3.ONE }
 	a.set_meta("h", h)
@@ -467,14 +491,14 @@ func shine(n: Node, m: Material) -> void:
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		c.material_overlay = m
 
-func solid(pos: Vector3, size: Vector3) -> void:
+func solid(pos: Vector3, size: Vector3, roll := 0.0) -> void:
 	var b := StaticBody3D.new()
 	var c := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = size
 	c.shape = sh
 	b.add_child(c)
-	b.position = pos
+	b.transform = base * Transform3D(Basis(Vector3.BACK, roll), pos)
 	add_child(b)
 
 func smoke_fx(pos: Vector3, amount: int, size: float, alpha: float, rise := 0.18) -> CPUParticles3D:
@@ -515,101 +539,154 @@ func smoke_fx(pos: Vector3, amount: int, size: float, alpha: float, rise := 0.18
 	m.albedo_texture = gt
 	q.material = m
 	p.mesh = q
-	p.position = pos
+	p.position = base * pos
 	add_child(p)
 	return p
 
 # ---------------------------------------------------------------- the bar
 
+## x0 to x1, z0 to z1 on the floor, from y0 to y1.
+func wall_box(x0: float, x1: float, z0: float, z1: float, y0 := 0.0, y1 := 3.0) -> void:
+	solid(Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Vector3(x1 - x0, y1 - y0, z1 - z0))
+
+## A lamp on a cable with a real cone of light under it.
+func pendant(at: Vector3, e: float, r := 3.2, angle := 58.0, shadow := true) -> void:
+	prop("pendant", at, 1.0, randf() * 90)
+	var s := SpotLight3D.new()
+	s.position = at - Vector3(0, 1.16, 0)
+	s.rotation.x = -PI / 2
+	s.light_color = Color(1.0, 0.72, 0.42)
+	s.light_energy = e
+	s.spot_range = r
+	s.spot_angle = angle
+	s.spot_angle_attenuation = 0.7
+	s.shadow_enabled = shadow
+	s.shadow_bias = 0.03
+	add_child(s)
+	var b := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.032
+	sm.height = 0.064
+	b.mesh = sm
+	b.material_override = glow(Color(1.0, 0.75, 0.42), 3.0)
+	b.position = at - Vector3(0, 1.15, 0)
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(b)
+	omni(at - Vector3(0, 1.45, 0), Color(1.0, 0.7, 0.42), e * 0.10, 1.9)
+
 func build_room() -> void:
 	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.02, 0.015, 0.015)
+	var pano := PanoramaSkyMaterial.new()
+	pano.panorama = load("res://assets/tex/night.hdr")
+	pano.energy_multiplier = 0.35
+	var sky := Sky.new()
+	sky.sky_material = pano
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.55, 0.45, 0.5)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color(0.46, 0.50, 0.62)
+	env.ambient_light_energy = 0.16
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 1.3
 	env.glow_enabled = true
-	env.glow_intensity = 0.4
-	env.glow_bloom = 0.04
+	env.glow_intensity = 0.5
+	env.glow_bloom = 0.05
 	env.glow_hdr_threshold = 0.95
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	env.ssao_enabled = true
-	env.ssao_radius = 0.6
-	env.ssao_intensity = 2.2
+	env.ssao_radius = 0.7
+	env.ssao_intensity = 2.6
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.02
-	env.volumetric_fog_albedo = Color(0.9, 0.8, 0.7)
-	env.volumetric_fog_length = 9.0
-	env.volumetric_fog_ambient_inject = 0.15
-	var wood := mat(Color(1.0, 0.72, 0.55), 0.8, 0, "dark_paneled_wood", 0.9, true)
-	var wall := mat(Color(0.42, 0.52, 0.42), 1.0, 0, "plastered_wall_03", 0.6, true)
-	var brick := mat(Color(1.0, 0.8, 0.7), 1.0, 0, "brick_wall_10", 0.8, true)
-	var floor_m := mat(Color(0.8, 0.62, 0.5), 0.85, 0, "old_wood_floor", 0.8, true)
-	box(Vector3(0, -0.05, 1.7), Vector3(5.4, 0.1, 6.6), floor_m)
-	box(Vector3(0, 2.8, 1.7), Vector3(5.4, 0.1, 6.6), mat(Color(0.35, 0.28, 0.24), 0.9, 0, "old_wood_floor", 0.6, true))
-	for zz in [[-1.5, -1.52, 1.0], [4.95, 4.97, -1.0]]:
-		box(Vector3(0, 0.6, zz[0]), Vector3(5.4, 1.2, 0.1), wood)
-		box(Vector3(0, 2.0, zz[1]), Vector3(5.4, 1.7, 0.1), wall)
-		box(Vector3(0, 1.21, zz[0] + 0.06 * zz[2]), Vector3(5.4, 0.05, 0.06), wood)
-	box(Vector3(-2.72, 1.4, 1.7), Vector3(0.1, 2.9, 6.6), wood)
-	box(Vector3(2.72, 1.4, 1.7), Vector3(0.1, 2.9, 6.6), brick)
-	for x in [-1.8, 0.0, 1.8]:
-		box(Vector3(x, 2.68, 1.7), Vector3(0.16, 0.16, 6.5), mat(Color(0.5, 0.36, 0.28), 0.8, 0, "wood_table_worn", 1.0, true))
-	solid(Vector3(0, -0.1, 1.7), Vector3(6, 0.2, 7))
-	solid(Vector3(0, 1, -1.5), Vector3(6, 3, 0.1)); solid(Vector3(0, 1, 4.95), Vector3(6, 3, 0.1))
-	solid(Vector3(-2.7, 1, 1.7), Vector3(0.1, 3, 7)); solid(Vector3(2.7, 1, 1.7), Vector3(0.1, 3, 7))
-	# stuff on the back wall
-	prop("dartboard", Vector3(-1.45, 1.55, -1.44), 1.0)
-	prop("fancy_picture_frame_01", Vector3(1.45, 1.55, -1.45), 1.0)
-	prop("wine_barrel_01", Vector3(-1.3, 0, -1.02), 1.0, 30)
-	solid(Vector3(-1.3, 0.5, -1.02), Vector3(0.75, 1, 0.75))
-	prop("wooden_crate_01", Vector3(1.4, 0, -1.15), 1.0, 10)
-	prop("wooden_crate_01", Vector3(1.45, 0.36, -1.17), 0.9, -14)
-	solid(Vector3(1.4, 0.4, -1.15), Vector3(0.9, 0.9, 0.5))
-	prop("old_tyre", Vector3(2.4, 0.3, -1.25), 1.0, -50)
-	for st in [Vector3(-1.32, 0, 1.15), Vector3(-1.34, 0, -0.45)]:
-		prop("bar_chair_round_01", st, 1.0, 20)
-		solid(st + Vector3(0, 0.4, 0), Vector3(0.36, 0.8, 0.36))
-	# the back half of the room
-	prop("bar_chair_round_01", Vector3(0.95, 0, 4.1), 0.85, 50)
-	solid(Vector3(0.95, 0.4, 4.1), Vector3(0.36, 0.8, 0.36))
-	solid(Vector3(1.75, 0.5, 2.95), Vector3(0.96, 1.0, 1.8))
-	prop("Sofa_01", Vector3(-2.2, 0, 3.5), 1.0, 90)
-	solid(Vector3(-2.2, 0.4, 3.5), Vector3(0.75, 0.8, 1.6))
-	clock_node = prop("vintage_grandfather_clock_01", Vector3(2.4, 0, 1.45), 0.95, -90)
-	solid(Vector3(2.4, 1, 1.45), Vector3(0.5, 2, 0.65))
-	prop("Television_01", Vector3(2.3, 1.75, 3.0), 0.8, -90)
-	box(Vector3(2.42, 1.73, 3.0), Vector3(0.5, 0.04, 0.6), wood)
-	prop("metal_trash_can", Vector3(-0.95, 0, 4.55), 0.8, 30)
-	prop("trashbag", Vector3(-1.5, 0, 4.55), 0.9, 70)
-	solid(Vector3(-1.2, 0.4, 4.55), Vector3(1.1, 0.8, 0.5))
-	prop("WetFloorSign_01", Vector3(-0.6, 0, 3.7), 1.0, 25)
-	prop("hanging_picture_frame_02", Vector3(-1.75, 1.75, 4.88), 1.0, 180)
-	box(Vector3(0.1, 0.006, 2.2), Vector3(1.5, 0.012, 2.3), mat(Color(0.62, 0.3, 0.26), 1.0, 0, "dirty_carpet", 0.9, true))
-	# the door
-	box(Vector3(0.35, 1.05, 4.88), Vector3(0.95, 2.1, 0.06), mat(Color(0.5, 0.2, 0.15), 0.8, 0, "wood_table_worn", 1.1, true))
-	for dx in [-0.53, 0.53]:
-		box(Vector3(0.35 + dx, 1.07, 4.87), Vector3(0.1, 2.2, 0.1), wood)
-	box(Vector3(0.35, 2.17, 4.87), Vector3(1.16, 0.1, 0.1), wood)
-	cyl(Vector3(0.72, 1.0, 4.82), 0.03, 0.05, mat(Color(0.85, 0.58, 0.22), 0.3, 0.7)).rotation.x = PI / 2
-	var ex := text3("EXIT (AFTER YOU PAY)", Vector3(0.35, 2.34, 4.85), 180, 90, Color(0.5, 1.6, 0.6), 0.0013, hud.f20)
-	ex.shaded = false
-	omni(Vector3(0.35, 2.2, 4.4), Color(0.4, 1.0, 0.5), 0.35, 1.4)
-	hot(null, Vector3(0.35, 1.0, 4.8), Vector3(1.0, 2.0, 0.2), "walk", func(): return "THE DOOR", func(): return "Locked. Vince has the key. Vince has everything.", knock)
-	omni(Vector3(1.75, 1.95, 2.95), Color(1.0, 0.78, 0.55), 2.0, 3.4, true)
-	cyl(Vector3(1.75, 2.25, 2.95), 0.2, 0.14, mat(Color(0.12, 0.2, 0.15), 0.4, 0.5), self, 0.05)
-	cyl(Vector3(1.75, 2.5, 2.95), 0.006, 0.55, mat(Color(0.05, 0.05, 0.05)), self)
-	omni(Vector3(1.85, 1.95, 3.0), Color(0.5, 0.65, 1.0), 0.4, 1.8)
-	omni(Vector3(-1.9, 1.9, 3.5), Color(1.0, 0.65, 0.4), 1.2, 2.8)
-	var fan := prop("ceiling_fan", Vector3(0.0, 2.22, 2.2), 0.9)
-	fan_blades = fan.find_child("ceiling_fan_blades", true, false)
+	env.volumetric_fog_density = 0.030
+	env.volumetric_fog_albedo = Color(0.85, 0.8, 0.75)
+	env.volumetric_fog_length = 11.0
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	# the pub itself
+	var pub: Node3D = load("res://assets/models/pub.glb").instantiate()
+	add_child(pub)
+	pub.find_child("P_Bottles", true, false).visible = false
+	fans = [pub.find_child("Fan0", true, false), pub.find_child("Fan1", true, false)]
+	for n in pub.find_children("*", "MeshInstance3D", true, false):
+		for i in n.mesh.get_surface_count():
+			var m: BaseMaterial3D = n.mesh.surface_get_material(i).duplicate()
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			match String(n.name):
+				"P_Walls": m.albedo_color = Color(0.40, 0.42, 0.36)
+				"P_Wood_tile": m.albedo_color = Color(0.80, 0.70, 0.62)
+				"P_Floor": m.albedo_color = Color(0.66, 0.60, 0.56)
+				"P_Sofas": m.albedo_color = Color(0.72, 0.60, 0.58)
+				"Fan0", "Fan1":
+					m.albedo_color = Color(0.45, 0.36, 0.30)
+					m.metallic = 0.0
+					m.metallic_specular = 0.1
+				"P_DoorGlass":
+					m = glass(Color(0.35, 0.4, 0.45), 0.35)
+			m.emission_energy_multiplier = 0.06 if n.name == "P_Lamps" else 0.0
+			n.set_surface_override_material(i, m)
+	# the night outside: a street lamp through the blinds
+	for w in [[Vector3(-5.2, 3.7, 1.2), Vector3(0.3, 0.2, 1.7), Color(1.0, 0.62, 0.32), 26.0], [Vector3(2.2, 3.6, 9.6), Vector3(1.6, 0.3, 3.4), Color(0.45, 0.6, 1.0), 14.0]]:
+		var s := SpotLight3D.new()
+		add_child(s)
+		s.look_at_from_position(w[0], w[1])
+		s.light_color = w[2]
+		s.light_energy = w[3]
+		s.light_volumetric_fog_energy = 1.6
+		s.spot_range = 11.0
+		s.spot_angle = 34.0
+		s.spot_attenuation = 0.6
+		s.shadow_enabled = true
+		s.shadow_bias = 0.02
+	# lamps
+	pendant(Vector3(0.0, 3.74, 0.05), 5.0, 3.4)
+	pendant(Vector3(-0.86, 3.40, 2.3), 5.5, 3.0, 60.0)
+	pendant(Vector3(0.96, 3.40, 1.54), 2.6, 2.8, 56.0, false)
+	pendant(Vector3(1.05, 3.40, 4.45), 3.4, 2.8, 60.0)
+	pendant(Vector3(3.25, 3.86, 3.35), 2.8, 3.0, 56.0, false)
+	omni(Vector3(-1.45, 1.9, 4.5), Color(0.45, 0.9, 0.5), 0.2, 1.2)
+	# floors, steps and walls you can bump into
+	solid(Vector3(3, -0.1, 2), Vector3(12, 0.2, 9))
+	wall_box(2.6, 7.2, -1.6, 5.9, 0.2, UP)
+	solid(Vector3(1.80, 0.20, -0.75), Vector3(1.75, 0.2, 1.45), 0.375)
+	wall_box(-2.2, 7.2, -2.0, -1.40, 0, 4)
+	wall_box(-2.2, -1.45, -2.0, 6.2, 0, 4)
+	wall_box(-2.2, 7.2, 5.52, 6.4, 0, 4)
+	wall_box(6.55, 7.2, -2.0, 6.2, 0, 4)
+	wall_box(2.55, 2.80, 0.0, 5.7)
+	wall_box(0.88, 2.6, -0.05, 0.12)
+	wall_box(0.36, 2.6, 0.12, 3.08)
+	wall_box(0.68, 2.6, 3.0, 3.88)
+	wall_box(0.36, 2.6, 3.95, 4.95)
+	wall_box(0.23, 1.8, 4.9, 5.6)
+	wall_box(4.28, 6.6, -1.5, 1.25)
+	wall_box(4.58, 6.6, 1.2, 1.9)
+	wall_box(5.0, 6.6, 1.8, 2.4)
+	wall_box(5.5, 6.6, 2.3, 2.75)
+	wall_box(5.88, 6.6, 2.6, 4.38)
+	wall_box(2.8, 3.70, 2.75, 4.05)
+	for st in [Vector2(4.68, 2.50), Vector2(5.23, 2.80), Vector2(5.88, 3.26), Vector2(5.86, 4.07)]:
+		solid(Vector3(st.x, 1.1, st.y), Vector3(0.36, 1.0, 0.36))
+	# small things that belong to a bar
+	prop("ashtray2", Vector3(1.12, 1.0, 1.35), 1.0, 40)
+	prop("ashtray2", Vector3(0.95, 1.0, 4.62), 1.0, 200)
+	prop("bottles:B9", Vector3(1.32, 1.0, 1.72), 1.0, 30)
+	prop("bottles:B2", Vector3(3.2, 1.6, 3.1), 1.0, 200)
+	prop("shot", Vector3(3.36, 1.6, 3.22), 1.0)
+	prop("fancy_picture_frame_01", Vector3(1.92, 2.62, -1.40), 0.95)
+	prop("trashbag", Vector3(-1.15, 0, 5.1), 0.8, 70)
+	prop("piano", Vector3(-1.13, 0, 0.72), 0.9, 90)
+	wall_box(-1.45, -0.85, 0.0, 1.42)
+	prop("bottles:B7", Vector3(-1.2, 1.027, 1.15), 1.0, 60)
+	prop("ashtray2", Vector3(-1.1, 1.027, 0.25), 1.0)
+	hot(null, Vector3(-1.1, 0.85, 0.72), Vector3(0.6, 0.7, 1.5), "walk", func(): return "PIANO", func(): return "One key works. Nobody knows which one.", func(): play("coin9", -9, [0.5, 0.56, 0.63, 0.67, 0.75, 0.84][randi() % 6]))
+	hot(null, Vector3(-1.72, 1.0, 4.5), Vector3(0.3, 2.0, 0.95), "walk", func(): return "THE DOOR", func(): return "Locked. Vince has the key. Vince has everything.", knock)
 	# dust in the light
-	var dust := smoke_fx(Vector3(0, 1.4, 0.8), 40, 0.012, 0.5, 0.03)
+	var dust := smoke_fx(Vector3(0.6, 1.5, 1.8), 46, 0.011, 0.45, 0.03)
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	dust.emission_box_extents = Vector3(2.2, 1.0, 2.2)
+	dust.emission_box_extents = Vector3(2.2, 1.0, 3.0)
 	dust.spread = 180
 	dust.lifetime = 9
 	dust.gravity = Vector3.ZERO
@@ -618,41 +695,91 @@ func build_room() -> void:
 	add_child(nephew)
 	prop("street_rat", Vector3.ZERO, 3.2, 0, nephew)
 	nephew.position = Vector3(-9, 0, 0)
-	# lamp over the machine
-	omni(Vector3(0.0, 2.45, -0.1), Color(1.0, 0.8, 0.58), 2.4, 5.0, true)
-	cyl(Vector3(0, 2.62, -0.1), 0.17, 0.12, mat(Color(0.12, 0.2, 0.15), 0.4, 0.5), self, 0.05)
+	# metal needs something to mirror
+	var rp := ReflectionProbe.new()
+	rp.position = Vector3(1.0, 1.7, 1.2)
+	rp.size = Vector3(5.2, 4.0, 5.6)
+	rp.interior = true
+	rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	rp.update_mode = ReflectionProbe.UPDATE_ONCE
+	add_child(rp)
+	var rp2 := ReflectionProbe.new()
+	rp2.position = Vector3(3.9, 2.2, 1.6)
+	rp2.size = Vector3(6.0, 3.6, 7.2)
+	rp2.interior = true
+	rp2.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	add_child(rp2)
+
+func metal(col: Color, rough: float) -> StandardMaterial3D:
+	var m := mat(col, rough, 1.0)
+	m.metallic_specular = 0.6
+	return m
+
+## A sheet of printed glass with a lamp behind it.
+func lit_glass(n: String, w: float, h: float, e: float, parent: Node3D) -> StandardMaterial3D:
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(w, h)
+	q.mesh = qm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/tex/%s.png" % n)
+	m.emission_enabled = true
+	m.emission_texture = m.albedo_texture
+	m.emission_energy_multiplier = e
+	m.roughness = 0.6
+	m.metallic_specular = 0.0
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	q.material_override = m
+	parent.add_child(q)
+	return m
 
 func build_machine() -> void:
 	var root := Node3D.new()
-	root.position = Vector3(0, 0.72, -1.12)
+	root.position = Vector3(0, 0.532, -0.90)
 	add_child(root)
 	machine_root = root
-	solid(Vector3(0, 1, -1.12), Vector3(1.05, 2, 0.6))
-	box(Vector3(0, 0.35, -1.12), Vector3(1.02, 0.7, 0.56), mat(Color(0.9, 0.6, 0.45), 0.5, 0, "dark_paneled_wood", 1.3, true))
-	var mesh: Node3D = load("res://assets/models/machine.glb").instantiate()
+	wall_box(-0.5, 0.52, -1.5, -0.50, 0, 2)
+	var st := prop("small_wooden_table_01", Vector3(0, 0, -1.0), 1.0)
+	st.scale = Vector3(1.0, 1.0, 1.72)
+	var mesh: Node3D = load("res://assets/models/slot5.glb").instantiate()
 	root.add_child(mesh)
-	var red := mat(Color(0.62, 0.07, 0.05), 0.32, 0.25)
-	red.roughness_texture = load("res://assets/tex/plastered_wall_03_Diffuse.jpg")
-	red.uv1_triplanar = true
-	red.uv1_scale = Vector3.ONE * 1.4
-	red.clearcoat_enabled = true
-	var chrome := mat(Color(0.75, 0.72, 0.68), 0.28, 0.75)
-	var brass := mat(Color(0.85, 0.58, 0.22), 0.35, 0.7)
-	bulb_mat_on = glow(Color(1.0, 0.75, 0.35), 2.2)
-	bulb_mat_off = mat(Color(0.35, 0.2, 0.1), 0.3)
-	ball_mat = mat(Color(1.0, 0.72, 0.05), 0.12, 0.0)
-	ball_mat.emission_enabled = true
-	ball_mat.emission = Color(1.0, 0.55, 0.0)
-	ball_mat.clearcoat_enabled = true
-	var table := { "Paint": red, "Chrome": chrome, "Brass": brass, "Dark": mat(Color(0.04, 0.03, 0.03), 0.6), "Cream": mat(Color(0.93, 0.85, 0.66), 0.7), "Ball": ball_mat, "Bulb": bulb_mat_on }
+	var chrome := metal(Color(0.74, 0.72, 0.70), 0.22)
+	var body := metal(Color(0.10, 0.09, 0.09), 0.42)
+	body.metallic = 0.6
+	body.clearcoat_enabled = true
+	body.clearcoat_roughness = 0.25
+	var dark := mat(Color(0.03, 0.028, 0.03), 0.5)
+	var ball := mat(Color(0.45, 0.02, 0.02), 0.12)
+	ball.clearcoat_enabled = true
+	candle = mat(Color(0.95, 0.75, 0.5), 0.3)
+	candle.emission_enabled = true
+	candle.emission = Color(1.0, 0.45, 0.12)
 	for m in mesh.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
-			var nm: String = m.mesh.surface_get_material(i).resource_name
-			m.set_surface_override_material(i, table.get(nm, red))
-		if m.name.begins_with("Bulb"):
-			bulbs.append(m)
-	locked_mat = mat(Color(0.16, 0.1, 0.08), 0.9)
+		var nm := String(m.name)
+		var mm: Material = chrome
+		if nm == "Shell": mm = body
+		elif nm == "LevBall": mm = ball
+		elif nm == "TopLight": mm = candle
+		elif nm.begins_with("Vent") or nm == "BillBox" or nm == "Tray": mm = dark
+		elif nm in ["B_button1", "B_button2", "B_buton6", "B_button7"]: mm = dark
+		if not nm in ["BillBox", "Tray"]:
+			m.material_override = mm
+	candle_l = omni(root.position + Vector3(0, 1.68, 0.1), Color(1.0, 0.5, 0.2), 0.4, 1.6)
+	locked_mat = mat(Color(0.10, 0.03, 0.03), 0.9)
 	lever = mesh.find_child("Lever", true, false)
+	face_n = Node3D.new()
+	face_n.transform = FACE
+	root.add_child(face_n)
+	top_n = Node3D.new()
+	top_n.transform = Transform3D(Basis(Vector3.RIGHT, -0.0315), Vector3(0, 1.2107, -0.005))
+	root.add_child(top_n)
+	var low_n := Node3D.new()
+	low_n.transform = Transform3D(Basis(Vector3.RIGHT, -1.339), Vector3(0, 0.3945, 0.2098))
+	root.add_child(low_n)
+	top_mat = lit_glass("glass_top", 0.686, 0.527, 0.55, top_n)
+	lit_glass("glass_low", 0.755, 0.183, 0.35, low_n)
+	var gm := lit_glass("glass_mid", 0.733, 0.439, 0.25, face_n)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	# reels
 	var tex: Texture2D = load("res://assets/tex/symbols.png")
 	for i in 10:
@@ -660,58 +787,81 @@ func build_machine() -> void:
 		sm.albedo_texture = tex
 		sm.uv1_scale = Vector3(1 / 10.0, 1, 1)
 		sm.uv1_offset = Vector3(i / 10.0, 0, 0)
-		sm.albedo_color = Color(0.8, 0.78, 0.76)
-		sm.roughness = 0.75
+		sm.albedo_color = Color(0.80, 0.77, 0.72)
+		sm.emission_enabled = true
+		sm.emission_texture = tex
+		sm.emission = Color(0, 0, 0)
+		sm.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+		sm.emission_energy_multiplier = 0.32
+		sm.roughness = 0.7
 		sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		symmat.append(sm)
-	box(Vector3(0, 0.69, -0.1), Vector3(0.6, 0.62, 0.01), table["Dark"], root)
-	for c in 3:
+	for c in Rules.COLS:
 		var r := Reel.new()
-		r.position = Vector3((c - 1) * 0.187, 0.69, -0.095)
-		root.add_child(r)
-		r.setup(symmat, 0.172)
+		r.position = Vector3((c - 2) * CW, WINDOW_Y, -Reel.R - 0.014)
+		face_n.add_child(r)
+		r.setup(symmat, 0.128)
 		reels.append(r)
 		for row in 3:
 			r.set_sym(row, g.grid[c][row])
-	var rl := omni(root.position + Vector3(0, 0.92, 0.42), Color(1.0, 0.92, 0.78), 0.2, 0.9)
-	rl.omni_attenuation = 0.7
-	led = text3("", root.position + Vector3(0, 1.035, 0.232), 0, 80, Color(1.9, 0.42, 0.16), 0.001, load("res://assets/fonts/Dseg.ttf"))
+	for c in 4:
+		box(Vector3((c - 1.5) * CW, WINDOW_Y, -0.02), Vector3(0.0065, 0.31, 0.03), dark, face_n)
+	var rl := omni(root.position + Vector3(0, 0.98, 0.30), Color(1.0, 0.86, 0.66), 0.35, 0.75)
+	rl.omni_attenuation = 0.8
+	led = text3("", Vector3(0, -0.140, 0.004), 0, 80, Color(1.9, 0.42, 0.16), 0.001, load("res://assets/fonts/Dseg.ttf"), face_n)
 	led.shaded = false
-	text3("VINCE'S LUCK", root.position + Vector3(0, 1.165, 0.232), 0, 50, Color(1.0, 0.86, 0.6), 0.001, hud.title_font)
-	# pay table
+	lines_l = text3("", Vector3(-0.277, -0.140, 0.004), 0, 34, Hud.CREAM, 0.0007, hud.f20, face_n)
+	jack_l = text3("", Vector3(0.277, -0.140, 0.004), 0, 34, Hud.CREAM, 0.0007, hud.f20, face_n)
+	for l in [lines_l, jack_l]:
+		l.shaded = false
+		l.modulate = Color(0.85, 0.74, 0.55)
+	# the pay table on the top glass
+	var order := [Rules.CUP, Rules.SEVEN, Rules.BULL, Rules.BOTTLE, Rules.SMOKES, Rules.LEMON]
+	var side := [Rules.HAT, Rules.DUCK, Rules.WATCH, Rules.RAT]
+	pay_icons.resize(10)
+	pay_labels.resize(10)
 	for i in 10:
-		var x := -0.238 + (i % 5) * 0.119
-		var py := 0.373 if i < 5 else 0.299
+		var k: int = order[i] if i < 6 else side[i - 6]
+		var y := 0.006 - i * 0.0405 if i < 6 else -0.004 - (i - 6) * 0.058
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
-		qm.size = Vector2(0.056, 0.056)
+		qm.size = Vector2(0.037, 0.037) if i < 6 else Vector2(0.046, 0.046)
 		q.mesh = qm
-		q.position = Vector3(x - 0.028, py, 0.232)
-		root.add_child(q)
-		pay_icons.append(q)
-		pay_labels.append(text3("", root.position + Vector3(x + 0.03, py, 0.232), 0, 24, Hud.INK, 0.001, hud.f20))
+		q.position = Vector3(-0.275 if i < 6 else 0.075, y, 0.003)
+		top_n.add_child(q)
+		pay_icons[k] = q
+		var ls := []
+		for c in 3 if i < 6 else 1:
+			var l := text3("", Vector3([-0.178, -0.0955, -0.013][c] if i < 6 else 0.112, y, 0.003), 0, 60, Hud.CREAM, 0.0005, hud.f20, top_n)
+			l.shaded = false
+			l.modulate = Color(0.92, 0.84, 0.68)
+			if i >= 6:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				l.line_spacing = -10
+			ls.append(l)
+		pay_labels[k] = ls
 	coins = CPUParticles3D.new()
 	coins.emitting = false
 	coins.one_shot = true
 	coins.amount = 24
 	coins.explosiveness = 0.35
 	coins.lifetime = 1.1
-	coins.direction = Vector3(0, 0.7, 1)
-	coins.spread = 28
-	coins.initial_velocity_min = 0.7
-	coins.initial_velocity_max = 1.5
+	coins.direction = Vector3(0, 0.55, 1)
+	coins.spread = 26
+	coins.initial_velocity_min = 0.6
+	coins.initial_velocity_max = 1.4
 	coins.gravity = Vector3(0, -4.5, 0)
 	coins.angular_velocity_min = -500
 	coins.angular_velocity_max = 500
 	coins.particle_flag_rotate_y = true
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.02
-	cm.bottom_radius = 0.02
-	cm.height = 0.005
-	cm.radial_segments = 10
-	cm.material = mat(Color(1.0, 0.74, 0.25), 0.3, 0.6)
+	cm.top_radius = 0.014
+	cm.bottom_radius = 0.014
+	cm.height = 0.0035
+	cm.radial_segments = 14
+	cm.material = metal(Color(1.0, 0.72, 0.28), 0.25)
 	coins.mesh = cm
-	coins.position = root.position + Vector3(0, 0.62, 0.3)
+	coins.position = root.position + Vector3(0, 0.24, 0.30)
 	add_child(coins)
 	# win lines, cell frames and price pops
 	var fr := Image.create(64, 64, false, Image.FORMAT_RGBA8)
@@ -720,230 +870,172 @@ func build_machine() -> void:
 			var e: int = mini(mini(x, 63 - x), mini(y, 63 - y))
 			fr.set_pixel(x, y, Color(1, 1, 1, 1.0 if e >= 2 and e < 6 else (0.03 if e >= 6 else 0.0)))
 	var ft := ImageTexture.create_from_image(fr)
-	for c in 3:
+	for c in Rules.COLS:
 		var col := []
 		for row in 3:
 			var q := MeshInstance3D.new()
 			var qm := QuadMesh.new()
-			qm.size = Vector2(0.172, 0.146)
+			qm.size = Vector2(0.130, 0.095)
 			q.mesh = qm
 			var m := glow(Color.WHITE, 1.6)
 			m.albedo_texture = ft
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			q.material_override = m
-			q.position = Vector3((c - 1) * 0.187, 0.69 + (1 - row) * 0.146, 0.236)
+			q.position = Vector3((c - 2) * CW, WINDOW_Y + (1 - row) * 0.095, 0.004)
 			q.visible = false
-			root.add_child(q)
+			face_n.add_child(q)
 			col.append(q)
 		cells.append(col)
-	for li in 5:
+	for li in Rules.LINES.size():
 		var l: Array = Rules.LINES[li]
-		var ya: float = (1 - l[0][1]) * 0.15
-		var yb: float = (1 - l[2][1]) * 0.15
-		var bar := box(root.position + Vector3(0, 0.69 + (ya + yb) / 2, 0.242), Vector3(Vector2(0.6, yb - ya).length(), 0.006, 0.006), glow(LINE_COL[li], 1.3))
-		bar.rotation.z = atan2(yb - ya, 0.6)
-		bar.visible = false
-		line_marks.append(bar)
-		# numbered lamps on both sides of the window show the 5 lines
-		var pair := []
-		for sd in [-1, 1]:
-			var ly: float = [0.15, 0.0, -0.15, 0.195, -0.195][li]
-			if sd == 1 and li >= 3:
-				ly = -ly
-			var lamp := cyl(Vector3(sd * 0.327, 0.69 + ly, 0.247), 0.017 if li < 3 else 0.013, 0.012, mat(LINE_COL[li].darkened(0.6), 0.3), root)
-			lamp.rotation.x = PI / 2
-			pair.append(lamp)
-		line_lamps.append(pair)
+		var parts := []
+		var lm := glow(LINE_COL[li], 1.3)
+		for c in 4:
+			var a := Vector3((c - 2) * CW, WINDOW_Y + (1 - l[c]) * 0.095, 0.008)
+			var b := Vector3((c - 1) * CW, WINDOW_Y + (1 - l[c + 1]) * 0.095, 0.008)
+			var bar := box((a + b) / 2, Vector3(a.distance_to(b) + 0.006, 0.0075, 0.004), lm, face_n)
+			bar.rotation.z = atan2(b.y - a.y, b.x - a.x)
+			bar.visible = false
+			bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parts.append(bar)
+		line_marks.append(parts)
 	for i in 6:
-		var pl := text3("", Vector3.ZERO, 0, 110, Color.WHITE, 0.001, hud.f40)
+		var pl := text3("", Vector3.ZERO, 0, 90, Color.WHITE, 0.0008, hud.f40)
 		pl.shaded = false
-		pl.outline_size = 34
-		pl.outline_modulate = Color(0.08, 0.02, 0.01)
+		pl.outline_size = 30
+		pl.outline_modulate = Color(0.05, 0.02, 0.01)
 		pl.render_priority = 5
 		pl.outline_render_priority = 4
 		pl.no_depth_test = true
 		pops.append(pl)
+	# the four buttons every machine has
+	var bn := { "dbl": ["B_button5", "DOUBLE", Color(1.0, 0.12, 0.05)], "feed": ["B_button4", "FEED", Color(1.0, 0.6, 0.12)], "pay": ["B_button3", "PAY", Color(0.3, 1.0, 0.4)], "spin": ["B_button8", "SPIN", Color(1.0, 0.95, 0.85)] }
+	for k in bn:
+		var n: MeshInstance3D = mesh.find_child(bn[k][1 - 1], true, false)
+		var m := mat(bn[k][2].darkened(0.55), 0.25)
+		m.emission_enabled = true
+		m.emission = bn[k][2]
+		m.emission_energy_multiplier = 0.0
+		n.material_override = m
+		n.scale = Vector3(1.25, 0.9, 1.15)
+		var l := text3(bn[k][1], Vector3(n.position.x, 0.506, 0.196), 0, 44, Color(0.93, 0.84, 0.66), 0.00052, hud.f40, root)
+		l.rotation.x = -0.75
+		l.shaded = false
+		l.outline_size = 14
+		l.outline_modulate = Color(0.05, 0.02, 0.02)
+		deck[k] = { "node": n, "mat": m, "y": n.position.y, "label": l }
+	hot(null, root.position + deck.dbl.node.position, Vector3(0.12, 0.09, 0.12), "machine", func(): return "DOUBLE OR NOTHING" if g.can_double() else "DOUBLE", func(): return "%s more, or lose %s.  Fair coin." % [Hud.money(g.last_win), Hud.money(g.last_win)] if g.can_double() else "Lights up after a win.", double_up)
+	hot(null, root.position + deck.feed.node.position, Vector3(0.12, 0.09, 0.12), "machine", func(): return "FEED THE MACHINE  %s" % Hud.money(g.feed_cost()), func(): return "Next: %s" % Rules.FEED_TEXT[g.feed_id(g.fed)][1].to_lower(), feed)
+	hot(null, root.position + deck.pay.node.position, Vector3(0.12, 0.09, 0.12), "machine", func(): return "PAY VINCE" if g.debt > 0 else "GO HOME", func(): return "Walks you to the till.", quick_till)
+	hot(null, root.position + deck.spin.node.position, Vector3(0.12, 0.09, 0.12), "machine", func(): return "SPIN", func(): return "SPACE or the lever. You have %d left." % g.spins if g.spins > 0 else "No spins left. Go to the bar.", pull)
 	# trinket shelves
-	for sx in [-0.78, 1.0]:
-		for y in [1.18, 1.52, 1.86]:
-			box(Vector3(sx, y, -1.33), Vector3(0.36, 0.025, 0.22), mat(Color(0.8, 0.55, 0.4), 0.6, 0, "wood_table_worn", 1.5))
-	hot(lever, root.position + Vector3(0.60, 0.9, 0), Vector3(0.24, 0.75, 0.3), "machine", func(): return "PULL THE LEVER", func(): return "SPACE. You have %d left." % g.spins if g.spins > 0 else "No spins left. Go to the bar.", pull)
-	omni(Vector3(-0.8, 1.75, -0.8), Color(1.0, 0.8, 0.6), 0.3, 0.9)
-	omni(Vector3(0.9, 1.75, -0.8), Color(1.0, 0.8, 0.6), 0.2, 0.9)
-	sit = hot(null, Vector3(0, 1.35, -1.05), Vector3(1.4, 1.5, 0.7), "walk", func(): return "SIT AT THE MACHINE", func(): return "%d spin%s left" % [g.spins, "" if g.spins == 1 else "s"], sit_down)
+	for sx in [-0.98, 0.82]:
+		for y in [0.98, 1.36, 1.74]:
+			var sh := prop("wallshelf", Vector3(sx, y - 0.03, -1.215), 1.25)
+			sh.scale = Vector3(1.25, 1.1, 1.25)
+	hot(lever, root.position + Vector3(0.45, 0.66, 0.05), Vector3(0.16, 0.62, 0.34), "machine", func(): return "PULL THE LEVER", func(): return "SPACE. You have %d left." % g.spins if g.spins > 0 else "No spins left. Go to the bar.", pull)
+	omni(Vector3(-0.98, 1.9, -0.75), Color(1.0, 0.74, 0.5), 0.35, 1.2)
+	omni(Vector3(0.85, 1.9, -0.75), Color(1.0, 0.74, 0.5), 0.35, 1.2)
+	sit = hot(null, Vector3(0, 1.3, -0.95), Vector3(0.95, 1.7, 0.9), "walk", func(): return "SIT AT THE MACHINE", func(): return "%d spin%s left" % [g.spins, "" if g.spins == 1 else "s"], sit_down)
 	sit.area.collision_layer = 8
-	build_deck(root)
-
-## The button shelf: DOUBLE on the left, a nudge button under every reel, a coin slot on the right.
-func build_deck(root: Node3D) -> void:
-	var red := mat(Color(0.5, 0.06, 0.045), 0.35, 0.25)
-	red.clearcoat_enabled = true
-	var chrome := mat(Color(0.75, 0.72, 0.68), 0.28, 0.75)
-	var brass := mat(Color(0.85, 0.58, 0.22), 0.35, 0.7)
-	var d := Node3D.new()
-	d.position = Vector3(0, 0.205, 0.30)
-	d.rotation.x = 0.42
-	root.add_child(d)
-	box(Vector3(0, -0.02, 0), Vector3(0.90, 0.04, 0.15), red, d)
-	box(Vector3(0, 0.001, 0), Vector3(0.86, 0.004, 0.125), chrome, d)
-	for i in 3:
-		var key := "n%d" % i
-		deck[key] = push_button(d, Vector3((i - 1) * 0.187, 0.01, 0.0), Vector3(0.105, 0.024, 0.062), Color(0.95, 0.62, 0.12), "NUDGE", 38)
-		var ci := i
-		hot(null, root.position + d.transform * Vector3((i - 1) * 0.187, 0.02, 0), Vector3(0.14, 0.07, 0.10), "machine", func(): return "NUDGE" if g.nudges > 0 else "NO NUDGES LEFT", func(): return "This reel drops one step.  %d left tonight" % g.nudges if g.nudges > 0 else "The machine grows more if you feed it.", func(): nudge(ci))
-	deck.dbl = push_button(d, Vector3(-0.355, 0.012, 0.0), Vector3(0.115, 0.03, 0.085), Color(0.85, 0.08, 0.05), "DOUBLE", 38)
-	hot(null, root.position + d.transform * Vector3(-0.355, 0.02, 0), Vector3(0.14, 0.08, 0.11), "machine", func(): return "DOUBLE OR NOTHING" if g.can_double() else "DOUBLE", func(): return "%s more, or lose %s.  Fair coin." % [Hud.money(g.last_win), Hud.money(g.last_win)] if g.can_double() else "Lights up after a win.", double_up)
-	# coin slot
-	brass.emission_enabled = true
-	brass.emission = Color(1.0, 0.6, 0.15)
-	brass.emission_energy_multiplier = 0.0
-	deck.slot = brass
-	box(Vector3(0.355, 0.02, 0.0), Vector3(0.12, 0.05, 0.09), brass, d)
-	box(Vector3(0.355, 0.0465, -0.012), Vector3(0.055, 0.004, 0.008), mat(Color(0.01, 0.01, 0.01), 1.0), d)
-	var fl := Label3D.new()
-	fl.font = hud.f40
-	fl.font_size = 34
-	fl.pixel_size = 0.0005
-	fl.outline_size = 0
-	fl.modulate = Hud.INK
-	fl.position = Vector3(0.355, 0.0465, 0.022)
-	fl.rotation.x = -PI / 2
-	d.add_child(fl)
-	deck.feed = fl
-	hot(null, root.position + d.transform * Vector3(0.355, 0.03, 0), Vector3(0.14, 0.09, 0.12), "machine", func(): return "FEED THE MACHINE  %s" % Hud.money(g.feed_cost()), func(): return "Next: %s" % Rules.FEED_TEXT[g.feed_id(g.fed)][1].to_lower(), feed)
-
-func push_button(p: Node3D, at: Vector3, size: Vector3, col: Color, txt: String, fs: int) -> Dictionary:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.25
-	m.clearcoat_enabled = true
-	m.emission_enabled = true
-	m.emission = col
-	m.emission_energy_multiplier = 0.0
-	box(at - Vector3(0, 0.006, 0), Vector3(size.x + 0.014, 0.012, size.z + 0.014), mat(Color(0.05, 0.04, 0.04), 0.5), p)
-	var b := box(at, size, m, p)
-	var l := Label3D.new()
-	l.text = txt
-	l.font = hud.f40
-	l.font_size = fs
-	l.pixel_size = 0.0005
-	l.outline_size = 0
-	l.modulate = Hud.INK if col.g > 0.4 else Hud.CREAM
-	l.position = Vector3(0, size.y / 2 + 0.001, 0)
-	l.rotation.x = -PI / 2
-	b.add_child(l)
-	return { "node": b, "mat": m, "y": at.y, "label": l }
 
 func press_anim(key: String) -> void:
 	var b: Dictionary = deck[key]
 	play("click", -4, 0.8)
 	var tw := create_tween()
-	tw.tween_property(b.node, "position:y", b.y - 0.012, 0.05)
+	tw.tween_property(b.node, "position:y", b.y - 0.007, 0.05)
 	tw.tween_property(b.node, "position:y", b.y, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func build_bar() -> void:
-	var top := mat(Color(1.0, 0.72, 0.5), 0.28, 0, "wood_table_worn", 1.2, true)
-	var front := mat(Color(0.9, 0.6, 0.45), 0.5, 0, "dark_paneled_wood", 1.3, true)
-	box(Vector3(-1.98, 0.5, 0.1), Vector3(0.5, 1.0, 3.2), front)
-	box(Vector3(-1.95, 1.03, 0.1), Vector3(0.66, 0.06, 3.3), top)
-	solid(Vector3(-1.98, 1.0, 0.1), Vector3(0.62, 2.0, 3.3))
-	var bm := mat(Color(0.85, 0.58, 0.22), 0.3, 0.7)
-	var rail := cyl(Vector3(-1.6, 0.98, 0.1), 0.02, 3.2, bm)
-	rail.rotation.x = PI / 2
-	# back shelves with bottles
-	var kinds := ["glassware:BotellaCerveza", "glassware:BotellaChampan", "glassware:BotellaVino", "glassware:BotellaWiskey"]
-	var labels := [mat(Color(0.8, 0.7, 0.5)), mat(Color(0.5, 0.1, 0.08)), mat(Color(0.15, 0.2, 0.3)), mat(Color(0.75, 0.55, 0.2))]
-	var cols := [Color(0.35, 0.16, 0.05), Color(0.08, 0.28, 0.12), Color(0.12, 0.3, 0.1), Color(0.65, 0.3, 0.06), Color(0.2, 0.3, 0.35)]
 	var rs := RandomNumberGenerator.new()
-	rs.seed = 4
-	for y in [1.42, 1.86]:
-		box(Vector3(-2.56, y - 0.015, 0.1), Vector3(0.24, 0.03, 2.9), top)
-		var z := -1.2
-		while z < 1.45:
-			if not (y < 1.8 and absf(z - 0.12) < 0.32):
-				var k: String = kinds[rs.randi() % kinds.size()]
-				var b := prop(k, Vector3(-2.55, y, z), 1.0, rs.randf() * 360)
-				if k.begins_with("glassware"):
-					paint(b, glass(cols[rs.randi() % cols.size()], 0.8))
-					var lr := 0.034 if k.ends_with("Cerveza") else 0.0445
-					cyl(Vector3(0, 0.085 if k.ends_with("Cerveza") else 0.1, 0), lr, 0.06, labels[rs.randi() % 4], b)
-			z += rs.randf_range(0.105, 0.17)
-	neon = text3("LAST CALL", Vector3(-2.62, 2.36, 0.12), 90, 128, Color(1.0, 0.16, 0.2), 0.002, hud.title_font)
+	rs.seed = 11
+	var kinds := [1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13]
+	# bottles on the round part of the bar and on the shelves behind it
+	for p in [Vector2(4.52, 1.27), Vector2(4.60, 1.42), Vector2(4.68, 1.56), Vector2(4.73, 1.30), Vector2(4.78, 1.70), Vector2(4.82, 1.46), Vector2(4.90, 1.62), Vector2(4.92, 1.88), Vector2(5.03, 2.02), Vector2(5.05, 1.80), Vector2(5.18, 2.14)]:
+		prop("bottles:B%d" % kinds[rs.randi() % kinds.size()], Vector3(p.x, 2.0, p.y), rs.randf_range(0.86, 1.0), rs.randf() * 360)
+	for y in [1.65, 2.0, 2.35, 2.69]:
+		var x := 5.40
+		while x < 6.45:
+			if rs.randf() < 0.86:
+				prop("bottles:B%d" % kinds[rs.randi() % kinds.size()], Vector3(x, y, -1.24 + rs.randf_range(-0.04, 0.05)), rs.randf_range(0.80, 0.90), rs.randf() * 360)
+			x += rs.randf_range(0.105, 0.15)
+		var z := -1.0
+		while z < -0.55:
+			if rs.randf() < 0.86:
+				prop("bottles:B%d" % kinds[rs.randi() % kinds.size()], Vector3(6.38 + rs.randf_range(-0.04, 0.04), y, z), rs.randf_range(0.80, 0.90), rs.randf() * 360)
+			z += rs.randf_range(0.105, 0.15)
+	omni(Vector3(5.75, 2.55, -0.75), Color(1.0, 0.62, 0.32), 0.9, 1.7)
+	omni(Vector3(5.9, 2.9, 1.0), Color(1.0, 0.62, 0.35), 0.5, 2.2)
+	prop("wine_barrel_01", Vector3(4.86, UP, -0.46), 1.25, 40)
+	# lamps under the roof of the bar
+	for z in [-0.95, 0.05, 1.0]:
+		var s := SpotLight3D.new()
+		s.position = Vector3(4.28, 3.05, z)
+		add_child(s)
+		s.look_at_from_position(s.position, Vector3(4.62, 2.0, z + 0.02), Vector3.FORWARD)
+		s.light_color = Color(1.0, 0.74, 0.46)
+		s.light_energy = 3.4
+		s.spot_range = 2.6
+		s.spot_angle = 46.0
+		s.shadow_enabled = z == 0.05
+		s.shadow_bias = 0.03
+	var key := omni(Vector3(4.15, 2.62, -0.35), Color(1.0, 0.78, 0.56), 0.55, 1.7)
+	key.light_specular = 0.4
+	neon = text3("LAST CALL", Vector3(1.80, 3.05, -1.37), 0, 128, Color(1.0, 0.16, 0.2), 0.0021, hud.title_font)
 	neon.shaded = false
 	neon.outline_size = 10
 	neon.outline_modulate = Color(0.35, 0.0, 0.03)
-	neon_light = omni(Vector3(-2.2, 2.25, 0.12), Color(1.0, 0.2, 0.18), 0.8, 2.4)
-	omni(Vector3(-1.5, 2.0, 0.15), Color(1.0, 0.8, 0.58), 1.3, 2.6, true)
+	neon_light = omni(Vector3(1.80, 2.95, -1.0), Color(1.0, 0.14, 0.12), 1.2, 3.0)
 	# Vince
-	box(Vector3(-2.18, 1.105, 0.12), Vector3(0.36, 0.09, 0.52), top)
 	rat = Node3D.new()
 	add_child(rat)
-	rat.position = Vector3(-2.27, 1.15, 0.12)
-	rat.rotation.y = deg_to_rad(82)
+	rat.position = Vector3(5.12, 0.835, VINCE_AT.z)
+	rat.rotation.y = VINCE_YAW
 	var v := Node3D.new()
-	v.scale = Vector3.ONE * 1.5
-	v.rotation.x = deg_to_rad(-9)
+	v.scale = Vector3.ONE * 1.04
 	rat.add_child(v)
-	prop("street_rat", Vector3(0, 0, 0), 9.0, 0, v)
-	shine(v, hl_idle)
-	var hat := prop("fishermans_hat", Vector3(0.012, 0.235, 0.165), 0.56, 0, v)
-	hat.rotation = Vector3(-0.12, 0, -0.16)
-	var day := Time.get_date_dict_from_system()
-	xmas = (day.month == 12 and day.day >= 20) or (day.month == 1 and day.day <= 6)
-	if xmas:
-		hat.visible = false
-		var sh := Node3D.new()
-		sh.position = Vector3(0.012, 0.235, 0.16)
-		sh.rotation = Vector3(-0.25, 0, -0.2)
-		v.add_child(sh)
-		var red := mat(Color(0.75, 0.05, 0.05), 1.0, 0, "hessian_230", 6.0, true)
-		var fur := mat(Color(0.95, 0.93, 0.9), 1.0)
-		cyl(Vector3(0, 0.055, 0), 0.062, 0.11, red, sh, 0.022)
-		var tip := cyl(Vector3(0.022, 0.118, 0), 0.023, 0.06, red, sh, 0.006)
-		tip.rotation.z = -1.0
-		var tor := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 0.05
-		tm.outer_radius = 0.078
-		tor.mesh = tm
-		tor.material_override = fur
-		sh.add_child(tor)
-		var pom := MeshInstance3D.new()
-		var ps := SphereMesh.new()
-		ps.radius = 0.019
-		ps.height = 0.038
-		pom.mesh = ps
-		pom.material_override = fur
-		pom.position = Vector3(0.05, 0.13, 0)
-		sh.add_child(pom)
-	var cig := cyl(Vector3(0.035, 0.092, 0.375), 0.006, 0.085, mat(Color(0.95, 0.92, 0.85)), v)
-	cig.rotation = Vector3(1.35, 0.45, 0)
-	cyl(Vector3(0, 0.045, 0), 0.0064, 0.008, glow(Color(1, 0.35, 0.08), 3.0), cig)
-	smoke_fx(Vector3(-1.62, 1.38, 0.05), 7, 0.1, 0.13, 0.12)
-	omni(Vector3(-1.2, 1.62, 0.42), Color(1.0, 0.88, 0.7), 0.75, 1.3)
+	prop("vince", Vector3.ZERO, 1.0, 0, v)
+	for m in v.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
+			bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if "blinn1" in bm.resource_name:
+				bm = mat(Color(0.012, 0.01, 0.01), 0.04)
+				bm.clearcoat_enabled = true
+			m.set_surface_override_material(i, bm)
+	skel = v.find_children("*", "Skeleton3D", true, false)[0]
+	for i in skel.get_bone_count():
+		if skel.get_bone_name(i).begins_with("Head_M"):
+			head_i = i
+	head_rest = skel.get_bone_global_pose(head_i).basis.orthonormalized()
+	var at := BoneAttachment3D.new()
+	at.bone_name = skel.get_bone_name(head_i)
+	skel.add_child(at)
+	var cig := cyl(Vector3.ZERO, 0.0075, 0.10, mat(Color(0.22, 0.12, 0.07), 0.9), at)
+	var hg := skel.global_transform * skel.get_bone_global_pose(head_i)
+	cig.transform = hg.affine_inverse() * v.global_transform * Transform3D(Basis.from_euler(Vector3(1.38, 0.55, 0)), Vector3(0.045, 1.432, 0.215))
+	cyl(Vector3(0, 0.052, 0), 0.0077, 0.008, glow(Color(1, 0.35, 0.08), 4.0), cig)
+	smoke_fx(Vector3(4.80, 2.38, 0.09), 8, 0.12, 0.13, 0.12)
 	rat_home = rat.transform
-	vince_hot = hot(rat, Vector3(-2.1, 1.33, 0.12), Vector3(0.4, 0.36, 0.34), "walk", func(): return "TALK TO VINCE" if not picking else "TAKE %s INSTEAD" % Hud.money(skip_cash()), func(): return "He owns the bar. And you." if not picking else "Nothing you like? Take the money.", talk)
-	suitcase = prop("vintage_suitcase", Vector3(-2.06, 1.06, 1.34), 0.62, 90)
-	suit_hot = hot(suitcase, Vector3(-2.08, 1.24, 1.34), Vector3(0.36, 0.44, 0.5), "walk", func(): return "SHOW ME SOMETHING ELSE  %s" % ("free" if g.reroll_price() == 0 else Hud.money(g.reroll_price())), func(): return "Vince packs these away and takes out three others.", reroll)
-	note3("FOR SALE", Vector3(-2.19, 1.40, 1.34), 90, 0.30, 0.085, 100, hud.f40)
-	omni(Vector3(-1.6, 1.7, 1.35), Color(1.0, 0.86, 0.66), 0.7, 1.3)
+	vince_hot = hot(null, Vector3(5.12, 2.25, 0.03), Vector3(0.6, 0.8, 0.6), "walk", func(): return "TALK TO VINCE" if not picking else "TAKE %s INSTEAD" % Hud.money(skip_cash()), func(): return "He owns the bar. And you." if not picking else "Nothing you like? Take the money.", talk)
+	base = bar_base
+	suitcase = prop("vintage_suitcase", Vector3(-2.13, 1.06, 1.05), 0.55, 90)
+	suit_hot = hot(suitcase, Vector3(-2.13, 1.26, 1.05), Vector3(0.3, 0.44, 0.5), "walk", func(): return "SHOW ME SOMETHING ELSE  %s" % ("free" if g.reroll_price() == 0 else Hud.money(g.reroll_price())), func(): return "Vince packs these away and takes out three others.", reroll)
 	# goods
-	var zs := { "beer": 0.86, "vodka": 0.63, "smokes": 0.44, "cigar": -0.2, "lime": -0.4 }
+	var zs := { "beer": 0.62, "vodka": 0.455, "smokes": 0.30, "cigar": -0.2, "lime": -0.4 }
 	for k in zs:
 		var n := Node3D.new()
-		n.position = Vector3(-1.75, 1.06, zs[k])
+		n.transform = base * Transform3D(Basis.IDENTITY, Vector3(-1.75, 1.06, zs[k]))
 		add_child(n)
 		match k:
 			"beer":
-				paint(prop("glassware:Chop", Vector3.ZERO, 1.0, 180, n), glass(Color(0.9, 0.9, 0.85), 0.3))
-				cyl(Vector3(0.0, 0.066, 0.012), 0.047, 0.115, mat(Color(0.9, 0.5, 0.08), 0.2), n)
-				cyl(Vector3(0.0, 0.137, 0.012), 0.05, 0.03, mat(Color(0.98, 0.94, 0.85), 0.9), n)
+				paint(prop("mug", Vector3.ZERO, 1.28, 200, n), glass(Color(0.85, 0.80, 0.66), 0.14))
+				cyl(Vector3(0.0, 0.066, 0.0), 0.040, 0.105, mat(Color(0.72, 0.38, 0.05), 0.15), n)
+				cyl(Vector3(0.0, 0.129, 0.0), 0.041, 0.022, mat(Color(0.86, 0.80, 0.68), 0.95), n, 0.043)
 			"vodka":
 				paint(prop("shot", Vector3.ZERO, 1.0, 0, n), glass(Color(0.85, 0.92, 1.0), 0.4))
-				var b := prop("glassware:BotellaWiskey", Vector3(-0.13, 0, 0.04), 0.95, 0, n)
-				paint(b, glass(Color(0.7, 0.85, 0.95), 0.4))
-				box(Vector3(-0.088, 0.09, 0.04), Vector3(0.002, 0.08, 0.055), mat(Color(0.8, 0.12, 0.1)), n)
+				prop("bottles:B13", Vector3(-0.14, 0, 0.04), 0.95, 0, n)
 			"smokes":
 				prop("cigarette_pack", Vector3.ZERO, 1.5, 70, n)
 			"cigar":
@@ -956,46 +1048,53 @@ func build_bar() -> void:
 				prop("food_lime_01", Vector3(0, 0, 0.02), 1.15, 0, n)
 				prop("food_lime_01", Vector3(0.02, 0, -0.06), 1.0, 80, n)
 		goods[k] = n
-		var tag := note3("", Vector3(-1.632, 1.095, zs[k]), 90, 0.085, 0.045, 70, hud.hand)
+		var tag := note3("", Vector3(-1.622, 1.088, zs[k]), 90, 0.080, 0.040, 66, hud.hand)
 		price_tags[k] = tag
-		hot(n, n.position + Vector3(0, 0.09, 0), Vector3(0.2, 0.22, 0.17), "walk", func(): return "%s  %s" % [GOODS[k][0], Hud.money(g.price(k))], func(): return good_desc(k), func(): buy(k))
+		hot(n, Vector3(-1.75, 1.15, zs[k]), Vector3(0.2, 0.22, 0.15), "walk", func(): return "%s  %s" % [GOODS[k][0], Hud.money(g.price(k))], func(): return good_desc(k), func(): buy(k))
 	var reg := prop("CashRegister_01", Vector3(-1.93, 1.06, -0.92), 0.85, 62)
-	box(Vector3(-1.93, 1.066, -0.92), Vector3(0.6, 0.012, 0.62), mat(Color(0.75, 0.12, 0.1), 0.9))
-	till_sign = note3("PAY HERE", Vector3(-1.93, 1.80, -0.92), 62, 0.46, 0.24, 128, hud.f40)
-	till_sign.position.y = 0.04
+	for m in reg.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var bm = m.mesh.surface_get_material(i)
+			if bm is BaseMaterial3D:
+				bm = bm.duplicate()
+				bm.albedo_color = Color(0.46, 0.43, 0.38, bm.albedo_color.a)
+				m.set_surface_override_material(i, bm)
+	till_sign = note3("PAY HERE", Vector3(-1.70, 1.16, -1.22), 50, 0.20, 0.13, 62, hud.f40)
+	till_sign.position.y = 0.026
 	till_label = Label3D.new()
 	till_label.font = hud.hand
-	till_label.font_size = 150
+	till_label.font_size = 78
 	till_label.pixel_size = 0.0005
 	till_label.outline_size = 0
-	till_label.position = Vector3(0, -0.055, 0.002)
+	till_label.position = Vector3(0, -0.028, 0.002)
 	till_sign.get_parent().add_child(till_label)
-	for sx in [-0.18, 0.18]:
-		cyl(Vector3(sx, 0.52, 0), 0.002, 0.82, mat(Color(0.2, 0.16, 0.12), 1.0), till_sign.get_parent())
-	till_light = omni(Vector3(-1.6, 1.85, -0.75), Color(1.0, 0.75, 0.35), 1.0, 1.5)
+	till_sign.get_parent().rotation.x = -0.18
+	till_light = omni(Vector3(-1.6, 1.75, -0.95), Color(1.0, 0.75, 0.35), 0.6, 1.1)
 	drawer = reg.find_child("*drawer*", true, false)
 	if drawer:
 		drawer_z = drawer.position.z
 	till_hot = hot(reg, Vector3(-1.9, 1.45, -0.92), Vector3(0.75, 1.1, 0.75), "walk", func(): return ("THE TILL  -  %s LEFT TO PAY" % Hud.money(g.debt)) if g.debt > 0 else "END THE NIGHT", func(): return pay_desc(), pay)
+	base = Transform3D.IDENTITY
 
 func build_still() -> void:
+	base = still_base
 	var stove := prop("barrel_stove", Vector3(2.15, 0, 0.42), 1.0, -90)
 	pot = prop("brass_pot_01", Vector3(2.15, 0.84, 0.42), 1.35, 0)
 	solid(Vector3(2.2, 1, 0.05), Vector3(0.75, 2, 1.4))
 	var cop := mat(Color(0.85, 0.42, 0.22), 0.3, 0.75)
 	cyl(Vector3(2.15, 1.27, 0.42), 0.17, 0.12, cop, self, 0.04)
 	var coil: Node3D = load("res://assets/models/coil.glb").instantiate()
-	coil.position = Vector3(2.15, 0.62, -0.33)
-	coil.rotation.y = deg_to_rad(90)
+	coil.transform = base * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(2.15, 0.62, -0.33))
 	add_child(coil)
 	paint(coil, cop)
 	var tub := prop("wooden_bucket_01", Vector3(2.15, 0.36, -0.33), 1.25, 0)
-	tub.position.y = 0.3
-	box(Vector3(2.15, 0.15, -0.33), Vector3(0.5, 0.3, 0.5), mat(Color(0.7, 0.5, 0.4), 0.8, 0, "wood_table_worn", 1.4))
+	tub.position.y = UP + 0.3
+	prop("wooden_crate_01", Vector3(2.15, 0, -0.33), 0.8, 8)
 	var jug := prop("jug_01", Vector3(1.78, 0.0, -0.33), 1.25, 90)
 	fire_light = omni(Vector3(1.72, 0.45, 0.42), Color(1.0, 0.42, 0.1), 1.6, 2.2)
-	omni(Vector3(1.6, 2.2, -0.1), Color(1.0, 0.82, 0.6), 1.5, 3.2, true)
-	box(Vector3(2.55, 1.40, -0.2), Vector3(0.24, 0.03, 1.5), mat(Color(0.9, 0.65, 0.45), 0.6, 0, "wood_table_worn", 1.4))
+	omni(Vector3(1.5, 1.9, -0.1), Color(1.0, 0.72, 0.45), 0.7, 2.6)
+	prop("small_wooden_table_01", Vector3(2.2, 0, -1.02), 0.9, 90)
+	solid(Vector3(2.2, 0.3, -1.02), Vector3(0.5, 0.6, 0.85))
 	still_fx.append(smoke_fx(Vector3(2.15, 1.35, 0.42), 10, 0.35, 0.16, 0.22))
 	drops = CPUParticles3D.new()
 	drops.amount = 2
@@ -1009,7 +1108,7 @@ func build_still() -> void:
 	sp.rings = 3
 	sp.material = glow(Color(0.75, 0.9, 1.0), 0.6)
 	drops.mesh = sp
-	drops.position = Vector3(1.77, 0.56, -0.18)
+	drops.position = base * Vector3(1.77, 0.56, -0.18)
 	add_child(drops)
 	tarp = Node3D.new()
 	add_child(tarp)
@@ -1021,6 +1120,7 @@ func build_still() -> void:
 	cloth.uv1_world_triplanar = false
 	paint(tm, cloth)
 	tarp.position = Vector3(2.15, 0.0, 0.05)
+	tarp.transform = base * tarp.transform
 	tarp_home = tarp.transform
 	var th := hot(tarp, Vector3(2.1, 0.7, 0.05), Vector3(1.0, 1.5, 1.6), "walk", func(): return "SOMETHING UNDER A SHEET", func(): return "Click to pull it off." if g.night >= 2 else "Tied down. Tomorrow.", pull_still)
 	th.area.collision_layer = 16
@@ -1028,7 +1128,8 @@ func build_still() -> void:
 	hot(stove, Vector3(2.15, 0.7, 0.42), Vector3(0.6, 1.4, 0.6), "walk", func(): return "YOUR STILL", still_tx, func(): hud.note(still_tx.call()))["still"] = true
 	still_jug = jug
 	hot(jug, Vector3(2.0, 0.4, -0.33), Vector3(0.7, 0.9, 0.6), "walk", func(): return "YOUR STILL", still_tx, func(): hud.note(still_tx.call()))["still"] = true
-	hot(null, Vector3(2.45, 1.58, -0.2), Vector3(0.3, 0.4, 1.5), "walk", func(): return "TAKE A BOTTLE" if g.bottles.size() > 0 and carry == null else ("PUT IT BACK" if carry else "EMPTY SHELF"), func(): return "Moonshine. Drink it, or give it to somebody." if g.bottles.size() > 0 else "Bottles from the still end up here.", take_bottle)["still"] = true
+	hot(null, Vector3(2.2, 0.68, -1.02), Vector3(0.5, 0.45, 0.85), "walk", func(): return "TAKE A BOTTLE" if g.bottles.size() > 0 and carry == null else ("PUT IT BACK" if carry else "EMPTY SHELF"), func(): return "Moonshine. Drink it, or give it to somebody." if g.bottles.size() > 0 else "Bottles from the still end up here.", take_bottle)["still"] = true
+	base = Transform3D.IDENTITY
 
 # ---------------------------------------------------------------- roulette and secrets
 
@@ -1037,15 +1138,20 @@ const TV := ["He has been spinning since 1987. We are all very proud.", "That is
 
 func build_extras() -> void:
 	add_child(rou)
-	rou.position = Vector3(1.75, 0, 2.95)
-	rou.rotation.y = -PI / 2
+	rou.position = Vector3(-0.84, 0, 2.3)
+	rou.rotation.y = PI / 2
 	rou.setup(self)
-	var rh := hot(null, Vector3(1.7, 0.6, 2.95), Vector3(1.1, 1.2, 1.9), "walk", func(): return "PLAY ROULETTE" if g.roulette_open() else "ANOTHER SHEET", func(): return ("%d spins left tonight" % g.balls) if g.roulette_open() else ("Click to pull it off." if g.night >= 3 else "Something round under it. Night 3."), func():
+	var rh := hot(null, Vector3(-0.80, 0.6, 2.3), Vector3(1.0, 1.2, 1.8), "walk", func(): return "PLAY ROULETTE" if g.roulette_open() else "ANOTHER SHEET", func(): return ("%d spins left tonight" % g.balls) if g.roulette_open() else ("Click to pull it off." if g.night >= 3 else "Something round under it. Night 3."), func():
 		if g.roulette_open():
 			sit_roulette()
 		else:
 			pull_table())
 	rh.area.collision_layer = 8
+	wall_box(-1.45, -0.40, 1.42, 3.2, 0, 1.2)
+	base = tv_base
+	prop("Television_01", Vector3(2.3, 1.75, 3.0), 0.8, -90)
+	var tsh := prop("wallshelf", Vector3(2.44, 1.69, 3.0), 1.9, -90)
+	tsh.scale = Vector3(1.9, 1.2, 2.2)
 	# TV
 	tv_light = omni(Vector3(1.95, 1.95, 3.0), Color(0.6, 0.8, 1.0), 0.0, 2.0)
 	tv_label = text3("", Vector3(2.04, 2.26, 3.0), -90, 50, Color(0.7, 0.9, 1.4), 0.0011, hud.f40)
@@ -1069,16 +1175,16 @@ func build_extras() -> void:
 	tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tmat.albedo_texture = tv.get_texture()
 	tv_screen.material_override = tmat
-	tv_screen.position = TV_POS
-	tv_screen.rotation.y = -PI / 2
+	tv_screen.transform = base * Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(2.127, 1.959, 2.947))
 	tv_screen.visible = false
 	add_child(tv_screen)
 	# the deed: five pieces, one for every time you walk out
-	box(Vector3(-0.86, 2.24, -1.455), Vector3(0.66, 0.42, 0.02), mat(Color(0.7, 0.45, 0.3), 0.6, 0, "wood_table_worn", 1.5))
-	box(Vector3(-0.86, 2.24, -1.443), Vector3(0.6, 0.36, 0.004), mat(Color(0.08, 0.06, 0.05), 1.0))
+	base = Transform3D(Basis.IDENTITY, Vector3(-0.12, 0.34, 0.06))
+	deed_frame.append(box(Vector3(-0.86, 2.24, -1.455), Vector3(0.66, 0.42, 0.02), mat(Color(0.7, 0.45, 0.3), 0.6, 0, "wood_table_worn", 1.5)))
+	deed_frame.append(box(Vector3(-0.86, 2.24, -1.443), Vector3(0.6, 0.36, 0.004), mat(Color(0.08, 0.06, 0.05), 1.0)))
 	for i in 5:
 		var pc := Node3D.new()
-		pc.position = Vector3(-1.1 + i * 0.12, 2.24, -1.436)
+		pc.position = base * Vector3(-1.1 + i * 0.12, 2.24, -1.436)
 		pc.rotation.z = [0.02, -0.03, 0.025, -0.015, 0.03][i]
 		add_child(pc)
 		box(Vector3.ZERO, Vector3(0.114, 0.33, 0.004), mat(Color(0.93, 0.84, 0.62), 1.0, 0, "plastered_wall_03", 1.5), pc)
@@ -1093,25 +1199,32 @@ func build_extras() -> void:
 		pc.add_child(dl)
 		deed.append(pc)
 	hot(null, Vector3(-0.86, 2.24, -1.42), Vector3(0.66, 0.42, 0.06), "walk", func(): return "DEED TO THE BAR  %d OF %d" % [mini(int(save.asc), 5), Rules.PIECES], func(): return "Walk out after night 5 to win a piece.\nAll five pieces and the bar is yours.", func(): bark("Do not look at that. It is sentimental. And legally binding."))
+	base = Transform3D.IDENTITY
 	# clock shows the real time
-	hot(null, Vector3(2.4, 1.1, 1.45), Vector3(0.5, 2.1, 0.6), "walk", func(): return "GRANDFATHER CLOCK", func(): return "It is always right. That is the scary part.", func():
+	clock_node = prop("vintage_grandfather_clock_01", Vector3(6.32, UP, 5.3), 0.95, -125)
+	hot(null, Vector3(6.3, 1.7, 5.3), Vector3(0.6, 2.1, 0.6), "walk", func(): return "GRANDFATHER CLOCK", func(): return "It is always right. That is the scary part.", func():
 		var n := Time.get_time_dict_from_system()
 		play("lever", -10, 0.5)
 		var c := "Go to sleep." if n.hour < 6 else ("Early for a drink." if n.hour < 12 else ("Someone thinks you are at work." if n.hour < 18 else "Good hour for bad ideas."))
 		bark("%02d:%02d. %s" % [n.hour, n.minute, c], "CLOCK"))
-	guest_hot = hot(null, Vector3(-1.95, 0.85, 3.5), Vector3(0.8, 0.95, 0.9), "walk", func(): return Rules.GUESTS[g.guest.id][0] if g.guest.size() > 0 else "THE SOFA", func(): return ("Click to hear the deal." if not g.guest.done else "Nothing more tonight.") if g.guest.size() > 0 else "Somebody will sit here later. They always do.", meet_guest)
+	guest_hot = hot(null, Vector3(1.75, 1.2, 4.45), Vector3(0.9, 0.9, 0.9), "walk", func(): return Rules.GUESTS[g.guest.id][0] if g.guest.size() > 0 else "AN EMPTY BOOTH", func(): return ("Click to hear the deal." if not g.guest.done else "Nothing more tonight.") if g.guest.size() > 0 else "Somebody will sit here later. They always do.", meet_guest)
 	# the blackboard: what is special tonight
-	prop("standing_chalkboard_01", Vector3(0.98, 0, -0.62), 0.72, -12)
-	solid(Vector3(0.98, 0.5, -0.66), Vector3(0.6, 1.0, 0.4))
-	board_l = text3("", Vector3(0.98, 0.72, -0.47), -12, 60, Color(0.86, 0.85, 0.80), 0.0009, hud.hand)
+	prop("standing_chalkboard_01", Vector3(-1.12, 0, -0.52), 0.72, 20)
+	solid(Vector3(-1.12, 0.5, -0.56), Vector3(0.6, 1.0, 0.4))
+	board_l = text3("", Vector3(-1.065, 0.72, -0.375), 20, 60, Color(0.86, 0.85, 0.80), 0.0009, hud.hand)
 	board_l.rotation.x = -0.2
 	board_l.line_spacing = -8
-	hot(null, Vector3(0.98, 0.6, -0.55), Vector3(0.6, 1.0, 0.3), "walk", func(): return "TONIGHT", func(): return board_text(), func(): pass)
-	# the radio
-	prop("boombox", Vector3(1.45, 0.70, -1.12), 0.55, -12)
-	hot(null, Vector3(1.45, 0.86, -1.1), Vector3(0.45, 0.36, 0.3), "walk", func(): return "RADIO", func(): return "Click: turn it off." if radio_on and music.playing else "Click: next record.", use_radio)
+	hot(null, Vector3(-1.1, 0.6, -0.45), Vector3(0.6, 1.0, 0.35), "walk", func(): return "TONIGHT", func(): return board_text(), func(): pass)
+	# the jukebox
+	prop("jukebox", Vector3(3.42, UP, 5.12), 1.0, 180)
+	wall_box(2.86, 3.98, 4.70, 5.6)
+	juke_l = omni(Vector3(3.42, 1.75, 4.45), Color(1.0, 0.5, 0.22), 0.8, 1.5)
+	hot(null, Vector3(3.42, 1.35, 5.0), Vector3(1.0, 1.5, 0.8), "walk", func(): return "JUKEBOX", func(): return juke_text(), use_radio)
 	# darts
+	base = dart_base
+	prop("dartboard", Vector3(-1.45, 1.55, -1.44), 1.0)
 	hot(null, Vector3(-1.45, 1.55, -1.42), Vector3(0.5, 0.5, 0.08), "walk", func(): return "DARTS", func(): return "%d left tonight. Bullseye pays." % (3 - dart_n) if dart_n < 3 else "No darts left tonight.", throw_dart)
+	base = Transform3D.IDENTITY
 	# nephew
 	nephew_hot = hot(nephew, Vector3(-9, 0.1, 0), Vector3(0.5, 0.35, 0.5), "walk", func(): return "VINCE'S NEPHEW", func(): return "Fast. Catch him." if not nephew_caught else "He has nothing left.", catch_nephew)
 
@@ -1127,7 +1240,8 @@ func throw_dart() -> void:
 	d.position = cam.global_position - cam.global_basis.z * 0.3 - cam.global_basis.y * 0.12
 	var spread := 0.09 + 0.012 * g.drunk
 	var off := Vector2(g.rng.randfn(0, spread), g.rng.randfn(0, spread))
-	var hit := Vector3(-1.45 + off.x, 1.55 + off.y, -1.39)
+	var hit := dart_base * Vector3(-1.45 + off.x, 1.55 + off.y, -1.39)
+	d.rotation.y = PI / 2
 	darts.append(d)
 	play("whoosh", -14, 1.6)
 	var tw := create_tween()
@@ -1172,10 +1286,7 @@ func build_title() -> void:
 	title_ui.size = Vector2(640, 360)
 	title_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.root.add_child(title_ui)
-	# a handbill on the left, the bar stays visible on the right
-	hud.paper(Rect2(36, 20, 214, 320), title_ui)
-	hud.rule(Rect2(44, 27, 198, 2), title_ui)
-	hud.rule(Rect2(44, 31, 198, 1), title_ui)
+	hud.paper(Rect2(6, -30, 280, 420), title_ui)
 	for w in [["LAST", 36], ["CALL", 72]]:
 		var a := hud.label(44, Hud.INK, hud.title_font)
 		a.text = w[0]
@@ -1215,13 +1326,11 @@ func build_pause() -> void:
 	bg.color = Color(0.03, 0.02, 0.018, 0.72)
 	hud.put(bg, Rect2(0, 0, 640, 360), pause_ui)
 	hud.paper(Rect2(150, 14, 340, 332), pause_ui)
-	hud.rule(Rect2(158, 21, 324, 2), pause_ui)
-	hud.rule(Rect2(158, 25, 324, 1), pause_ui)
 	var a := hud.label(26, Hud.INK, hud.title_font)
 	a.text = "Settings"
 	hud.put(a, Rect2(0, 34, 640, 36), pause_ui, HORIZONTAL_ALIGNMENT_CENTER)
 	var y := 84
-	for o in [["master", "All sound"], ["sfx", "Effects"], ["music", "Radio"], ["mouse", "Mouse speed"]]:
+	for o in [["master", "All sound"], ["sfx", "Effects"], ["music", "Music"], ["mouse", "Mouse speed"]]:
 		var key: String = o[0]
 		var l := hud.label(20, Hud.INK)
 		l.text = o[1]
@@ -1235,7 +1344,7 @@ func build_pause() -> void:
 		s.focus_mode = Control.FOCUS_NONE
 		s.value = cfg[key]
 		var bar := StyleBoxFlat.new()
-		bar.bg_color = Color("cbbd9b")
+		bar.bg_color = Color("4a3d33")
 		bar.content_margin_top = 5
 		bar.content_margin_bottom = 5
 		bar.set_corner_radius_all(3)
@@ -1281,7 +1390,7 @@ func apply_cfg(window := false) -> void:
 	player.sens = lerpf(0.0006, 0.0042, cfg.mouse)
 	var q := int(cfg.gfx)
 	env.ssao_enabled = q >= 1
-	env.volumetric_fog_enabled = q >= 2
+	env.volumetric_fog_enabled = q >= 1
 	env.glow_enabled = true
 	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
 	get_viewport().scaling_3d_scale = [0.75, 1.0, 1.0][q]
@@ -1358,15 +1467,17 @@ func stand_up() -> void:
 func leave_seat() -> void:
 	if view == "roulette":
 		rou.leave()
-		player.place(Vector3(0.7, 0.02, 2.95), -PI / 2)
+		player.place(Vector3(0.02, 0.02, 2.3), PI / 2)
 	else:
-		player.place(Vector3(0, 0.02, 0.15), 0.0)
+		player.place(Vector3(0, 0.02, 0.05), 0.0)
 	set_view("walk")
 
 func to_vince() -> void:
-	if view != "walk":
-		leave_seat()
-	player.face(Vector3(-2.0, 1.38, 0.12))
+	if view == "roulette":
+		rou.leave()
+	player.place(BAR_SPOT, -PI / 2)
+	player.face(VINCE_AT, 0.01)
+	set_view("walk", 0.7)
 
 func vince(text: String) -> void:
 	await hud.say("VINCE", text)
@@ -1414,7 +1525,7 @@ func continue_run() -> void:
 	in_run = true
 	refresh()
 	hud.stats.show()
-	player.place(Vector3(-0.35, 0.02, 0.9), 0.5)
+	player.place(BAR_SPOT, -PI / 2)
 	set_view("walk", 1.2)
 	await wait(1.2)
 	hud.night_card("Night %d" % g.night, [["Still owed: %s" % Hud.money(g.debt), Hud.CREAM]])
@@ -1429,12 +1540,16 @@ func reset_night_things() -> void:
 		d.queue_free()
 	darts.clear()
 
+## The main music is one slow night theme in three versions, and a few pieces that sit next to it.
+const THEME := ["m_sax", "m_vibes", "m_piano", "m_soon", "m_trumpet", "m_guy", "m_dames"]
 const SONGS := ["r_muscle", "r_coffee", "r_perfect", "r_tomcat", "r_saloon", "r_london", "r_kingporter", "r_shreveport"]
-const SONG_NAMES := { "r_muscle": "Fats Waller - Muscle Shoals Blues, 1922", "r_coffee": "somebody at the piano", "r_perfect": "Jelly Roll Morton - Perfect Rag, 1924", "r_tomcat": "King Oliver and Jelly Roll Morton - Tom Cat, 1924", "r_saloon": "somebody drunk at the piano", "r_london": "Jelly Roll Morton - London Blues, 1924", "r_kingporter": "King Oliver and Jelly Roll Morton - King Porter, 1924", "r_shreveport": "Jelly Roll Morton - Shreveport Stomp, 1924" }
+const SONG_NAMES := { "m_sax": "Kevin MacLeod - Night on the Docks, sax", "m_piano": "Kevin MacLeod - Night on the Docks, piano", "m_trumpet": "Kevin MacLeod - Night on the Docks, trumpet", "m_vibes": "Kevin MacLeod - Cool Vibes", "m_soon": "Kevin MacLeod - Just As Soon", "m_guy": "Kevin MacLeod - I Knew a Guy", "m_dames": "Kevin MacLeod - Dances and Dames", "r_muscle": "Fats Waller - Muscle Shoals Blues, 1922", "r_coffee": "somebody at the piano", "r_perfect": "Jelly Roll Morton - Perfect Rag, 1924", "r_tomcat": "King Oliver and Jelly Roll Morton - Tom Cat, 1924", "r_saloon": "somebody drunk at the piano", "r_london": "Jelly Roll Morton - London Blues, 1924", "r_kingporter": "King Oliver and Jelly Roll Morton - King Porter, 1924", "r_shreveport": "Jelly Roll Morton - Shreveport Stomp, 1924" }
 
-## Shuffled, never the same record twice in a row, and it stays quiet for a while after each one.
+var juke := 0
+
+## The theme goes in order, the old records are shuffled. A short pause after every piece.
 func radio(dt: float) -> void:
-	if not radio_on or music.playing or not in_run:
+	if juke == 2 or music.playing:
 		return
 	radio_gap -= dt
 	if radio_gap <= 0.0:
@@ -1442,28 +1557,30 @@ func radio(dt: float) -> void:
 
 func next_song() -> void:
 	if radio_i >= radio_list.size():
-		var last: String = radio_list[-1] if radio_list.size() > 0 else ""
-		radio_list = SONGS.duplicate()
-		radio_list.shuffle()
-		if radio_list[0] == last:
-			radio_list.push_back(radio_list.pop_front())
+		radio_list = THEME.duplicate() if juke == 0 else SONGS.duplicate()
+		if juke == 1:
+			radio_list.shuffle()
 		radio_i = 0
 	var n: String = radio_list[radio_i]
 	radio_i += 1
 	music.stream = load("res://assets/sfx/%s.ogg" % n)
-	music.volume_db = -30.0
+	music.volume_db = -32.0
 	music.play()
-	create_tween().tween_property(music, "volume_db", -17.0, 3.0)
-	radio_gap = 60.0
+	create_tween().tween_property(music, "volume_db", -7.0 if juke == 0 else -14.0, 3.0)
+	radio_gap = 8.0
+
+func juke_text() -> String:
+	return ["Click: old records from the 1920s.", "Click: silence.", "Click: the night music."][juke]
 
 func use_radio() -> void:
 	play("click", -6, 0.8)
-	if radio_on and music.playing:
-		radio_on = false
-		music.stop()
-		hud.note("Radio off.")
+	juke = (juke + 1) % 3
+	music.stop()
+	radio_list = []
+	radio_i = 0
+	if juke == 2:
+		hud.note("Quiet.")
 	else:
-		radio_on = true
 		next_song()
 		hud.note(SONG_NAMES[radio_list[radio_i - 1]], 4.5)
 
@@ -1471,7 +1588,6 @@ func start_run() -> void:
 	drop_run()
 	drop_bottle()
 	win_run = 0
-	radio_gap = 4.0
 	title_ui.hide()
 	g = Rules.new()
 	g.rng.randomize()
@@ -1502,8 +1618,8 @@ func start_run() -> void:
 	save_run()
 	refresh()
 	hud.stats.show()
-	player.place(Vector3(-0.35, 0.02, 0.9), 0.5)
-	player.face(Vector3(-2.0, 1.38, 0.12), 0.01)
+	player.place(BAR_SPOT, -PI / 2)
+	player.face(VINCE_AT, 0.01)
 	set_view("walk", 1.3)
 	await wait(1.3)
 	var lv := mini(int(save.asc), 4)
@@ -1527,14 +1643,14 @@ func night_news() -> void:
 		ic.scale = Vector3.ONE
 	var rows := [["You owe %s" % Hud.money(g.debt), Hud.CREAM]]
 	if g.night == 1 and int(save.asc) == 0 and not save.owner:
-		rows.append(["Three in a row pays. Three rats steal.", Hud.CREAM])
+		rows.append(["Three or more in a row from the left pay. Rats steal.", Hud.CREAM])
 	if xmas and g.night == 1:
 		rows.append(["Merry Christmas. +1 smoke", Hud.CREAM])
 	if g.event != "":
 		rows.append([Rules.EVENTS[g.event][0].capitalize() + ":", Hud.GOLD])
 		rows.append([Rules.EVENTS[g.event][1], Hud.CREAM])
 	if new_sym >= 0:
-		rows.append([{ Rules.HAT: "New: the SUN counts as anything.", Rules.DUCK: "New: two DUCKS give a free spin.", Rules.WATCH: "New: a WATCH in view adds +1x.", Rules.CUP: "New: the CROWN. The biggest prize." }[new_sym], Color("8fd0ff")])
+		rows.append([{ Rules.HAT: "New: the SUN counts as anything.", Rules.DUCK: "New: three DUCKS anywhere give a free spin.", Rules.WATCH: "New: a WATCH in view adds +1x.", Rules.CUP: "New: the CROWN. The biggest prize." }[new_sym], Color("8fd0ff")])
 	if g.night == 2 and not g.still_open() or g.night == 3 and not g.roulette_open():
 		rows.append(["There is something under the sheet.", Hud.CREAM])
 	hud.night_card("Night %d" % g.night, rows)
@@ -1572,7 +1688,7 @@ func pull_still() -> void:
 		return
 	busy = true
 	tarp_moving = true
-	await pull_sheet(tarp, Vector3(2.15, 0.9, 0.05), Vector3(-0.2, 1.7, 1.6))
+	await pull_sheet(tarp, STILL_AT, Vector3(0.6, 1.7, -0.5))
 	tarp_moving = false
 	g.uncovered.append("still")
 	save_run()
@@ -1588,7 +1704,7 @@ func pull_table() -> void:
 		return
 	busy = true
 	tarp_moving = true
-	await pull_sheet(rou.cover, Vector3(1.75, 0.8, 2.95), Vector3(0.0, 1.5, 0.3))
+	await pull_sheet(rou.cover, Vector3(-0.84, 0.8, 2.3), Vector3(0.0, 1.5, 0.3))
 	tarp_moving = false
 	g.uncovered.append("table")
 	save_run()
@@ -1598,16 +1714,9 @@ func pull_table() -> void:
 
 # ---------------------------------------------------------------- people on the sofa
 
-const GUEST_PROP := { "duck": ["rubber_duck_toy", 50], "head": ["marble_bust_01", 90], "horse": ["horse_head", 90], "gnome": ["garden_gnome", 90], "lion": ["lion_head", 90], "bull": ["bull_head", 90], "elephant": ["carved_wooden_elephant", 145] }
-
-func bounds(n: Node3D) -> AABB:
-	var out := AABB()
-	var first := true
-	for c in n.find_children("*", "MeshInstance3D", true, false):
-		var b: AABB = n.global_transform.affine_inverse() * c.global_transform * c.get_aabb()
-		out = b if first else out.merge(b)
-		first = false
-	return out
+## Some of them are short: how much bigger, and how far down in the seat.
+const GUEST_FIT := { "horse": [1.16, -0.35], "lion": [1.10, -0.27], "elephant": [1.10, -0.29] }
+const GUEST_PROP := { "duck": "g_boss", "head": "g_bones", "horse": "g_oldman", "gnome": "g_soldier", "lion": "g_collector", "bull": "g_gart", "elephant": "g_doctor" }
 
 func show_guest(arrive := true) -> void:
 	if guest_node:
@@ -1615,30 +1724,36 @@ func show_guest(arrive := true) -> void:
 		guest_node = null
 	if g.guest.is_empty() or not in_run:
 		return
-	var gp: Array = GUEST_PROP[g.guest.id]
-	guest_node = Node3D.new()
-	add_child(guest_node)
-	var p := prop(gp[0], Vector3.ZERO, 1.0, gp[1], guest_node)
-	var b := bounds(guest_node)
-	p.scale = Vector3.ONE * (0.72 / maxf(b.size.y, maxf(b.size.x, b.size.z) * 0.75))
-	b = bounds(guest_node)
-	p.position -= Vector3(b.get_center().x, b.position.y, b.get_center().z)
-	guest_node.position = Vector3(-2.02, 0.44, 3.5)
-	shine(guest_node, hl_idle)
-	guest_hot.node = guest_node
+	var fit: Array = GUEST_FIT.get(g.guest.id, [1.0, 0.0])
+	guest_node = prop(GUEST_PROP[g.guest.id], GUEST_AT + Vector3(0, fit[1], 0), fit[0], -90)
+	if g.guest.id == "horse":
+		# old clothes, not new ones
+		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
+				for k in { "08": Color(0.30, 0.24, 0.20), "03": Color(0.32, 0.26, 0.24), "07": Color(0.3, 0.3, 0.3), "09": Color(0.4, 0.4, 0.4) }:
+					if bm.resource_name.begins_with(k):
+						bm.albedo_color = { "08": Color(0.30, 0.24, 0.20), "03": Color(0.32, 0.26, 0.24), "07": Color(0.3, 0.3, 0.3), "09": Color(0.4, 0.4, 0.4) }[k]
+				m.set_surface_override_material(i, bm)
+	elif g.guest.id in ["head", "bull"]:
+		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
+				bm.albedo_color = Color(0.50, 0.45, 0.37) if g.guest.id == "head" else Color(0.62, 0.58, 0.54)
+				m.set_surface_override_material(i, bm)
 	if arrive:
 		play("creak", -10, 0.9)
-		play("coin9", -12, 0.7)
-		var s := guest_node.scale
-		guest_node.scale = s * 0.05
-		create_tween().tween_property(guest_node, "scale", s, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		hud.note("%s sat down on the sofa." % Rules.GUESTS[g.guest.id][0], 4.5)
+		play("step2", -8, 0.8)
+		var to := guest_node.position
+		guest_node.position = to + Vector3(0.0, -0.25, 0.55)
+		create_tween().tween_property(guest_node, "position", to, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		hud.note("%s sat down in the booth." % Rules.GUESTS[g.guest.id][0].capitalize(), 4.5)
 
 func meet_guest() -> void:
 	if busy or g.guest.is_empty() or picking:
 		return
 	busy = true
-	player.face(Vector3(-2.0, 0.85, 3.5))
+	player.face(GUEST_AT + Vector3(0, 1.4, 0))
 	var gd: Array = Rules.GUESTS[g.guest.id]
 	if g.guest.done:
 		hud.note("%s has nothing more for you." % gd[0])
@@ -1694,13 +1809,14 @@ func pull() -> void:
 	led_t = "..."
 	bulb_mode = 1
 	spin_snd.play()
-	for c in 3:
-		reels[c].start(g.grid[c], (10 + c * 4) if fast else (17 + c * 8), 36.0 if fast else 32.0)
-	for c in 3:
-		if c == 2 and tease():
-			heart.play()
+	for c in Rules.COLS:
+		reels[c].start(g.grid[c], (9 + c * 3) if fast else (15 + c * 6), 38.0 if fast else 34.0)
+	for c in Rules.COLS:
+		if c >= 2 and tease(c):
+			if not heart.playing:
+				heart.play()
 			bulb_mode = 2
-			reels[2].slow(0.42, 6)
+			reels[c].slow(0.5, 4)
 		if reels[c].spinning:
 			await reels[c].landed
 			stop_fx()
@@ -1709,15 +1825,20 @@ func pull() -> void:
 	await wait(0.15)
 	await resolve(-1)
 
-func tease() -> bool:
-	for l in Rules.LINES:
-		var a: int = g.grid[0][l[0][1]]
-		var b2: int = g.grid[1][l[1][1]]
-		if a == Rules.HAT:
-			a = b2
-		if b2 == Rules.HAT:
-			b2 = a
-		if a in [Rules.BOTTLE, Rules.BULL, Rules.SEVEN, Rules.CUP, Rules.HAT] and a == b2:
+## True when the reels before this one already show something good on a line.
+func tease(c: int) -> bool:
+	for li in g.line_count():
+		var l: Array = Rules.LINES[li]
+		var s := -1
+		var ok := true
+		for i in c:
+			var v: int = g.grid[i][l[i]]
+			if v == Rules.HAT:
+				continue
+			if s < 0:
+				s = v
+			ok = ok and v == s
+		if ok and (s in [Rules.BULL, Rules.SEVEN, Rules.CUP, -1] or c >= 3 and Rules.PAYING.has(s)):
 			return true
 	return false
 
@@ -1728,7 +1849,8 @@ func stop_fx() -> void:
 func clear_lines() -> void:
 	win_seq += 1
 	for l in line_marks:
-		l.visible = false
+		for b in l:
+			b.visible = false
 	for c in cells:
 		for q in c:
 			q.visible = false
@@ -1811,7 +1933,7 @@ func resolve(col: int) -> void:
 		hud.note("Bright Idea: that spin did not count.")
 	if res.spins > 0:
 		play("coin9", -5, 1.2)
-		pop(4, "+%d SPIN%s" % [res.spins, "" if res.spins == 1 else "S"], Vector3(0, 0.86, 0.34), Color("8fd0ff"), 0.9)
+		pop(4, "+%d SPIN%s" % [res.spins, "" if res.spins == 1 else "S"], Vector3(0, 0.0, 0.09), Color("8fd0ff"), 0.8)
 		await wait(0.7)
 	bulb_mode = 0
 	idle_t = t + 2.2
@@ -1822,11 +1944,11 @@ func resolve(col: int) -> void:
 		hud.note("You won the bet. +%s" % Hud.money(res.bet))
 		hud.bump()
 	if res.stolen > 0:
-		hud.note("Three rats took %s. It goes into the jackpot." % Hud.money(res.stolen))
+		hud.note("The rats took %s. It goes into the jackpot." % Hud.money(res.stolen))
 		chat(Lines.CUT[randi() % Lines.CUT.size()], 0.6)
 	elif res.total == 0 and g.near_miss() >= 0 and not tried_smoke_hint and not auto:
 		tried_smoke_hint = true
-		hud.note("One off! Click a reel to smoke and spin it again. Or nudge it.", 7.0)
+		hud.note("One off! Click a reel to smoke a cigarette and spin it again.", 7.0)
 	if col < 0 and g.guest_due():
 		show_guest()
 	if res.total == 0 and g.drunk >= 5 and col < 0 and g.rng.randf() < 0.45:
@@ -1846,7 +1968,7 @@ func resolve(col: int) -> void:
 		elif g.cash >= g.debt:
 			hud.note("LAST CALL. You have the money. [Q] pay.", 6.0)
 		else:
-			hud.note("LAST CALL. You are %s short. Beer gives a spin. The sofa may help." % Hud.money(g.debt - g.cash), 8.0)
+			hud.note("LAST CALL. You are %s short. Beer gives a spin. The booth may help." % Hud.money(g.debt - g.cash), 8.0)
 	busy = false
 
 ## The money ticks up on the display and coins fall. Bigger wins tick longer and higher.
@@ -1919,36 +2041,42 @@ func double_up() -> void:
 
 ## Lights one winning line: lamps, line, frames and its price.
 func show_line(l: Array, n: int) -> void:
-	var li := Rules.LINES.find(l[0])
+	var cs: Array = l[0]
+	var li := 0
+	for i in g.line_count():
+		if cs.all(func(c): return Rules.LINES[i][c[0]] == c[1]) and not line_marks[i][0].visible:
+			li = i
+			break
 	var col: Color = LINE_COL[li] if l[2] >= 0 else Color("ff3a2a")
-	var bar: MeshInstance3D = line_marks[li]
-	bar.material_override.albedo_color = col
-	bar.material_override.emission = col
-	bar.visible = true
-	bar.scale = Vector3(0.01, 2.5, 1)
+	var secs := 0.26 if cs.size() < 4 else (0.42 if cs.size() == 4 else 0.75)
 	var tw := create_tween().set_parallel()
-	tw.tween_property(bar, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	play("coin4" if l[2] >= 0 else "squeak1", -6, 1.0 + n * 0.12)
-	for lamp in line_lamps[li]:
-		lamp.material_override = glow(col, 1.8)
-		get_tree().create_timer(1.8).timeout.connect(func(): lamp.material_override = mat(LINE_COL[li].darkened(0.6), 0.3))
-	for i in 3:
-		var q: MeshInstance3D = cells[l[0][i][0]][l[0][i][1]]
+	for c in cs.size() - 1:
+		var b: MeshInstance3D = line_marks[li][c]
+		b.material_override.albedo_color = col
+		b.material_override.emission = col
+		get_tree().create_timer(c * 0.04).timeout.connect(func(): b.visible = true)
+	play("coin4" if l[2] >= 0 else "squeak1", -6, 1.0 + minf(n, 8) * 0.10)
+	for i in cs.size():
+		var q: MeshInstance3D = cells[cs[i][0]][cs[i][1]]
 		q.material_override.albedo_color = col
 		q.visible = true
-		q.scale = Vector3.ONE * 1.35
+		q.scale = Vector3.ONE * 1.25
 		tw.tween_property(q, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(i * 0.05)
-	var y: float = 0.69 + (1 - l[0][2][1]) * 0.146
-	pop(n % 5, ("+%s" if l[2] >= 0 else "-%s") % Hud.money(absf(l[2])), Vector3(0.187, y, 0.30), col.lightened(0.35), 0.75)
-	led_t = "3 X %s" % Rules.NAMES[l[1]]
-	await wait(0.26)
+		if cs.size() >= 4:
+			get_tree().create_timer(i * 0.07).timeout.connect(func(): play("coin9", -12, 0.9 + i * 0.14))
+	var last: Array = cs[-1]
+	pop(n % 5, ("+%s" if l[2] >= 0 else "-%s") % Hud.money(absf(l[2])), Vector3((last[0] - 2) * CW, WINDOW_Y + (1 - last[1]) * 0.095, 0.05), col.lightened(0.35), 0.62 if cs.size() < 5 else 0.95)
+	led_t = "%d X %s" % [cs.size(), Rules.NAMES[l[1]]]
+	if cs.size() == 5:
+		shake = maxf(shake, 0.5)
+	await wait(secs if n < 6 else 0.14)
 
 func pop(i: int, txt: String, at: Vector3, col: Color, size: float) -> void:
 	var p: Label3D = pops[i]
 	var seq := win_seq
 	p.text = txt
 	p.modulate = col
-	p.position = machine_root.position + at
+	p.position = machine_root.position + FACE * at
 	p.scale = Vector3.ONE * 0.2
 	if pop_tw.has(i):
 		pop_tw[i].kill()
@@ -2083,24 +2211,6 @@ func feed() -> void:
 	refresh()
 	busy = false
 
-func nudge(c: int) -> void:
-	if busy or not g.spun_once:
-		return
-	if g.nudges <= 0:
-		await_guard("No nudges left tonight.")
-		return
-	busy = true
-	clear_lines()
-	press_anim("n%d" % c)
-	g.nudge(c)
-	play("lever", -6, 1.3)
-	shake = 0.3
-	reels[c].nudge(g.grid[c])
-	await reels[c].landed
-	stop_fx()
-	await wait(0.15)
-	await resolve(c)
-
 func good_desc(k: String) -> String:
 	if k == "cigar" and g.cigar_used:
 		return "Only one a night."
@@ -2196,8 +2306,7 @@ func take_bottle() -> void:
 	if g.bottles.is_empty():
 		return
 	play("glass", -8)
-	carry = prop("glassware:BotellaWiskey", Vector3(0.17, -0.30, -0.42), 0.9, 20, cam)
-	paint(carry, glass(Color(0.75, 0.9, 1.0), 0.5))
+	carry = prop("bottles:B13", Vector3(0.17, -0.34, -0.42), 0.9, 20, cam)
 	carry.rotation = Vector3(0.1, 0.4, -0.12)
 	refresh()
 
@@ -2387,8 +2496,8 @@ func quick_till() -> void:
 	busy = true
 	if view == "roulette":
 		rou.leave()
-	player.place(Vector3(-0.95, 0.02, -0.3), 0.9)
-	player.face(Vector3(-1.93, 1.4, -0.92), 0.01)
+	player.place(TILL_SPOT, -PI / 2)
+	player.face(TILL_AT, 0.01)
 	set_view("walk", 0.7)
 	await wait(0.7)
 	busy = false
@@ -2399,7 +2508,7 @@ func pay() -> void:
 		return
 	busy = true
 	if view == "walk":
-		player.face(Vector3(-1.93, 1.4, -0.92), 0.35)
+		player.face(TILL_AT, 0.35)
 	if g.debt > 0 and g.spins <= 0 and g.cash < g.debt and g.perk("mercy") > 0 and not g.mercy_used:
 		g.mercy_used = true
 		g.spins += 3
@@ -2418,7 +2527,7 @@ func pay() -> void:
 			opts.append("PUT IN ALL")
 		var txt := "Pay all %s?" % Hud.money(g.debt)
 		if broke:
-			txt = "You are %s short and out of spins. Sell something, buy a beer for one more spin, or ask on the sofa." % Hud.money(g.debt - g.cash)
+			txt = "You are %s short and out of spins. Sell something, buy a beer for one more spin, or ask in the booth." % Hud.money(g.debt - g.cash)
 		elif g.cash < g.debt:
 			txt = "You can pay in pieces. Nobody can steal what is in the till."
 		var r := await hud.ask("THE TILL", txt, opts)
@@ -2504,6 +2613,7 @@ func pick_trinket() -> void:
 		goods[k].visible = false
 		price_tags[k].get_parent().visible = false
 	var z := 0.62
+	base = bar_base
 	var of := g.offers()
 	var gap := 0.5 if of.size() < 4 else 0.36
 	for o in of:
@@ -2518,6 +2628,7 @@ func pick_trinket() -> void:
 		offer_hots.append(h)
 		respawn2(n)
 		z -= gap
+	base = Transform3D.IDENTITY
 	picking = true
 	busy = false
 	hud.bark_hint("Paid. Take one thing from the bar, or ask Vince for cash.")
@@ -2561,14 +2672,16 @@ func win_deed() -> void:
 		save.asc = int(save.asc) + 1
 	store_save()
 	show_deed(true)
-	player.face(Vector3(-0.86, 2.2, -1.44), 0.8)
+	player.place(Vector3(0.05, 0.02, 0.5), 0.6)
+	set_view("walk", 0.7)
+	player.face(Vector3(-0.98, 2.58, -1.38), 0.8)
 	await wait(1.6)
 	if first and int(save.asc) >= Rules.PIECES:
 		save.owner = true
 		store_save()
 		await vince("Five pieces. So. It is yours. The bar. The machine. The smell.")
-		await vince("You know how I got this place? I owed money to the guy before me. He was a badger. Nice hat.")
-		await vince("Here is the hat. You stand behind the bar now. I would like a beer. I will pay you later.")
+		await vince("You know how I got this place? I owed money to the guy before me. He was a badger. Nice coat.")
+		await vince("Here is the coat. You stand behind the bar now. I would like a beer. I will pay you later.")
 
 func walk_out() -> void:
 	drop_run()
@@ -2577,6 +2690,8 @@ func walk_out() -> void:
 func show_deed(pop_last := false) -> void:
 	for i in deed.size():
 		deed[i].visible = i < int(save.asc)
+	for n in deed_frame:
+		n.visible = int(save.asc) > 0
 	var k := int(save.asc) - 1
 	if pop_last and k >= 0 and k < deed.size():
 		play("payout", -6)
@@ -2619,8 +2734,6 @@ func finish(a: String, b: String) -> void:
 	u.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.root.add_child(u)
 	hud.paper(Rect2(130, 84, 380, 186), u)
-	hud.rule(Rect2(138, 91, 364, 2), u)
-	hud.rule(Rect2(138, 95, 364, 1), u)
 	var y := 100
 	for x in [[a, 24, Hud.INK, hud.title_font, 36], [b, 12, Hud.INK, null, 20], ["Best spin %s.   %d spins, %d drinks, %d smokes." % [Hud.money(g.stats.best), g.stats.spins, g.stats.drinks, g.stats.smokes], 12, Hud.FADED, null, 22], ["+%d cheese for the cheese board" % run_cheese, 13, Hud.RED, null, 24]]:
 		var l := hud.label(x[1], x[2], x[3])
@@ -2652,23 +2765,16 @@ func refresh() -> void:
 	for i in 10:
 		var known: bool = Rules.FROM[i] <= g.night
 		pay_icons[i].material_override = symmat[i] if known else locked_mat
-		var v: float = Rules.PAY[i]
-		if i == Rules.LEMON and g.has("wedge"):
-			v *= 2
-		if i == Rules.RAT and g.has("poison"):
-			v = 25
-		var tx := short(v * g.pay_scale() * pow(2.0, g.mod("over")))
-		if not known:
-			tx = "?"
-		elif i == Rules.RAT and v == 0:
-			tx = "-30%"
-		elif i == Rules.HAT:
-			tx = "ANY"
-		elif i == Rules.DUCK:
-			tx = "SPIN"
-		elif i == Rules.WATCH:
-			tx = "+1X"
-		pay_labels[i].text = tx
+		var ls: Array = pay_labels[i]
+		if Rules.PAYING.has(i):
+			for c in 3:
+				var v: float = Rules.PAY[i] * Rules.RUN_X[3 + c]
+				if i == Rules.LEMON and g.has("wedge") or i == Rules.BULL and g.has("lion"):
+					v *= 2 if i == Rules.LEMON else 3
+				ls[c].text = short(v * g.pay_scale() * pow(2.0, g.mod("over"))) if known else "?"
+		else:
+			ls[0].text = { Rules.HAT: "is anything", Rules.DUCK: "3 give a spin", Rules.WATCH: "wins +1x", Rules.RAT: "3 steal 30%" if not g.has("poison") else "3 pay you" }[i] if known else "later"
+	lines_l.text = "%d lines" % g.line_count()
 	for k in price_tags:
 		price_tags[k].text = Hud.money(g.price(k)) if not ((k == "cigar" and g.cigar_used) or (k == "lime" and g.lime_used)) else "gone"
 		price_tags[k].modulate = Hud.INK if g.can_buy(k) else Hud.RED
@@ -2685,9 +2791,9 @@ func refresh() -> void:
 		n.queue_free()
 	bottle_nodes.clear()
 	for i in mini(12, g.bottles.size() - (1 if carry else 0)):
-		var b := prop("glassware:BotellaWiskey", Vector3(2.52, 1.415, 0.12 - i * 0.1), 1.0, 0)
-		paint(b, glass(Color(0.75, 0.9, 1.0).lerp(Color(1.0, 0.7, 0.3), minf(1, g.bottles[i][0] * 0.35)), 0.5))
-		bottle_nodes.append(b)
+		base = still_base
+		bottle_nodes.append(prop("bottles:B%d" % (13 if g.bottles[i][0] < 2 else 12), Vector3(2.08 + (i % 2) * 0.17, 0.48, -0.72 - (i / 2) * 0.13), 0.9, i * 47))
+		base = Transform3D.IDENTITY
 
 ## The three things for sale stand on the bar, the things you own stand on the shelves by the machine.
 func refresh_things() -> void:
@@ -2705,15 +2811,17 @@ func refresh_things() -> void:
 		stock_hots.clear()
 		if in_run and not picking:
 			for i in g.stock.size():
+				base = bar_base
 				var id: String = g.stock[i]
-				var z := 1.08 + i * 0.235
-				var n := prop(PROP[id][0], Vector3(-1.80, 1.06, z), PROP[id][1] * 0.95, 70)
+				var z := 0.81 + i * 0.18
+				var n := prop(PROP[id][0], Vector3(-1.80, 1.06, z), PROP[id][1] * 0.8, 70)
 				stock_nodes.append(n)
-				var tag := note3("", Vector3(-1.632, 1.095, z), 90, 0.085, 0.045, 70, hud.hand)
+				var tag := note3("", Vector3(-1.622, 1.088, z), 90, 0.080, 0.040, 66, hud.hand)
 				tag.set_meta("id", id)
 				stock_nodes.append(tag.get_parent())
-				stock_hots.append(hot(n, Vector3(-1.78, 1.17, z), Vector3(0.26, 0.28, 0.21), "walk", func(): return "%s  %s" % [Rules.TRINKETS[id][0], Hud.money(g.item_price(id))], func(): return thing_text(id), func(): buy_stock(id)))
+				stock_hots.append(hot(n, Vector3(-1.78, 1.17, z), Vector3(0.24, 0.28, 0.165), "walk", func(): return "%s  %s" % [Rules.TRINKETS[id][0], Hud.money(g.item_price(id))], func(): return thing_text(id), func(): buy_stock(id)))
 				respawn2(n)
+			base = Transform3D.IDENTITY
 	for n in stock_nodes:
 		if n.get_child_count() > 1 and n.get_child(1) is Label3D:
 			var l: Label3D = n.get_child(1)
@@ -2731,9 +2839,9 @@ func refresh_things() -> void:
 		own_hots.clear()
 		for i in mini(12, g.trinkets.size()):
 			var id: String = g.trinkets[i]
-			var side := -0.78 if i % 4 < 2 else 1.0
-			var y: float = [1.195, 1.535, 1.875][(i / 4) % 3]
-			var at := Vector3(side + (-0.08 if i % 2 == 0 else 0.09), y, -1.32)
+			var side := -0.98 if i % 4 < 2 else 0.82
+			var y: float = [1.36, 0.98, 1.74][(i / 4) % 3] + 0.008
+			var at := Vector3(side + (-0.095 if i % 2 == 0 else 0.095), y, -1.21)
 			var n := prop(PROP[id][0], at, PROP[id][1] * 0.72, 15)
 			trinket_nodes.append(n)
 			var h := hot(n, at + Vector3(0, 0.1, 0.03), Vector3(0.16, 0.24, 0.2), "walk", func(): return Rules.TRINKETS[id][0], func(): return own_text(id), func(): sell_own(id))
@@ -2795,8 +2903,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				if hud.speech.visible:
 					hud.choose(e.physical_keycode - KEY_1)
-				elif view == "machine" and e.physical_keycode < KEY_4:
-					nudge(e.physical_keycode - KEY_1)
 			KEY_F:
 				if view == "machine" and not hud.speech.visible:
 					feed()
@@ -2850,9 +2956,10 @@ func update_hover() -> void:
 			if rh.view == view and (not picking or rh.has("offer") or rh == vince_hot or rh.has("own")) and in_run:
 				h = rh
 		elif view == "machine" and g.spun_once:
-			var hit = Plane(Vector3(0, 0, 1), -0.89).intersects_ray(from, dir)
-			if hit and absf(hit.y - 1.41) < 0.22 and absf(hit.x) < 0.28:
-				hover_reel = clampi(int(floor((hit.x + 0.28) / 0.187)), 0, 2)
+			var fi := (face_n.global_transform).affine_inverse()
+			var hit = Plane(Vector3(0, 0, 1), 0.0).intersects_ray(fi * from, fi.basis * dir)
+			if hit and absf(hit.y - WINDOW_Y) < 0.15 and absf(hit.x) < CW * 2.5:
+				hover_reel = clampi(int(floor(hit.x / CW + 2.5)), 0, 4)
 	if h != hovered:
 		if hovered and is_instance_valid(hovered.node):
 			shine(hovered.node, hl_idle)
@@ -2943,31 +3050,35 @@ func _process(dt: float) -> void:
 	# lights
 	fire_light.light_energy = lerpf(fire_light.light_energy, (0.9 + sin(t * 11) * 0.2 + sin(t * 23) * 0.15) * float(g.still_open()), dt * 3)
 	var off := fmod(t, 9.0) > 8.8 or (fmod(t, 9.0) > 8.5 and fmod(t, 9.0) < 8.6)
-	neon_light.light_energy = 0.15 if off else 0.8
+	neon_light.light_energy = 0.2 if off else 1.2
 	neon.modulate = Color(0.4, 0.08, 0.1) if off else Color(1.0, 0.2, 0.22)
-	for i in bulbs.size():
-		var on := true
-		match bulb_mode:
-			0: on = (i + int(t * 2.0)) % 3 != 0
-			1: on = (i + int(t * (10.0 + 3.0 * mini(win_run, 6)))) % 4 == 0
-			2: on = int(t * 7.0) % 2 == 0
-			3: on = (i + int(t * 12.0)) % 2 == 0
-		bulbs[i].set_surface_override_material(0, bulb_mat_on if on else bulb_mat_off)
+	# the glass and the candle on top follow what the machine is doing
+	var k := 1.0
+	match bulb_mode:
+		0: k = 1.0 + 0.06 * sin(t * 1.7)
+		1: k = 0.75
+		2: k = 1.5 if int(t * 7.0) % 2 == 0 else 0.6
+		3: k = 1.9 if int(t * 12.0) % 2 == 0 else 1.0
+	top_mat.emission_energy_multiplier = lerpf(top_mat.emission_energy_multiplier, 0.55 * k, minf(1.0, dt * 22.0))
+	candle.emission_energy_multiplier = lerpf(candle.emission_energy_multiplier, 0.35 if bulb_mode < 2 else 2.4 * k - 1.0, minf(1.0, dt * 18.0))
+	candle_l.light_energy = candle.emission_energy_multiplier * 0.7
 	# Vince breathes, watches you, nods when he talks
 	rat_talk = maxf(0, rat_talk - dt)
-	var to := cam.global_position - rat_home.origin
-	var ty := clampf(wrapf(atan2(to.x, to.z) - deg_to_rad(82), -PI, PI), -0.6, 0.6) if view != "title" else 0.0
-	vince_yaw = lerp_angle(vince_yaw, ty, 1.0 - exp(-3.0 * dt))
+	var to := cam.global_position - VINCE_AT
+	var ty := clampf(wrapf(atan2(to.x, to.z) - VINCE_YAW, -PI, PI), -1.0, 1.0) if view != "title" else 0.25
+	var tp := clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.35, 0.3) if view != "title" else 0.0
+	var ease_ := 1.0 - exp(-3.0 * dt)
+	vince_yaw = lerp_angle(vince_yaw, ty * 0.25, ease_)
+	head_yaw = lerp_angle(head_yaw, ty * 0.75, ease_)
+	nod = lerpf(nod, 1.0 if rat_talk > 0 else 0.0, 1.0 - exp(-10.0 * dt))
+	head_pitch = lerpf(head_pitch, 0.75 if g.asleep else -tp, ease_)
 	rat.transform = rat_home
 	rat.rotation.y += vince_yaw
-	rat.scale = Vector3(1, 1 + sin(t * 2.6) * 0.014, 1)
-	rat.rotation.x = sin(t * 0.9) * 0.02
-	if g.asleep:
-		rat.rotation.z += 0.5
-		rat.position.y -= 0.02
-	nod = lerpf(nod, 1.0 if rat_talk > 0 else 0.0, 1.0 - exp(-10.0 * dt))
-	rat.rotation.z += sin(t * 19) * 0.03 * nod
-	rat.position.y += (0.5 - 0.5 * cos(t * 19)) * 0.012 * nod
+	rat.scale = Vector3(1, 1 + sin(t * 2.2) * 0.006, 1)
+	rat.rotation.x = sin(t * 0.8) * 0.012 + (0.10 if g.asleep else 0.0)
+	var hb := Basis(Vector3.UP, head_yaw) * Basis(Vector3.RIGHT, head_pitch + sin(t * 1.1) * 0.02 + sin(t * 17.0) * 0.05 * nod) * Basis(Vector3.BACK, sin(t * 0.6) * 0.03) * head_rest
+	var par := skel.get_bone_global_pose(skel.get_bone_parent(head_i)).basis.orthonormalized()
+	skel.set_bone_pose_rotation(head_i, (par.inverse() * hb).get_rotation_quaternion())
 
 ## Display, button lamps and the coin slot.
 func machine_lights() -> void:
@@ -2984,14 +3095,13 @@ func machine_lights() -> void:
 	# this font has no real space and no real point width
 	led.text = led_t.replace(" ", "!")
 	var n := maxf(1.0, led_t.replace(".", "").length())
-	led.pixel_size = minf(0.0009, 0.50 / (n * 67.0))
-	var sit_now := view in ["machine", "spin"] and in_run
-	for i in 3:
-		deck["n%d" % i].mat.emission_energy_multiplier = 0.45 if sit_now and g.nudges > 0 and g.spun_once and not busy else 0.0
-	deck.dbl.mat.emission_energy_multiplier = (1.0 + sin(t * 9.0)) * 0.9 if sit_now and g.can_double() and not busy else 0.0
-	deck.feed.text = "FEED %s" % Hud.money(g.feed_cost())
-	deck.feed.pixel_size = minf(0.0006, 0.0074 / maxf(9.0, deck.feed.text.length()))
-	deck.slot.emission_energy_multiplier = (0.5 + 0.5 * sin(t * 4.0)) * 0.55 if in_run and g.cash >= g.feed_cost() else 0.0
+	led.pixel_size = minf(0.00066, 0.35 / (n * 67.0))
+	jack_l.text = "jackpot\n%s" % Hud.money(g.jackpot)
+	var here := view in ["machine", "spin"] and in_run and not busy
+	deck.dbl.mat.emission_energy_multiplier = (1.0 + sin(t * 9.0)) * 0.8 if here and g.can_double() else 0.02
+	deck.feed.mat.emission_energy_multiplier = 0.35 + 0.25 * sin(t * 4.0) if here and g.cash >= g.feed_cost() else 0.02
+	deck.pay.mat.emission_energy_multiplier = 0.35 + 0.25 * sin(t * 4.0) if here and g.cash >= g.debt and g.debt > 0 else 0.02
+	deck.spin.mat.emission_energy_multiplier = 0.30 if here and g.spins > 0 else 0.02
 
 func objective() -> String:
 	if not in_run:
@@ -3004,8 +3114,8 @@ func objective() -> String:
 		return "right click: drink it"
 	if view == "machine":
 		if g.night == 1 and g.used < 2:
-			return "space: pull     E: stand up"
-		return "Q: pay Vince" if g.cash >= g.debt and g.debt > 0 else ""
+			return "space: spin     E: stand up"
+		return ""
 	if g.debt <= 0:
 		return "Q: go home"
 	if g.cash >= g.debt:
@@ -3013,7 +3123,7 @@ func objective() -> String:
 	if g.spins <= 0:
 		return "Q: go to the till"
 	if g.guest.size() > 0 and not g.guest.done:
-		return "%s is waiting on the sofa" % Rules.GUESTS[g.guest.id][0].capitalize()
+		return "%s is waiting in the booth" % Rules.GUESTS[g.guest.id][0].capitalize()
 	return ""
 
 ## Small things that move so the bar feels alive.
@@ -3025,21 +3135,18 @@ func life(dt: float) -> void:
 	var ready_pay: bool = in_run and g.cash >= g.debt
 	var pulse := 0.5 + 0.5 * sin(t * (5.0 if ready_pay else 1.8))
 	till_label.text = (Hud.money(g.debt) if g.debt > 0 else "paid") if in_run else ""
-	till_label.modulate = Color("2f6b35") if ready_pay else Hud.RED
+	till_label.modulate = Color("9fd07a") if ready_pay else Hud.RED
 	till_sign.text = "PAY HERE" if g.debt > 0 else "GO HOME"
-	till_sign.get_parent().rotation.z = sin(t * 1.3) * 0.012
 	till_light.light_color = Color(0.45, 1.0, 0.5) if ready_pay else Color(1.0, 0.75, 0.35)
-	till_light.light_energy = 0.8 + pulse * (1.4 if ready_pay else 0.4)
+	till_light.light_energy = 0.35 + pulse * (1.0 if ready_pay else 0.15)
 	if ready_pay and g.debt > 0 and not till_rang and not busy:
 		till_rang = true
 		play("register", -14, 1.15)
-	if fan_blades:
-		fan_blades.rotate_y(dt * 2.4)
-	ball_mat.emission_energy_multiplier = (0.35 + 0.35 * sin(t * 4.0)) if view == "machine" and not busy and g.spins > 0 else 0.12
-	machine_root.rotation.z = sin(t * 55) * 0.0018 if spin_snd.playing else 0.0
+	juke_l.light_energy = (0.75 + 0.15 * sin(t * 2.1)) if music.playing else 0.15
+	machine_root.rotation.z = sin(t * 55) * 0.0010 if spin_snd.playing else 0.0
 	if pot:
 		pot.rotation.z = sin(t * 31) * 0.006 * float(g.mash > 0 and g.still_open())
-		pot.position.y = 0.84 + absf(sin(t * 15)) * 0.002 * float(g.mash > 0 and g.still_open())
+		pot.position.y = UP + 0.84 + absf(sin(t * 15)) * 0.002 * float(g.mash > 0 and g.still_open())
 	for c in cells:
 		for q in c:
 			if q.visible:
@@ -3049,8 +3156,8 @@ func life(dt: float) -> void:
 	if nephew_t < 0.0:
 		nephew_t = randf_range(35, 70)
 		var flip := randf() < 0.5
-		var a := Vector3(-1.5, 0, 4.2) if flip else Vector3(2.5, 0, 1.95)
-		var b := Vector3(2.5, 0, 0.95) if flip else Vector3(-1.45, 0, 1.6)
+		var a := Vector3(-0.15, 0, 5.3) if flip else Vector3(0.75, 0, -1.2)
+		var b := Vector3(0.05, 0, -0.35) if flip else Vector3(-0.1, 0, 5.0)
 		nephew.position = a
 		nephew.look_at_from_position(a, b, Vector3.UP, true)
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

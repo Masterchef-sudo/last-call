@@ -3,27 +3,28 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://44n8ts7x2i8i"
-path="res://.godot/imported/hessian_230_Rough.jpg-308e213f879f20b4b511fd2ed27fb695.ctex"
+path.s3tc="res://.godot/imported/hessian_230_Rough.jpg-308e213f879f20b4b511fd2ed27fb695.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/tex/hessian_230_Rough.jpg"
-dest_files=["res://.godot/imported/hessian_230_Rough.jpg-308e213f879f20b4b511fd2ed27fb695.ctex"]
+dest_files=["res://.godot/imported/hessian_230_Rough.jpg-308e213f879f20b4b511fd2ed27fb695.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsyr7wwdb2sla"
-path="res://.godot/imported/garden_gnome_garden_gnome_diff_1k.jpg-036f491d177bc59d211e2ccfd8e1f742.ctex"
+path.s3tc="res://.godot/imported/garden_gnome_garden_gnome_diff_1k.jpg-036f491d177bc59d211e2ccfd8e1f742.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "43b30e8a95065f87d764d40e7c0b49c5"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/garden_gnome_garden_gnome_diff_1k.jpg"
-dest_files=["res://.godot/imported/garden_gnome_garden_gnome_diff_1k.jpg-036f491d177bc59d211e2ccfd8e1f742.ctex"]
+dest_files=["res://.godot/imported/garden_gnome_garden_gnome_diff_1k.jpg-036f491d177bc59d211e2ccfd8e1f742.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

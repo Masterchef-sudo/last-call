@@ -40,11 +40,6 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 			if r.has("again"): g.free_reel(r.again); r = g.settle(r.again)
 			g.guest_due()
 			for i in 12: g.tick(1.0)
-			if skill > 0 and r.total == 0 and g.nudges > 0:
-				var best := -1
-				for c in 3:
-					if g.nudge_worth(c) > (0.0 if best < 0 else g.nudge_worth(best)): best = c
-				if best >= 0: g.nudge(best); r = g.settle(best)
 			while r.total == 0 and g.cigs > 0 and (g.health > 3 or g.free_smokes > 0) and g.near_miss() >= 0:
 				var c := g.near_miss()
 				g.smoke_reel(c); g.note("smoke"); r = g.settle(c)

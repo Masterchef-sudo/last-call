@@ -4,26 +4,26 @@ You owe money to a rat. Pay him before last call.
 
 ![Last Call](docs/cover.jpg)
 
-A first-person game about a small bar, a slot machine and a rat called Vince. Made in Godot 4.5.
+A first-person game about a dark pub, a slot machine and a rat called Vince. Made in Godot 4.5.
 
 **Download for Windows:** https://masterchefss.itch.io/last-call
 
 ## The game
 
-- Spin the slot machine and pay your debt every night, for five nights
+- Spin a 5-reel slot machine and pay your debt every night, for five nights
 - Drink, smoke, make moonshine and play roulette
 - 33 items, 6 characters, dares and special nights
 - 17 combos: two items that belong together multiply your wins
-- Feed the machine and it grows. Nudge the reels, go double or nothing, chase the jackpot
+- Feed the machine and it opens more lines and pays more. Go double or nothing, chase the jackpot
 - Carry moonshine around the bar: drink it, pour it into the machine, or put Vince to sleep
-- Strange guests on the sofa with strange deals
+- Strange guests in the booth with strange deals
 - Win five pieces of the deed and the bar is yours
 - After night 5 it does not end. The debt grows faster and the numbers get silly
 
 | | |
 |---|---|
 | ![Slot machine with a combo](docs/1.jpg) | ![The bar and the things for sale](docs/2.jpg) |
-| ![A guest on the sofa](docs/4.jpg) | ![Roulette](docs/3.jpg) |
+| ![A guest in the booth](docs/4.jpg) | ![Roulette](docs/3.jpg) |
 
 Only play money. Contains alcohol, tobacco and simulated gambling.
 
@@ -34,7 +34,6 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | WASD, mouse | walk, look |
 | Click | use |
 | Space | spin (hold for fast) |
-| 1 2 3 | nudge a reel at the machine |
 | F | feed the machine |
 | Right click | drink the bottle in your hand, stand up |
 | Q | go and pay |
@@ -64,4 +63,4 @@ godot --headless -s scripts/sim.gd -- endless 0 1
 
 ## Credits
 
-Built with the help of AI (Claude). Models, textures and sounds are CC0. The pictures on the reels are old public domain engravings, and the radio plays real records from 1922 to 1924. The full list is in [CREDITS.txt](CREDITS.txt).
+Built with the help of AI (Claude). The 3D models are made by people on Sketchfab (CC BY 4.0) and Poly Haven (CC0). The main music is by Kevin MacLeod (CC BY 4.0). The pictures on the reels are old public domain engravings, and the jukebox also plays real records from 1922 to 1924. The full list is in [CREDITS.txt](CREDITS.txt).

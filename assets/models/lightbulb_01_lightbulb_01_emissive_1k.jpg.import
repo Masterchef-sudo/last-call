@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bf8is6o1wsk51"
-path="res://.godot/imported/lightbulb_01_lightbulb_01_emissive_1k.jpg-6fff2b2d1fff609377670834735c06ad.ctex"
+path.s3tc="res://.godot/imported/lightbulb_01_lightbulb_01_emissive_1k.jpg-6fff2b2d1fff609377670834735c06ad.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "95ce1589310aef3804cb92ba8f53c1dd"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/lightbulb_01_lightbulb_01_emissive_1k.jpg"
-dest_files=["res://.godot/imported/lightbulb_01_lightbulb_01_emissive_1k.jpg-6fff2b2d1fff609377670834735c06ad.ctex"]
+dest_files=["res://.godot/imported/lightbulb_01_lightbulb_01_emissive_1k.jpg-6fff2b2d1fff609377670834735c06ad.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

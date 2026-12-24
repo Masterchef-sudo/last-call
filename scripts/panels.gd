@@ -18,12 +18,10 @@ func setup(main) -> void:
 	size = Vector2(640, 360)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.02, 0.018, 0.72)
+	bg.color = Color(0.03, 0.02, 0.018, 0.80)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.hud.put(bg, Rect2(0, 0, 640, 360), self)
 	m.hud.paper(Rect2(40, 14, 560, 332), self)
-	m.hud.rule(Rect2(50, 21, 540, 2), self)
-	m.hud.rule(Rect2(50, 25, 540, 1), self)
 	body.size = size
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(body)
@@ -62,7 +60,7 @@ func icon(id: String, r: Rect2, dim := false) -> void:
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if dim:
-		t.modulate = Color(0.05, 0.04, 0.04)
+		t.modulate = Color(0.25, 0.22, 0.20)
 	m.hud.put(t, r, body)
 
 static func partners(id: String) -> String:
@@ -93,7 +91,7 @@ func draw_board() -> void:
 			draw_board())
 		if tab == tabs[i][0]:
 			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("hover"))
-			b.add_theme_color_override("font_color", Hud.CREAM)
+			b.add_theme_color_override("font_color", Hud.BLACK)
 	text("%d cheese" % int(m.save.cheese), Rect2(390, 34, 110, 18), Hud.INK, 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	btn("Back", Rect2(520, 33, 60, 18), close)
 	match tab:

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwc34v54dw4r3"
-path="res://.godot/imported/mousetrap_mousetrap_diff_1k.jpg-ff4410e319c8d0bd2bf1e1955b964593.ctex"
+path.s3tc="res://.godot/imported/mousetrap_mousetrap_diff_1k.jpg-ff4410e319c8d0bd2bf1e1955b964593.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0dd1017afdbbadcb8383ff844a9e0e29"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/mousetrap_mousetrap_diff_1k.jpg"
-dest_files=["res://.godot/imported/mousetrap_mousetrap_diff_1k.jpg-ff4410e319c8d0bd2bf1e1955b964593.ctex"]
+dest_files=["res://.godot/imported/mousetrap_mousetrap_diff_1k.jpg-ff4410e319c8d0bd2bf1e1955b964593.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

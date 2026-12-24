@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6rt00hwf4fnq"
-path="res://.godot/imported/pocket_watch_pocket_watch_glass_rough_1k.jpg-cbe5d17d1479ad82cc6724cc7f97de4d.ctex"
+path.s3tc="res://.godot/imported/pocket_watch_pocket_watch_glass_rough_1k.jpg-cbe5d17d1479ad82cc6724cc7f97de4d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "144e800c08c9aa6383ee8566daa88a00"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/pocket_watch_pocket_watch_glass_rough_1k.jpg"
-dest_files=["res://.godot/imported/pocket_watch_pocket_watch_glass_rough_1k.jpg-cbe5d17d1479ad82cc6724cc7f97de4d.ctex"]
+dest_files=["res://.godot/imported/pocket_watch_pocket_watch_glass_rough_1k.jpg-cbe5d17d1479ad82cc6724cc7f97de4d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

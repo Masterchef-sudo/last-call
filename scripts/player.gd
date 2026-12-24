@@ -20,6 +20,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	collision_layer = 2
 	collision_mask = 1
+	floor_snap_length = 0.35
 	var c := CollisionShape3D.new()
 	var s := CapsuleShape3D.new()
 	s.radius = 0.2

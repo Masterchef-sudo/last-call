@@ -3,7 +3,7 @@ extends RefCounted
 ## All game rules and numbers. No visuals here, so it can be tested by a bot.
 
 enum { LEMON, SMOKES, BOTTLE, BULL, SEVEN, RAT, HAT, DUCK, WATCH, CUP }
-const NAMES := ["LEMON", "CHERRY", "BELL", "BAR", "SEVEN", "RAT", "WILD", "DUCK", "CLOCK", "DIAMOND"]
+const NAMES := ["LEMON", "CHERRY", "BELL", "BAR", "SEVEN", "RAT", "SUN", "DUCK", "WATCH", "CROWN"]
 const PAYING := [LEMON, SMOKES, BOTTLE, BULL, SEVEN, CUP]
 const PAY := [4, 7, 11, 20, 60, 0, 0, 0, 0, 150]
 const WEIGHT := [6.0, 4.5, 3.2, 2.0, 0.9, 1.5, 0.8, 1.6, 0.6, 0.7]
@@ -16,7 +16,7 @@ const RED := [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
 const WHEEL := [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
 const COPY := 0.27
 const LINES := [[[0, 0], [1, 0], [2, 0]], [[0, 1], [1, 1], [2, 1]], [[0, 2], [1, 2], [2, 2]], [[0, 0], [1, 1], [2, 2]], [[0, 2], [1, 1], [2, 0]]]
-const DEBTS := [16, 180, 1500, 13000, 120000]
+const DEBTS := [16, 190, 1700, 15000, 150000]
 const LAST_NIGHT := 5
 ## After night 5 the debt grows faster every night.
 const END_A := 6.0
@@ -28,14 +28,14 @@ const PRICE := { "beer": 5, "vodka": 7, "smokes": 6, "cigar": 14, "lime": 7 }
 const TRINKETS := {
 	"wedge": ["LEMON", "Lemon lines pay x2.", 0],
 	"jug": ["LEMONADE JUG", "Every 2 lemon lines make all lemons pay $1 more, for the whole run.", 1],
-	"poison": ["DRAIN CLEANER", "Rat lines pay $25 instead of stealing. Grows with stakes.", 0],
-	"trap": ["MOUSETRAP", "Every rat on the reels pays $2. Grows with stakes.", 0],
-	"cheese": ["CHEESE BOX", "Rats never steal. They count as wild, but such lines pay half.", 2],
+	"poison": ["DRAIN CLEANER", "Rat lines pay $25 instead of stealing. Grows with the machine.", 0],
+	"trap": ["MOUSETRAP", "Every rat on the reels pays $2. Grows with the machine.", 0],
+	"cheese": ["CHEESE BOX", "Rats never steal. They count as suns, but such lines pay half.", 2],
 	"bull": ["BRASS BULL", "Diagonal lines pay x2.", 0],
 	"bust": ["MARBLE HEAD", "The middle line pays x2.", 0],
 	"lion": ["LION HEAD", "BAR lines pay x3.", 0],
 	"nag": ["LUCKY NAG", "Sevens show up 3 times as often.", 1],
-	"lens": ["MAGNIFIER", "WILD shows up twice as often.", 1],
+	"lens": ["MAGNIFIER", "Suns show up twice as often.", 1],
 	"bread": ["OLD CROISSANT", "Ducks show up twice as often.", 1],
 	"goblet": ["DEEP GOBLET", "Beer gives 2 spins instead of 1.", 1],
 	"duck": ["RUBBER LIVER", "You black out much later. Drunk bonus is a bit bigger.", 0],
@@ -43,7 +43,7 @@ const TRINKETS := {
 	"ashtray": ["ASHTRAY", "The first 3 smokes each night do not hurt you.", 0],
 	"lighter": ["LUCKY LIGHTER", "Every smoke adds +1x to your next win.", 1],
 	"glasses": ["DEAD MAN'S GLASSES", "Once a night, a near miss spins its reel again for free.", 0],
-	"bucket": ["TIP BUCKET", "Every losing spin pays $3. Grows with stakes.", 0],
+	"bucket": ["TIP BUCKET", "Every losing spin pays $3. Grows with the machine.", 0],
 	"bulb": ["BRIGHT IDEA", "The first losing spin each night is given back.", 0],
 	"boombox": ["BOOMBOX", "Every win in a row adds +0.5x to the next one. Up to +3x.", 1],
 	"tape": ["OLD TAPE", "Win with the same symbol as your last win: +1.5x.", 1],
@@ -64,21 +64,21 @@ const TRINKETS := {
 ## id: [name, item, item, text]
 const COMBOS := {
 	"farm": ["RAT FARM", "trap", "cheese", "x2.5 for every rat you can see"],
-	"tycoon": ["LEMON TYCOON", "wedge", "jug", "x1, and +0.1 for every lemon line you ever hit"],
+	"tycoon": ["LEMON TYCOON", "wedge", "jug", "+0.1x for every lemon line you ever hit"],
 	"cross": ["CROSSFIRE", "bull", "bust", "x3 for every line after the first"],
 	"herd": ["WILD HERD", "lion", "stallion", "BAR wins pay x5"],
 	"derby": ["DERBY DAY", "nag", "elephant", "SEVEN wins pay x15"],
 	"mix": ["MIXTAPE", "boombox", "tape", "x1.4 for every win in a row"],
 	"late": ["OUT OF TIME", "watch", "alarm", "the last 4 spins of the night pay x5"],
-	"chain": ["CHAIN SMOKER", "lighter", "ashtray", "x1, and +1 for every smoke tonight"],
-	"pro": ["PROFESSIONAL DRUNK", "goblet", "duck", "x1, and +0.25 for every point of drunk"],
+	"chain": ["CHAIN SMOKER", "lighter", "ashtray", "+1x for every smoke tonight"],
+	"pro": ["PROFESSIONAL DRUNK", "goblet", "duck", "+0.25x for every point of drunk"],
 	"boot": ["BOOTLEGGER", "pot", "can", "x1.5 for every bottle you own"],
 	"hack": ["SAVE SCUM", "cheat", "glasses", "sure wins pay x10"],
 	"bake": ["BAKERY", "bread", "cake", "x2 for every duck you can see"],
-	"tax": ["TAX HAVEN", "chest", "book", "x1, and +1 for every night you survived"],
-	"eyes": ["BRIGHT EYES", "lens", "bulb", "x2 for every WILD you can see"],
+	"tax": ["TAX HAVEN", "chest", "book", "+1x for every night you survived"],
+	"eyes": ["BRIGHT EYES", "lens", "bulb", "x2 for every sun you can see"],
 	"doc": ["PRESCRIPTION", "medkit", "apple", "x5 while your health is 7 or more"],
-	"clean": ["DIRTY MONEY", "poison", "bucket", "x1, and +5 for every spin you lost before this win"],
+	"clean": ["DIRTY MONEY", "poison", "bucket", "+5x for every spin you lost before this win"],
 	"pal": ["GARDEN PARTY", "gnome", "jug", "x1.2 for every thing you own"],
 }
 const RARITY := ["COMMON", "RARE", "LEGENDARY"]
@@ -104,7 +104,7 @@ const DARES := {
 	"early": ["Pay the debt with 3 spins left", 1],
 	"dry": ["Buy no drinks tonight", 2],
 	"big": ["Win half of tonight's debt in one spin", 1],
-	"hat": ["Win a line with a WILD in it", 2],
+	"hat": ["Win a line with a sun in it", 2],
 	"red": ["Win a bet at the roulette", 3],
 }
 ## Who you play as. id: [name, text, price in cheese]
@@ -114,7 +114,7 @@ const KITS := {
 	"smoker": ["THE SMOKER", "Start with 7 smokes and the ashtray. 2 less health.", 8],
 	"drunk": ["THE DRUNK", "Start each night 3 drunk. Drunk bonus is 50% bigger.", 18],
 	"gambler": ["THE GAMBLER", "Roulette from night 1. Start with $20 more. 1 less spin.", 14],
-	"nephew": ["THE OTHER NEPHEW", "Rats never steal, they pay $2. Debts are 25% bigger.", 24],
+	"nephew": ["THE NEPHEW", "Rats never steal, they pay $2. Debts are 25% bigger.", 24],
 }
 
 ## Permanent upgrades, bought with cheese between runs. key: [name, text, prices]
@@ -127,26 +127,20 @@ const PERKS := {
 	"offers": ["GOOD EYES", "1 more free thing to pick from", [12]],
 	"haggle": ["HAGGLER", "Suitcase is 12% cheaper", [6, 12, 20]],
 	"reroll": ["PICKY", "1 free new suitcase a night", [8, 18]],
-	"limit": ["BLIND EYE", "House limit is 25% higher (nights 1 to 5)", [10, 25]],
+	"limit": ["BLIND EYE", "House limit is 25% higher", [10, 25]],
 	"mercy": ["SOFT SPOT", "Short on money? 3 spins, once a run", [30]],
 }
 const LEVELS := ["", "Debts are 25% bigger", "Drinks and smokes cost 25% more", "1 less spin every night", "More rats on the reels"]
 const PIECES := 5
-## Things you bolt on the machine. They last the whole run. id: [name, text, price, growth, max]
-const MODS := {
-	"pay": ["PAYS MORE", "Every line pays 30% more.", 15, 1.9, 99],
-	"nudge": ["NUDGE BUTTON", "1 more nudge every night. A nudge moves one reel one step down.", 9, 2.2, 4],
-	"hold": ["HOLD BUTTON", "1 more hold every night. A held reel does not move on the next spin.", 11, 2.2, 3],
-	"rats": ["RAT GLUE", "25% fewer rats on the reels.", 10, 2.0, 3],
-	"over": ["OVERDRIVE", "All wins x2. The machine screams a little.", 6000, 5.0, 99],
-	"grease": ["OLD GREASE", "Reels copy each other more. You win more often.", 20, 2.4, 3],
+## You feed the machine coins. Every time it eats enough, it grows by one step. One price, one next thing.
+const FEED := ["nudge", "pay", "rats", "grease", "pay", "nudge", "pay", "grease", "over", "rats", "pay", "over"]
+const FEED_TEXT := {
+	"pay": ["IT PAYS MORE", "Every line pays 40% more."],
+	"nudge": ["ONE MORE NUDGE", "One more nudge every night."],
+	"rats": ["FEWER RATS", "A quarter of the rats leave the reels."],
+	"grease": ["OLD GREASE", "The reels match more often."],
+	"over": ["IT PAYS DOUBLE", "Every win is doubled."],
 }
-## What the still makes. id: [name, what drinking it does, drunk]
-const FLAVOURS := [
-	["CLEAR", "Next win +3x.", 4],
-	["LEMON", "2 more spins.", 2],
-	["SMOKY", "3 smokes that do not hurt.", 2],
-]
 ## People on the sofa. id: [name, first night, lines]
 const GUESTS := {
 	"duck": ["THE DUCK", 1, ["I lend. I do not ask why. I just quack louder every day.", "Money today. More money later. That is how ducks work.", "You look poor. I love poor."]],
@@ -179,17 +173,17 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "stake", "still", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "mods", "nudges", "holds", "held", "slosh", "asleep", "flavour", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak"]
-var mods := {}
+const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "nudges", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak"]
+var fed := 0
 var nudges := 0
-var holds := 0
-var held: Array = []
+var jackpot := 0.0
+var last_win := 0.0
+var doubles := 0
 var slosh := 0
 var smokes_tonight := 0
 var dry := 0
 var deed_done := false
 var asleep := false
-var flavour := 0
 var uncovered: Array = []
 var guest := {}
 var guests_seen: Array = []
@@ -207,8 +201,6 @@ var cigs := 2
 var next_mult := 1.0
 var sure_win := false
 var dead_spin := false
-var stake := 0
-var still := 0
 var trinkets: Array = []
 var bottles: Array = []
 var mash := 3
@@ -303,7 +295,7 @@ func has(t: String) -> bool:
 	return trinkets.has(t)
 
 func pay_scale() -> float:
-	return pow(1.3, stake)
+	return pow(1.4, mod("pay"))
 
 func night_scale() -> float:
 	return pow(2.1, night - 1)
@@ -355,46 +347,48 @@ static func bet_pays(spot: String) -> int:
 		return 36
 	return 3 if spot.begins_with("d") else 2
 
+func feed_id(n: int) -> String:
+	return FEED[n] if n < FEED.size() else ["pay", "over", "pay"][(n - FEED.size()) % 3]
+
 func mod(k: String) -> int:
-	return stake if k == "pay" else int(mods.get(k, 0))
+	var c := 0
+	for i in fed:
+		if feed_id(i) == k:
+			c += 1
+	return c
 
-func mod_cost(k: String) -> float:
-	return roundf((MODS[k][2] * pow(MODS[k][3], mod(k)) * (1.0 if k in ["pay", "over"] else pow(1.6, mini(night, 6) - 1))))
+func feed_cost() -> float:
+	return roundf(9.0 * pow(1.95, fed))
 
-func can_mod(k: String) -> bool:
-	return (k != "over" or night >= 5) and mod(k) < MODS[k][4] and cash >= mod_cost(k)
-
-func any_mod() -> bool:
-	for k in MODS:
-		if can_mod(k):
-			return true
-	return false
-
-func buy_mod(k: String) -> bool:
-	if not can_mod(k):
+func feed() -> bool:
+	if cash < feed_cost():
 		return false
-	cash -= mod_cost(k)
-	if k == "pay":
-		stake += 1
-	else:
-		mods[k] = mod(k) + 1
-	if k == "nudge":
+	cash -= feed_cost()
+	fed += 1
+	if feed_id(fed - 1) == "nudge":
 		nudges += 1
-	if k == "hold":
-		holds += 1
 	return true
 
-func stake_cost() -> float:
-	return mod_cost("pay")
+## Double or nothing with the last win. Fair coin, five times at most.
+func can_double() -> bool:
+	return last_win > 0.0 and doubles < 5 and cash >= last_win
 
-func still_cost() -> float:
-	return roundf((15.0 * pow(2.3, still)))
+func double_up() -> bool:
+	doubles += 1
+	if rng.randf() < 0.5:
+		cash += last_win
+		total_won += last_win
+		last_win *= 2.0
+		return true
+	cash -= last_win
+	last_win = 0.0
+	return false
 
 func drip_time() -> float:
-	return (22.0 / pow(1.12, still)) * (0.5 if has("pot") else 1.0) * (0.33 if event == "moon" else 1.0)
+	return 22.0 * (0.5 if has("pot") else 1.0) * (0.33 if event == "moon" else 1.0)
 
 func bottle_value(age: int) -> float:
-	return roundf((6.0 * night_scale() * pow(1.4, still) * (1.0 + 0.4 * age) * (2.0 if has("can") else 1.0)))
+	return roundf((6.0 * night_scale() * (1.0 + 0.4 * age) * (2.0 if has("can") else 1.0)))
 
 func blackout_at() -> int:
 	return 15 if has("duck") else 10
@@ -431,8 +425,8 @@ func start_night() -> void:
 	streak = 0
 	bought = {}
 	nudges = 1 + mod("nudge")
-	holds = mod("hold")
-	held = []
+	jackpot += floorf(debt * 0.3)
+	last_win = 0.0
 	slosh = 0
 	smokes_tonight = 0
 	dry = 0
@@ -479,7 +473,7 @@ func _roll_item(skip: Array) -> String:
 		if t in ["lens"] and night < 2 or t in ["bread", "elephant"] and night < 3:
 			continue
 		pool.append(t)
-		w.append([60.0, 28.0, 4.0 + 2.0 * night][TRINKETS[t][2]] * (2.0 if finishes(t).size() > 0 else 1.0))
+		w.append([60.0, 28.0, 4.0 + 2.0 * night][TRINKETS[t][2]] * (1.5 if finishes(t).size() > 0 else 1.0))
 	if pool.is_empty():
 		return ""
 	var total := 0.0
@@ -557,7 +551,7 @@ func tick(dt: float) -> bool:
 	if drip >= 1.0:
 		drip = 0.0
 		mash -= 1
-		bottles.append([0, flavour])
+		bottles.append([0, 0])
 		return true
 	return false
 
@@ -627,12 +621,9 @@ func count(s: int) -> int:
 	return n
 
 func new_grid() -> void:
-	if not held.has(0):
-		grid[0] = [roll(), roll(), roll()]
-	if not held.has(1):
-		grid[1] = _fill(1, grid[0])
-	if not held.has(2):
-		grid[2] = _fill(2, grid[1])
+	grid[0] = [roll(), roll(), roll()]
+	grid[1] = _fill(1, grid[0])
+	grid[2] = _fill(2, grid[1])
 
 func spin() -> void:
 	spins -= 1
@@ -643,7 +634,6 @@ func spin() -> void:
 		sure_win = true
 	spun_once = true
 	new_grid()
-	# with a held reel a sure win may be impossible, so do not try forever
 	var tries := 0
 	if dead_spin:
 		while win_lines() > 0 and tries < 500:
@@ -653,8 +643,10 @@ func spin() -> void:
 		while (win_lines() == 0 or lines_of(RAT).size() > 0) and tries < 500:
 			tries += 1
 			new_grid()
-	held = []
 	slosh = maxi(0, slosh - 1)
+	last_win = 0.0
+	doubles = 0
+	jackpot += ceilf(debt_for(night) * 0.025)
 
 ## Moves one reel one step down. A new picture comes in at the top.
 func nudge(c: int) -> void:
@@ -670,17 +662,6 @@ func nudge_worth(c: int) -> float:
 		v += lines_of(s).size() * PAY[s]
 	grid[c] = old
 	return v
-
-func toggle_hold(c: int) -> bool:
-	if held.has(c):
-		held.erase(c)
-		holds += 1
-		return true
-	if holds <= 0 or held.size() >= 2:
-		return false
-	held.append(c)
-	holds -= 1
-	return true
 
 func smoke_reel(c: int) -> void:
 	cigs -= 1
@@ -797,6 +778,15 @@ func settle(col := -1) -> Dictionary:
 		spins += res.spins
 	if col < 0:
 		dead_spin = false
+	# what the rats steal goes into the jackpot. Three sevens or three crowns take all of it.
+	jackpot += res.stolen
+	res["jackpot"] = 0.0
+	if lines_of(SEVEN).size() + lines_of(CUP).size() > 0:
+		res.jackpot = jackpot
+		res.total += jackpot
+		jackpot = 0.0
+	if res.total > 0.0:
+		last_win = res.total
 	res["bet"] = 0
 	if bet.size() > 0:
 		if res.total > 0:
@@ -895,15 +885,10 @@ func oldest() -> int:
 	return k
 
 func drink_bottle(i := -1) -> bool:
-	var b: Array = bottles.pop_at(i if i >= 0 else oldest())
+	bottles.pop_at(i if i >= 0 else oldest())
 	stats.drinks += 1
-	match int(b[1]):
-		0: add_mult(3.0)
-		1: spins += 2
-		2:
-			cigs += 3
-			free_smokes += 3
-	return add_drunk(FLAVOURS[b[1]][2])
+	add_mult(3.0)
+	return add_drunk(4)
 
 func sell_bottle(i := -1) -> float:
 	var b: Array = bottles.pop_at(i if i >= 0 else oldest())

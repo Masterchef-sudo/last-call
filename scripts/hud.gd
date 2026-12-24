@@ -1,62 +1,67 @@
 class_name Hud
 extends CanvasLayer
-## 2D layer: numbers, speech, choices, menus.
+## 2D layer. Rule: the bar itself shows things, this layer only shows what the bar can not.
+## Everything here looks like old print: ink on paper, one text font, one poster font, one hand.
 signal advanced
 signal chosen(i: int)
-const CREAM := Color("f1e3bf")
-const GOLD := Color("ffc24a")
-const RED := Color("e8463a")
-const DIM := Color("a08a6a")
-var f10: Font = preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
-var f20: Font = preload("res://assets/fonts/BarlowCondensed-SemiBold.ttf")
-var f40: Font = preload("res://assets/fonts/BebasNeue-Regular.ttf")
+const CREAM := Color("efe3c6")
+const GOLD := Color("f0c558")
+const RED := Color("c4261e")
+const DIM := Color("b3a283")
+const INK := Color("1c1517")
+const FADED := Color("7c6a55")
+const PAPER: Texture2D = preload("res://assets/tex/paper.png")
+var f20: Font = preload("res://assets/fonts/OldStandard-Bold.ttf")
+var f40: Font = preload("res://assets/fonts/Ultra.ttf")
+var hand: Font = preload("res://assets/fonts/Kalam.ttf")
+var title_font: Font = f40
+var root := Control.new()
+var stats := Control.new()
 var cross := Control.new()
+var pips := Control.new()
+var speech := Control.new()
+var card := Control.new()
 var cross_hot := false
 var hint_l: Label
 var bark_l: Label
 var bark_t := 0.0
-var title_font: Font = preload("res://assets/fonts/Rye-Regular.ttf")
-var root := Control.new()
-var stats := Control.new()
 var cash_l: Label
 var debt_l: Label
 var night_l: Label
-var event_l: Label
-var dare_l: Label
-var extra_l: Label
 var spins_l: Label
-var tip_bg := ColorRect.new()
+var extra_l: Label
+var tip_bg: NinePatchRect
 var tip_t: Label
 var tip_d: Label
-var speech := Control.new()
 var speech_n: Label
 var speech_t: Label
-var speech_box: ColorRect
 var btns := HBoxContainer.new()
-var nav := HBoxContainer.new()
 var typing := false
 var waiting := false
 var full := ""
 var shown := 0.0
 var blip: Callable
 var g: Rules
-var pips := Control.new()
-var card := Control.new()
-var card_t := 0.0
-var tools := Control.new()
-var tool_b := {}
-var tool := "smoke"
 var shown_cash := 0.0
+var tip_side := false
+var card_t := 0.0
 
 func label(size: int, col: Color, font: Font = null) -> Label:
 	var l := Label.new()
 	l.add_theme_font_override("font", font if font else (f40 if size >= 40 else f20))
-	l.add_theme_font_size_override("font_size", 16 if size == 20 else (34 if size == 40 else size))
+	l.add_theme_font_size_override("font_size", 12 if size == 20 else (24 if size == 40 else size))
 	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02))
-	l.add_theme_constant_override("outline_size", 5)
-	l.add_theme_constant_override("line_spacing", -1)
+	l.add_theme_constant_override("line_spacing", 0)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+## Text that floats over the 3D picture gets a soft shadow instead of a box.
+func float_label(size: int, col: Color, font: Font = null) -> Label:
+	var l := label(size, col, font)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	l.add_theme_constant_override("shadow_outline_size", 3)
 	return l
 
 func put(l: Control, r: Rect2, parent: Control, al := HORIZONTAL_ALIGNMENT_LEFT) -> void:
@@ -66,234 +71,164 @@ func put(l: Control, r: Rect2, parent: Control, al := HORIZONTAL_ALIGNMENT_LEFT)
 	if l is Label:
 		l.horizontal_alignment = al
 
+func paper(r: Rect2, parent: Control) -> NinePatchRect:
+	var p := NinePatchRect.new()
+	p.texture = PAPER
+	p.region_rect = Rect2(Vector2(fmod(r.position.x * 7.0, 300), 40), r.size * 2.0)
+	p.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_STRETCH
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(p, r, parent)
+	return p
+
+func rule(r: Rect2, parent: Control, col := INK) -> void:
+	var c := ColorRect.new()
+	c.color = col
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(c, r, parent)
+
+func cut(name_: String, r: Rect2, parent: Control) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load("res://assets/tex/cut_%s.png" % name_)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(t, r, parent)
+	return t
+
 func _ready() -> void:
 	layer = 10
 	add_child(root)
 	root.size = Vector2(640, 360)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c in [stats, speech, pips]:
+	for c in [stats, speech, pips, card, cross]:
 		c.size = Vector2(640, 360)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(stats)
-	cash_l = label(40, GOLD); put(cash_l, Rect2(12, 2, 260, 40), stats)
-	debt_l = label(20, RED); put(debt_l, Rect2(13, 40, 260, 20), stats)
-	spins_l = label(40, CREAM); put(spins_l, Rect2(400, 2, 228, 40), stats, HORIZONTAL_ALIGNMENT_RIGHT)
-	night_l = label(20, DIM); put(night_l, Rect2(400, 40, 228, 20), stats, HORIZONTAL_ALIGNMENT_RIGHT)
-	event_l = label(20, GOLD); put(event_l, Rect2(400, 58, 228, 20), stats, HORIZONTAL_ALIGNMENT_RIGHT)
-	dare_l = label(20, CREAM); put(dare_l, Rect2(13, 60, 260, 20), stats)
-	extra_l = label(20, Color("8fd0ff")); put(extra_l, Rect2(400, 76, 228, 20), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	cash_l = float_label(26, CREAM, f40); put(cash_l, Rect2(14, 6, 300, 32), stats)
+	debt_l = float_label(13, DIM); put(debt_l, Rect2(15, 38, 260, 18), stats)
+	spins_l = float_label(13, CREAM); put(spins_l, Rect2(426, 10, 200, 18), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	night_l = float_label(11, DIM); put(night_l, Rect2(426, 26, 200, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	extra_l = float_label(11, GOLD); put(extra_l, Rect2(326, 41, 300, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	stats.add_child(pips)
 	pips.draw.connect(_draw_pips)
-	tip_bg.color = Color(0.05, 0.03, 0.03, 0.88)
-	tip_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats.add_child(tip_bg)
-	tip_t = label(20, GOLD); put(tip_t, Rect2(120, 274, 400, 20), stats, HORIZONTAL_ALIGNMENT_CENTER)
-	tip_d = label(20, CREAM); put(tip_d, Rect2(100, 293, 440, 44), stats, HORIZONTAL_ALIGNMENT_CENTER)
-	nav.alignment = BoxContainer.ALIGNMENT_CENTER
-	nav.add_theme_constant_override("separation", 6)
-	put(nav, Rect2(170, 336, 300, 20), stats)
-	hint_l = label(20, CREAM); put(hint_l, Rect2(120, 338, 400, 20), stats, HORIZONTAL_ALIGNMENT_CENTER)
-	bark_l = label(20, CREAM); put(bark_l, Rect2(130, 6, 380, 22), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	tip_bg = paper(Rect2(0, 0, 10, 10), stats)
+	tip_t = label(13, INK); put(tip_t, Rect2(120, 274, 400, 18), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	tip_d = label(11, FADED); put(tip_d, Rect2(100, 293, 440, 44), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	hint_l = float_label(11, DIM); put(hint_l, Rect2(120, 340, 400, 16), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	bark_l = float_label(14, CREAM); put(bark_l, Rect2(140, 14, 360, 22), stats, HORIZONTAL_ALIGNMENT_CENTER)
 	bark_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color(0.05, 0.03, 0.03, 0.85)
-	bark_l.add_theme_stylebox_override("normal", bs)
-	cross.size = Vector2(640, 360)
-	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats.add_child(cross)
 	cross.draw.connect(func():
-		cross.draw_circle(Vector2(320, 180), 3.2 if cross_hot else 1.7, Color(0, 0, 0, 0.6), true, -1, true)
-		cross.draw_circle(Vector2(320, 180), 2.3 if cross_hot else 1.0, GOLD if cross_hot else CREAM, true, -1, true))
-	card.size = Vector2(640, 360)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cross.draw_circle(Vector2(320, 180), 1.7 if cross_hot else 0.9, CREAM if cross_hot else Color(CREAM, 0.7), true, -1, true))
 	root.add_child(card)
-	tools.size = Vector2(640, 360)
-	tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats.add_child(tools)
 	root.add_child(speech)
-	speech_box = ColorRect.new()
-	speech_box.color = Color(0.05, 0.03, 0.03, 0.93)
-	speech_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(speech_box, Rect2(90, 258, 460, 92), speech)
-	var line := ColorRect.new()
-	line.color = Color("7a3b22")
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(line, Rect2(90, 258, 460, 2), speech)
-	speech_n = label(20, RED); put(speech_n, Rect2(102, 262, 300, 20), speech)
-	speech_t = label(20, CREAM); put(speech_t, Rect2(102, 281, 436, 44), speech)
+	paper(Rect2(120, 248, 400, 94), speech)
+	rule(Rect2(126, 253, 388, 1), speech)
+	speech_n = label(11, RED, f40); put(speech_n, Rect2(134, 257, 300, 16), speech)
+	speech_t = label(13, INK); put(speech_t, Rect2(134, 273, 372, 46), speech)
 	speech_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btns.alignment = BoxContainer.ALIGNMENT_END
 	btns.add_theme_constant_override("separation", 6)
-	put(btns, Rect2(102, 325, 438, 22), speech)
+	put(btns, Rect2(134, 321, 374, 17), speech)
 	speech.hide()
 
+## Ink on paper. Hover turns it over: paper on ink.
 func button(text: String, act: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", f20)
-	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_font_size_override("font_size", 12)
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		var s := StyleBoxFlat.new()
-		s.bg_color = { "normal": Color("2a1610"), "hover": Color("7a2a1c"), "pressed": Color("4a1810"), "disabled": Color("181010") }[st]
-		s.border_color = Color("8a5a34") if st != "disabled" else Color("3a2a22")
+		s.bg_color = { "normal": Color("e6d9b8"), "hover": INK, "pressed": RED, "disabled": Color("cdbf9f") }[st]
+		s.border_color = INK if st != "disabled" else Color("a89877")
 		s.set_border_width_all(1)
 		s.content_margin_left = 8
 		s.content_margin_right = 8
 		s.content_margin_top = 0
 		s.content_margin_bottom = 0
 		b.add_theme_stylebox_override(st, s)
-	b.add_theme_color_override("font_color", CREAM)
-	b.add_theme_color_override("font_hover_color", GOLD)
+	b.add_theme_color_override("font_color", INK)
+	b.add_theme_color_override("font_hover_color", CREAM)
+	b.add_theme_color_override("font_pressed_color", CREAM)
+	b.add_theme_color_override("font_hover_pressed_color", CREAM)
+	b.add_theme_color_override("font_disabled_color", Color("9a8a6c"))
 	b.pressed.connect(act)
 	return b
 
+## Health and drunk show up only when there is something to say about them.
 func _draw_pips() -> void:
 	if g == null:
 		return
-	var f := f20
-	var y := 338.0
-	pips.draw_string_outline(f, Vector2(12, y), "HEALTH", 0, -1, 14, 4, Color.BLACK)
-	pips.draw_string(f, Vector2(12, y), "HEALTH", 0, -1, 14, DIM)
-	for i in g.health_max:
-		var r := Rect2(70 + i * 7, y - 11, 5, 10)
-		pips.draw_rect(r.grow(1), Color.BLACK)
-		pips.draw_rect(r, (RED if g.health > 3 or fmod(Time.get_ticks_msec() / 300.0, 2.0) < 1.0 else CREAM) if i < g.health else Color("3a1c18"))
-	y = 353.0
-	pips.draw_string_outline(f, Vector2(12, y), "DRUNK", 0, -1, 14, 4, Color.BLACK)
-	pips.draw_string(f, Vector2(12, y), "DRUNK", 0, -1, 14, DIM)
-	var m := g.blackout_at()
-	var w := 68.0 / m
-	for i in m:
-		var r := Rect2(70 + i * w, y - 11, maxf(2, w - 2), 10)
-		pips.draw_rect(r.grow(1), Color.BLACK)
-		pips.draw_rect(r, (Color("e0a030") if i < m * 0.6 else Color("ff6a20")) if i < g.drunk else Color("33240f"))
-	for i in g.slots():
-		var ir := Rect2(12 + (i % 8) * 25, 82 + (i / 8) * 25, 23, 23)
-		pips.draw_rect(ir, Color(0.05, 0.03, 0.03, 0.55))
-		pips.draw_rect(ir, Color("5a3a24") if i >= g.trinkets.size() else Panels.RCOL[Rules.TRINKETS[g.trinkets[i]][2]], false, 1.0)
-		if i < g.trinkets.size():
-			pips.draw_texture_rect_region(Panels.TEX, ir.grow(-1.5), Panels.region(g.trinkets[i]))
+	var y := 346.0
+	if g.drunk > 0:
+		var m := g.blackout_at()
+		_word("drunk", Vector2(14, y))
+		for i in m:
+			pips.draw_rect(Rect2(50 + i * 5, y - 7, 3, 7), (Color("d99a2b") if i < m * 0.6 else RED) if i < g.drunk else Color(0, 0, 0, 0.45))
+		y -= 14
+	if g.health < g.health_max:
+		_word("health", Vector2(14, y))
+		for i in g.health_max:
+			pips.draw_rect(Rect2(50 + i * 5, y - 7, 3, 7), (CREAM if g.health > 3 or fmod(Time.get_ticks_msec() / 300.0, 2.0) < 1.0 else RED) if i < g.health else Color(0, 0, 0, 0.45))
 	# every smoke you own, as a real cigarette
-	var n := mini(g.cigs, 12)
+	var n := mini(g.cigs, 14)
 	for i in n:
-		var x := 622.0 - i * 8.5
-		var top := 329.0 + (i % 3) * 1.2
-		pips.draw_rect(Rect2(x - 1, top - 1, 7, 26), Color(0.04, 0.02, 0.02))
-		pips.draw_rect(Rect2(x, top, 5, 15), Color("f6f0e2"))
-		pips.draw_rect(Rect2(x + 3.4, top, 1.6, 15), Color("cfc6b2"))
-		pips.draw_rect(Rect2(x, top + 14, 5, 1.2), Color("c79a3a"))
-		pips.draw_rect(Rect2(x, top + 15, 5, 9), Color("d98a3c"))
-		pips.draw_rect(Rect2(x + 3.4, top + 15, 1.6, 9), Color("b06a28"))
-	if n > 0:
-		var x0 := 622.0 - (n - 1) * 8.5
-		var fl := 0.7 + 0.3 * sin(Time.get_ticks_msec() * 0.006)
-		pips.draw_rect(Rect2(x0, 329.0 + ((n - 1) % 3) * 1.2 - 1.5, 5, 3), Color(1.0, 0.4 * fl + 0.1, 0.08))
-		for k in 5:
-			var ph := fmod(Time.get_ticks_msec() * 0.0004 + k * 0.2, 1.0)
-			pips.draw_circle(Vector2(x0 + 2.5 + sin(ph * 7.0) * 2.5, 326 - ph * 20), 1.0 + ph * 2.4, Color(0.9, 0.88, 0.85, 0.3 * (1.0 - ph)))
-	var s := "x%d" % g.cigs if g.cigs > 0 else "NO SMOKES"
-	var sx := 540.0 if n == 0 else 622.0 - n * 8.5 - 56.0
-	pips.draw_string_outline(f, Vector2(sx, 350), s, HORIZONTAL_ALIGNMENT_RIGHT, 88 if n == 0 else 56, 15, 4, Color.BLACK)
-	pips.draw_string(f, Vector2(sx, 350), s, HORIZONTAL_ALIGNMENT_RIGHT, 88 if n == 0 else 56, 15, CREAM if g.cigs > 0 else DIM)
-	if g.bottles.size() > 0:
-		s = "MOONSHINE %d" % g.bottles.size()
-		pips.draw_string_outline(f, Vector2(500, 318), s, HORIZONTAL_ALIGNMENT_RIGHT, 128, 14, 4, Color.BLACK)
-		pips.draw_string(f, Vector2(500, 318), s, HORIZONTAL_ALIGNMENT_RIGHT, 128, 14, CREAM)
+		var x := 622.0 - i * 5.5
+		var top := 332.0 + (i % 3) * 0.8
+		pips.draw_rect(Rect2(x, top, 3.2, 10), Color("f3ecdc"))
+		pips.draw_rect(Rect2(x + 2.2, top, 1.0, 10), Color("c9bfa8"))
+		pips.draw_rect(Rect2(x, top + 10, 3.2, 5), Color("c98a45"))
 
-func longest(d: String) -> float:
+func _word(s: String, at: Vector2) -> void:
+	pips.draw_string(f20, at + Vector2(1, 1), s, 0, -1, 11, Color(0, 0, 0, 0.8))
+	pips.draw_string(f20, at, s, 0, -1, 11, DIM)
+
+func longest(d: String, size := 11) -> float:
 	var m := 0.0
 	for x in d.split("\n"):
-		m = maxf(m, f20.get_string_size(x, 0, -1, 16).x)
+		m = maxf(m, f20.get_string_size(x, 0, -1, size).x)
 	return m
 
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
 
 func bark(s: String, who := "VINCE") -> void:
-	bark_l.size = Vector2(380, 22)
-	bark_l.text = who + ":  " + s
-	bark_t = 3.6
+	note("\"%s\"" % s if who == "VINCE" else s, 3.6)
 
-## Plain news from the game. Nobody says it, so there is no name and no sound.
+## Plain news from the game. No name, no sound.
 func note(s: String, secs := 3.2) -> void:
-	bark_l.size = Vector2(380, 22)
+	bark_l.size = Vector2(360, 22)
 	bark_l.text = s
 	bark_t = secs
 
-## Big quiet card at the start of a night. It goes away by itself.
+func bark_hint(s: String) -> void:
+	note(s, 7.0)
+
+## A printed handbill at the start of a night. It goes away by itself.
 func night_card(title: String, rows: Array) -> void:
 	for c in card.get_children():
 		c.queue_free()
-	var h := 46 + rows.size() * 19
-	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.03, 0.03, 0.86)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(bg, Rect2(150, 56, 340, h), card)
-	var ln := ColorRect.new()
-	ln.color = Color("c8562a")
-	ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(ln, Rect2(150, 56, 340, 2), card)
-	var a := label(40, GOLD, title_font)
-	a.add_theme_font_size_override("font_size", 28)
+	var h := 58 + rows.size() * 17
+	paper(Rect2(210, 70, 220, h), card)
+	rule(Rect2(216, 75, 208, 2), card)
+	rule(Rect2(216, 79, 208, 1), card)
+	var a := label(26, INK, f40)
 	a.text = title
-	put(a, Rect2(150, 58, 340, 38), card, HORIZONTAL_ALIGNMENT_CENTER)
-	var y := 95
+	put(a, Rect2(210, 82, 220, 32), card, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := 116
 	for r in rows:
-		var l := label(20, r[1])
+		var l := label(12, RED if r[1] == GOLD else INK)
 		l.text = r[0]
-		put(l, Rect2(150, y, 340, 20), card, HORIZONTAL_ALIGNMENT_CENTER)
-		y += 19
-	card_t = 4.0 + rows.size() * 1.1
-
-## The buttons on the left while you sit at the machine. list: [id, title, text, on]
-func set_tools(list: Array, act: Callable) -> void:
-	if tool_b.is_empty():
-		var y := 134
-		for it in list:
-			var big: bool = it[0] == "up"
-			var id: String = it[0]
-			var b := button("", func(): act.call(id))
-			put(b, Rect2(12, y, 172, 36 if big else 30), tools)
-			var a := label(20, GOLD if big else CREAM)
-			a.name = "a"
-			if big:
-				a.add_theme_font_size_override("font_size", 22)
-			put(a, Rect2(9, 1 if big else -2, 160, 20), b)
-			var d := label(20, DIM)
-			d.name = "d"
-			d.add_theme_font_size_override("font_size", 12)
-			put(d, Rect2(9, 21 if big else 14, 160, 14), b)
-			tool_b[id] = b
-			y += 41 if big else 34
-	for it in list:
-		var b: Button = tool_b[it[0]]
-		b.get_node("a").text = it[1]
-		b.get_node("d").text = it[2]
-		b.modulate = Color.WHITE if it[3] else Color(0.62, 0.58, 0.55)
-
-## The chosen tool has a gold frame. UPGRADES glows when you can pay for one.
-func mark_tools(can_up: bool) -> void:
-	for id in tool_b:
-		var s: StyleBoxFlat = tool_b[id].get_theme_stylebox("normal")
-		var p := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
-		if id == "up":
-			s.bg_color = Color("5a2410").lerp(Color("c8562a"), p) if can_up else Color("3a1c12")
-			s.border_color = GOLD if can_up else Color("8a5a34")
-			s.set_border_width_all(2)
-		else:
-			s.border_color = GOLD if id == tool else Color("8a5a34")
-			s.set_border_width_all(2 if id == tool else 1)
-
-func bark_hint(s: String) -> void:
-	bark_l.size = Vector2(380, 22)
-	bark_l.text = s
-	bark_t = 7.0
+		put(l, Rect2(210, y, 220, 18), card, HORIZONTAL_ALIGNMENT_CENTER)
+		y += 17
+	card_t = 3.6 + rows.size() * 0.9
 
 func bump() -> void:
-	cash_l.pivot_offset = Vector2(20, 20)
-	cash_l.scale = Vector2.ONE * 1.35
-	create_tween().tween_property(cash_l, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	cash_l.pivot_offset = Vector2(20, 16)
+	cash_l.scale = Vector2.ONE * 1.18
+	create_tween().tween_property(cash_l, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func choose(i: int) -> void:
 	if speech.visible and not waiting and i < btns.get_child_count():
@@ -321,15 +256,39 @@ static func money(v: float) -> String:
 static func times(x: float) -> String:
 	return "X%s" % (String.num(x, 1) if x < 1000 else money(x).right(-1))
 
+## A small paper tag with what you are looking at.
 func tip(t: String, d: String) -> void:
 	tip_t.text = t
 	tip_d.text = d
 	tip_bg.visible = t != ""
 	if t != "":
-		var w := maxf(f20.get_string_size(t, 0, -1, 16).x, longest(d)) + 24
-		tip_bg.size = Vector2(w, 20 + 19 * (d.count("\n") + 1) if d != "" else 22)
-		tip_bg.position = Vector2(320 - w / 2, 274 if d != "" else 312)
-		tip_t.position.y = 274 if d != "" else 312
+		# at the machine the tag hangs on the right, so it never covers the buttons
+		if tip_side:
+			d = fold(d.replace("\n", " "), 27)
+			tip_d.text = d
+		var lines := d.count("\n") + 1 if d != "" else 0
+		var w := maxf(longest(t, 13), longest(d)) + 26
+		var h := 25 + 14 * lines
+		var cx := 545.0 if tip_side else 320.0
+		var y := 196.0 if tip_side else 330.0 - h
+		tip_bg.size = Vector2(w, h)
+		tip_bg.position = Vector2(cx - w / 2, y)
+		tip_bg.region_rect = Rect2(60, 40, w * 2, h * 2)
+		tip_t.position = Vector2(cx - 200, y + 3)
+		tip_d.position = Vector2(cx - 220, y + 19)
+
+static func fold(s: String, n: int) -> String:
+	var out := ""
+	var line := 0
+	for w in s.split(" ", false):
+		if line > 0 and line + w.length() > n:
+			out += "\n"
+			line = 0
+		elif line > 0:
+			out += " "
+		out += w
+		line += w.length() + 1
+	return out
 
 func say(who: String, text: String) -> void:
 	speech.show()
@@ -341,11 +300,9 @@ func say(who: String, text: String) -> void:
 	waiting = true
 	for c in btns.get_children():
 		c.queue_free()
-	nav.hide()
 	tip("", "")
 	await advanced
 	speech.hide()
-	nav.show()
 
 func ask(who: String, text: String, opts: Array) -> int:
 	speech.show()
@@ -359,11 +316,9 @@ func ask(who: String, text: String, opts: Array) -> int:
 		c.queue_free()
 	for i in opts.size():
 		btns.add_child(button("%d  %s" % [i + 1, opts[i]], func(): chosen.emit(i)))
-	nav.hide()
 	tip("", "")
 	var r: int = await chosen
 	speech.hide()
-	nav.show()
 	return r
 
 func click() -> void:
@@ -380,27 +335,19 @@ func _process(dt: float) -> void:
 		else:
 			shown_cash = lerpf(shown_cash, g.cash, 1.0 - pow(0.002, dt))
 		cash_l.text = money(shown_cash)
-		debt_l.text = ("OWED " + money(g.debt)) if g.debt > 0 else "PAID UP"
-		debt_l.add_theme_color_override("font_color", Color("8fbf5a") if g.cash >= g.debt else RED)
-		spins_l.text = "%d SPIN%s" % [g.spins, "" if g.spins == 1 else "S"]
-		spins_l.add_theme_color_override("font_color", RED if g.spins <= 1 else CREAM)
-		night_l.text = "NIGHT %d%s" % [g.night, " OF 5" if g.night <= 5 else "   ENDLESS"]
-		event_l.text = Rules.EVENTS[g.event][0] if g.event != "" else ""
-		if g.asleep or g.slosh > 0 or g.bet.size() > 0:
-			var bits := []
-			if g.slosh > 0:
-				bits.append("DRUNK MACHINE %d" % g.slosh)
-			if g.asleep:
-				bits.append("VINCE SLEEPS")
-			if g.bet.size() > 0:
-				bits.append("BET: WIN IN %d" % g.bet.left)
-			extra_l.text = "   ".join(bits)
-		else:
-			extra_l.text = ""
-		if g.dare != "":
-			var need: int = { "streak": 3, "smoke": 3, "drunk": 6 }.get(g.dare, 1)
-			dare_l.text = "DARE: %s%s" % [Rules.DARES[g.dare][0], "  DONE" if g.dare_done else ("  %d/%d" % [g.dare_n, need] if need > 1 else "")]
-			dare_l.add_theme_color_override("font_color", Color("8fbf5a") if g.dare_done else Color("c9b48a"))
+		debt_l.text = ("owe %s" % money(g.debt)) if g.debt > 0 else "paid up"
+		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash >= g.debt else DIM)
+		spins_l.text = "%d spin%s" % [g.spins, "" if g.spins == 1 else "s"]
+		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)
+		night_l.text = "night %d%s" % [g.night, " of 5" if g.night <= 5 else ""]
+		var bits := []
+		if g.slosh > 0:
+			bits.append("machine drunk, %d" % g.slosh)
+		if g.asleep:
+			bits.append("Vince sleeps")
+		if g.bet.size() > 0:
+			bits.append("bet: win in %d" % g.bet.left)
+		extra_l.text = ",  ".join(bits)
 		pips.queue_redraw()
 		cross.queue_redraw()
 		bark_t -= dt
@@ -409,17 +356,17 @@ func _process(dt: float) -> void:
 	var k := 1.0 - exp(-14.0 * dt)
 	if speech.visible:
 		speech.modulate.a = lerpf(speech.modulate.a, 1.0, k)
-		speech.position.y = lerpf(speech.position.y, -34.0, k)
+		speech.position.y = lerpf(speech.position.y, 0.0, k)
 	else:
 		speech.modulate.a = 0.0
-		speech.position.y = -20.0
+		speech.position.y = 14.0
 	card_t -= dt
 	card.visible = card_t > 0.0 and not speech.visible and stats.visible
 	card.modulate.a = clampf(card_t * 1.5, 0.0, 1.0)
 	bark_l.modulate.a = clampf(bark_t * 2.5, 0.0, 1.0)
 	if typing:
 		var before := int(shown)
-		shown += dt * 48.0
+		shown += dt * 60.0
 		if before == 0 and int(shown) > 0 and blip.is_valid():
 			blip.call(speech_n.text)
 		speech_t.text = full.left(int(shown))

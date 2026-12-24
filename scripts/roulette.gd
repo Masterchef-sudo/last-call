@@ -137,11 +137,11 @@ func setup(main) -> void:
 		var b: Button = m.hud.button("", func(): chip_i = i; m.play("chips", -12); refresh())
 		ui.add_child(b)
 		chip_btns.append(b)
-	ui.add_child(m.hud.button("SAME", repeat))
-	ui.add_child(m.hud.button("CLEAR", clear))
-	spin_btn = m.hud.button("SPIN", spin)
+	ui.add_child(m.hud.button("Same", repeat))
+	ui.add_child(m.hud.button("Clear", clear))
+	spin_btn = m.hud.button("Spin", spin)
 	ui.add_child(spin_btn)
-	ui.add_child(m.hud.button("LEAVE", func(): m.stand_up()))
+	ui.add_child(m.hud.button("Leave", func(): m.stand_up()))
 	ui.hide()
 
 func _mark(c: Color) -> MeshInstance3D:
@@ -186,8 +186,8 @@ func total() -> float:
 func refresh() -> void:
 	for i in 3:
 		chip_btns[i].text = Hud.money(chip(i))
-		chip_btns[i].add_theme_color_override("font_color", Hud.GOLD if i == chip_i else Hud.DIM)
-	spin_btn.text = "SPIN (%d)" % m.g.balls
+		chip_btns[i].add_theme_color_override("font_color", Hud.RED if i == chip_i else Hud.INK)
+	spin_btn.text = "Spin (%d)" % m.g.balls
 	for s in stacks:
 		s.queue_free()
 	stacks.clear()

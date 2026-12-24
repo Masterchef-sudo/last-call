@@ -15,11 +15,7 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 		while g.spins > 0 and guard < 120:
 			guard += 1
 			var rich := g.night > 1 or g.cash > g.debt
-			if skill > 0:
-				for k in ["over", "over", "grease", "pay", "nudge", "hold", "rats", "pay", "pay", "over"]:
-					if g.spins >= 3 and g.can_mod(k) and (rich or g.mod_cost(k) < g.cash - 3) and g.mod_cost(k) < maxf(12.0, g.debt / 4.0): g.buy_mod(k)
-			else:
-				while g.spins >= 3 and rich and g.can_mod("pay") and (g.night < 5 or g.stake_cost() < g.debt / 5.0): g.buy_mod("pay")
+			while g.spins >= 3 and g.cash >= g.feed_cost() and rich and g.feed_cost() < maxf(12.0, g.debt / (2.5 if skill > 0 else 5.0)): g.feed()
 			if shop and g.trinkets.size() < g.slots():
 				for t in g.stock.duplicate():
 					if skill > 1 and g.trinkets.size() >= 3 and g.finishes(t).is_empty() and g.trinkets.size() + 2 > g.slots(): continue
@@ -36,11 +32,8 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 			if g.cigs == 0 and g.health > 5 and g.cash > g.price("smokes") * 2: g.buy("smokes")
 			if skill > 0 and g.guest.size() > 0 and not g.guest.done:
 				var d := g.guest_deal()
-				var want: bool = { "duck": g.spins >= 3 and g.stake < 2, "head": true, "horse": true, "gnome": g.cash > g.guest.n * 1.5, "lion": g.trinkets.size() >= 3, "bull": true, "elephant": g.health >= 7 }[g.guest.id]
+				var want: bool = { "duck": g.spins >= 3 and g.fed < 3, "head": true, "horse": true, "gnome": g.cash > g.guest.n * 1.5, "lion": g.trinkets.size() >= 3, "bull": true, "elephant": g.health >= 7 }[g.guest.id]
 				if d[2] and want: g.take_deal()
-			if skill > 0 and g.spun_once and g.holds > 0 and g.near_miss() >= 0:
-				for c in 3:
-					if c != g.near_miss() and g.holds > 0 and g.spins > 0: g.toggle_hold(c)
 			g.bet_lost()
 			g.spin()
 			var r := g.settle()

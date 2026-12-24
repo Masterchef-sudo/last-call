@@ -2,7 +2,15 @@ LAST CALL
 Engine: Godot 4.5 (MIT)
 3D models and textures: Poly Haven (CC0)
 Bottles, mug, shot glass: OpenGameArt "cups and bottles little pack", "shot glass" (CC0)
-Music: "Drunken Saloon", "Dimly Lit", "Coffee House Bump", "Investigation", "Jazzy Blues" from OpenGameArt (CC0)
+Pictures on the reels: old engravings and line art from Openclipart (public domain, CC0):
+  lemon 245073, cherries 214675, bell 3259, rat 313618, sun 336512, duck 1769, watch 320482, crown 3427
+Records on the radio (published 1922-1924):
+  Fats Waller - Muscle Shoals Blues, 1922
+  Jelly Roll Morton - Perfect Rag, London Blues, Shreveport Stomp, 1924
+  King Oliver and Jelly Roll Morton - Tom Cat, King Porter, 1924
+  Digitised by the Internet Archive and its contributors
+Piano in the bar: "Drunken Saloon", "Coffee House Bump" from OpenGameArt (CC0)
 Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
-Fonts: Barlow Condensed, Bebas Neue, Rye (SIL OFL)
+Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14 (SIL OFL)
 Player movement based on GodotPrompter player-controller (MIT)
+Design notes from gamedev-skills/awesome-gamedev-agent-skills (Apache 2.0)

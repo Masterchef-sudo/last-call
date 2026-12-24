@@ -14,14 +14,15 @@ A first-person game about a small bar, a slot machine and a rat called Vince. Ma
 - Drink, smoke, make moonshine and play roulette
 - 33 items, 6 characters, dares and special nights
 - 17 combos: two items that belong together multiply your wins
-- Nudge and hold the reels, upgrade the machine, serve moonshine to the wrong people
+- Feed the machine and it grows. Nudge the reels, go double or nothing, chase the jackpot
+- Carry moonshine around the bar: drink it, pour it into the machine, or put Vince to sleep
 - Strange guests on the sofa with strange deals
 - Win five pieces of the deed and the bar is yours
 - After night 5 it does not end. The debt grows faster and the numbers get silly
 
 | | |
 |---|---|
-| ![Slot machine with a combo](docs/1.jpg) | ![Shop with combos](docs/2.jpg) |
+| ![Slot machine with a combo](docs/1.jpg) | ![The bar and the things for sale](docs/2.jpg) |
 | ![A guest on the sofa](docs/4.jpg) | ![Roulette](docs/3.jpg) |
 
 Only play money. Contains alcohol, tobacco and simulated gambling.
@@ -33,7 +34,9 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | WASD, mouse | walk, look |
 | Click | use |
 | Space | spin (hold for fast) |
-| 1 2 3 4, U | tools and upgrades at the machine |
+| 1 2 3 | nudge a reel at the machine |
+| F | feed the machine |
+| Right click | drink the bottle in your hand, stand up |
 | Q | go and pay |
 | Esc | settings |
 
@@ -61,4 +64,4 @@ godot --headless -s scripts/sim.gd -- endless 0 1
 
 ## Credits
 
-Built with the help of AI (Claude). Models, textures, sounds and music are CC0. The full list is in [CREDITS.txt](CREDITS.txt).
+Built with the help of AI (Claude). Models, textures and sounds are CC0. The pictures on the reels are old public domain engravings, and the radio plays real records from 1922 to 1924. The full list is in [CREDITS.txt](CREDITS.txt).

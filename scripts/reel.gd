@@ -12,6 +12,7 @@ var want: Array = []
 var speed := 0.0
 var spinning := false
 var placed := false
+var settle_tw: Tween
 
 func setup(m: Array, width: float) -> void:
 	mats = m
@@ -41,7 +42,14 @@ func set_sym(row: int, s: int) -> void:
 	# row 0 = top, 1 = middle, 2 = bottom
 	faces[posmod(int(round(p)) + 1 - row, N)].material_override = mats[s]
 
+## The small bounce after a stop must not fight with the next spin.
+func rest() -> void:
+	if settle_tw and settle_tw.is_valid():
+		settle_tw.kill()
+		p = round(target)
+
 func start(col: Array, turns: int, spd: float) -> void:
+	rest()
 	want = col
 	target = round(p) + turns
 	speed = spd
@@ -50,6 +58,7 @@ func start(col: Array, turns: int, spd: float) -> void:
 
 ## One step down. Only the new top picture changes.
 func nudge(col: Array) -> void:
+	rest()
 	want = col
 	target = round(p) + 1
 	speed = 6.0
@@ -72,8 +81,8 @@ func _process(dt: float) -> void:
 		if p >= target:
 			p = target
 			spinning = false
-			var tw := create_tween().set_trans(Tween.TRANS_SINE)
-			tw.tween_property(self, "p", target + 0.10, 0.07).set_ease(Tween.EASE_OUT)
-			tw.tween_property(self, "p", target, 0.2).set_ease(Tween.EASE_IN_OUT)
+			settle_tw = create_tween().set_trans(Tween.TRANS_SINE)
+			settle_tw.tween_property(self, "p", target + 0.10, 0.07).set_ease(Tween.EASE_OUT)
+			settle_tw.tween_property(self, "p", target, 0.2).set_ease(Tween.EASE_IN_OUT)
 			landed.emit()
 	rotation.x = p * TAU / N

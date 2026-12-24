@@ -42,7 +42,7 @@ static func about(g: Rules) -> Array:
 	if g.has("cheese"): o.append("Is that my cheese box? No, keep it. I am fine. I am FINE.")
 	if g.has("trap"): o.append("You brought a mousetrap to a rat bar. That is a statement.")
 	if g.has("cheat"): o.append("Nice gamepad. Up, up, down, down. I am old, not stupid.")
-	if g.stake >= 3: o.append("You put more money in that machine than I did. Marry it.")
+	if g.fed >= 4: o.append("You put more money in that machine than I did. Marry it.")
 	if g.stats.smokes >= 10: o.append("%d smokes. My lungs are the size of a pea and I feel better than you." % g.stats.smokes)
 	if g.guest.size() > 0 and not g.guest.done: o.append("Do not trust the one on the sofa. That is my job.")
 	return o

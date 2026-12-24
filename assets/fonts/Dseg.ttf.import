@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dhtg6wi3xl420"
-path="res://.godot/imported/Rye-Regular.ttf-f27934fcaecf9142b5a7f992658a4f5a.fontdata"
+uid="uid://drbh0eshsu7e7"
+path="res://.godot/imported/Dseg.ttf-bb09555c787042021190c3e71e3cfc66.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Rye-Regular.ttf"
-dest_files=["res://.godot/imported/Rye-Regular.ttf-f27934fcaecf9142b5a7f992658a4f5a.fontdata"]
+source_file="res://assets/fonts/Dseg.ttf"
+dest_files=["res://.godot/imported/Dseg.ttf-bb09555c787042021190c3e71e3cfc66.fontdata"]
 
 [params]
 

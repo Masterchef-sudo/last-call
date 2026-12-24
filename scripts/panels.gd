@@ -88,7 +88,7 @@ func is_open(night: int) -> bool:
 
 func draw_board() -> void:
 	clear()
-	var tabs := [["who", "Characters"], ["up", "Upgrades"], ["things", "Things"], ["goals", "Achievements"]]
+	var tabs := [["who", "Characters"], ["up", "Upgrades"], ["things", "Items"], ["goals", "Achievements"]]
 	for i in 4:
 		var b := btn(tabs[i][1], Rect2([40, 134, 218, 284][i], 18, [90, 80, 62, 108][i], 26), func():
 			tab = tabs[i][0]
@@ -130,14 +130,14 @@ func _who() -> void:
 		else:
 			ic.modulate = Color(0.10, 0.09, 0.085)
 			m.hud.menu_icon(LOCK, Rect2(at + Vector2(18, 24), Vector2(30, 30)), body)
-			text("Finish night %d to open." % d[2], Rect2(at + Vector2(62, 27), Vector2(114, 40)), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_LEFT, true)
+			text("Opens after night %d" % d[2], Rect2(at + Vector2(62, 27), Vector2(114, 40)), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_LEFT, true)
 		i += 1
 	var lv := mini(int(m.save.asc), 4)
 	if lv > 0:
 		var parts := []
 		for j in range(1, lv + 1):
 			parts.append(Rules.LEVELS[j])
-		text("You have %d of 5 keys, so the game is harder:\n%s" % [mini(int(m.save.asc), 5), ".  ".join(parts)], Rect2(40, 291, 400, 34), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
+		text("%d / 5 keys. Harder now:\n%s" % [mini(int(m.save.asc), 5), ".  ".join(parts)], Rect2(40, 291, 400, 34), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var go := btn("PLAY", Rect2(464, 298, 136, 34), func():
 		hide()
 		m.start_run())
@@ -173,12 +173,12 @@ func _up() -> void:
 		else:
 			ic.modulate = Color(0.10, 0.09, 0.085)
 			m.hud.menu_icon(LOCK, Rect2(at + Vector2(12, 10), Vector2(27, 27)), body)
-			text("Finish night %d to open." % p[3], Rect2(at + Vector2(52, 22), Vector2(200, 18)), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
+			text("Opens after night %d" % p[3], Rect2(at + Vector2(52, 22), Vector2(200, 18)), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
 		i += 1
-	text("Click a card to buy it. It stays forever. You get cheese every night you pay Vince.", Rect2(40, 316, 560, 18), Hud.FADED, 12)
+	text("Forever yours. You get cheese every night you pay.", Rect2(40, 316, 560, 18), Hud.FADED, 12)
 
 func _things() -> void:
-	var info := text("Put the mouse on a thing to read about it. Dark ones you did not find yet.", Rect2(40, 286, 560, 36), Hud.INK, 13, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var info := text("Dark = not found yet", Rect2(40, 286, 560, 36), Hud.INK, 13, HORIZONTAL_ALIGNMENT_CENTER, true)
 	var i := 0
 	for k in Rules.TRINKETS:
 		var r := Rect2(40 + (i % 11) * 51.2, 58 + (i / 11) * 68, 48, 62)
@@ -186,9 +186,9 @@ func _things() -> void:
 		var z: Button = m.hud.card_button(r, body, func(): pass)
 		icon(k, Rect2(r.position + Vector2(3, 10), Vector2(42, 42)), not seen)
 		var t: Array = Rules.TRINKETS[k]
-		z.mouse_entered.connect(func(): info.text = "%s:  %s\nGood together with: %s." % [t[0].capitalize(), t[1], partners(k)] if seen else "You did not find this one yet.")
+		z.mouse_entered.connect(func(): info.text = "%s:  %s\nBest with: %s" % [t[0].capitalize(), t[1], partners(k)] if seen else "Not found yet")
 		i += 1
-	text("You found %d of %d" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(40, 264, 560, 18), Hud.FADED, 12)
+	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(40, 264, 560, 18), Hud.FADED, 12)
 
 func _goals() -> void:
 	var i := 0
@@ -206,4 +206,4 @@ func _goals() -> void:
 		text(d[0], Rect2(at + Vector2(38, 3), Vector2(144, 14)), Hud.GOLD if own else Hud.FADED, 10, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
 		text(d[1], Rect2(at + Vector2(38, 16), Vector2(144, 16)), Hud.INK if own else Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
 		i += 1
-	text("You have %d of %d.  Every achievement gives you cheese." % [m.save.goals.size(), Goals.LIST.size()], Rect2(40, 318, 560, 18), Hud.INK, 13)
+	text("%d / %d done.  Each one gives cheese." % [m.save.goals.size(), Goals.LIST.size()], Rect2(40, 318, 560, 18), Hud.INK, 13)

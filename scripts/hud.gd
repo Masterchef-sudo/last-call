@@ -448,18 +448,18 @@ func _process(dt: float) -> void:
 		else:
 			shown_cash = lerpf(shown_cash, g.cash, 1.0 - pow(0.002, dt))
 		cash_l.text = money(shown_cash)
-		debt_l.text = ("you owe %s" % money(g.debt)) if g.debt > 0 else "you paid"
+		debt_l.text = ("debt %s" % money(g.debt)) if g.debt > 0 else "paid"
 		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash >= g.debt else DIM)
 		spins_l.text = "%d spin%s" % [g.spins, "" if g.spins == 1 else "s"]
 		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)
-		night_l.text = "night %d%s" % [g.night, " of 5" if g.night <= 5 else ""]
+		night_l.text = "night %d%s" % [g.night, " / 5" if g.night <= 5 else ""]
 		var bits := []
 		if g.slosh > 0:
-			bits.append("machine drunk, %d" % g.slosh)
+			bits.append("lucky spins: %d" % g.slosh)
 		if g.asleep:
 			bits.append("Vince sleeps")
 		if g.bet.size() > 0:
-			bits.append("bet: win in %d" % g.bet.left)
+			bits.append("bet: %d spins" % g.bet.left)
 		extra_l.text = ",  ".join(bits)
 		pips.queue_redraw()
 		cross.queue_redraw()

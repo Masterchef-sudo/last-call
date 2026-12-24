@@ -363,16 +363,16 @@ func spin() -> void:
 	m.g.total_won += win
 	if n == 0 and win == 0:
 		m.play("squeak2", -8, 0.8)
-		m.hud.note("RAT. The house takes it all.")
+		m.hud.note("RAT. You lose it all.")
 	elif win > 0:
 		m.play("payout" if win > total() * 2 else "coin4", -5)
 		m.hud.bump()
-		m.hud.note("%s. It pays you %s." % [label(str(n)), Hud.money(win)])
+		m.hud.note("%s.  +%s" % [label(str(n)), Hud.money(win)])
 	else:
 		m.play("chips", -8, 0.7)
-		m.hud.note("%s. You lost." % label(str(n)))
+		m.hud.note("%s.  Lost." % label(str(n)))
 	if back > 0:
-		m.hud.note("Lucky Elephant gives you back %s." % Hud.money(back))
+		m.hud.note("Lucky Elephant: +%s back." % Hud.money(back))
 	var idx := 0
 	for s in stacks:
 		var won: bool = Rules.bet_wins(bets.keys()[idx], n)

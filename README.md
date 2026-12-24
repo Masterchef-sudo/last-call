@@ -14,7 +14,7 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 - Drink, smoke, make moonshine and play roulette
 - 33 items, 6 characters, 21 achievements, small bonus goals and special nights
 - 17 combos: two items that belong together multiply your wins
-- Feed the machine and it opens more lines and pays more. Go double or nothing, chase the jackpot
+- Upgrade the machine: more lines, bigger wins. Go double or nothing, chase the jackpot
 - Carry moonshine around the bar: drink it, pour it into the machine, or put Vince to sleep
 - Strange guests in the booth with strange deals
 - Pay five nights in a row to get a key. Five keys and the bar is yours
@@ -24,7 +24,7 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 | | |
 |---|---|
 | ![Slot machine with a combo](docs/1.jpg) | ![The bar and the things for sale](docs/2.jpg) |
-| ![A guest in the booth](docs/4.jpg) | ![Roulette](docs/3.jpg) |
+| ![The street outside](docs/4.jpg) | ![Roulette](docs/3.jpg) |
 
 Only play money. Contains alcohol, tobacco and simulated gambling.
 
@@ -35,9 +35,9 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | WASD, mouse | walk, look |
 | Click | use |
 | Space | spin (hold for fast) |
-| F | feed the machine |
+| F | upgrade the machine |
 | Right click | drink the bottle in your hand, stand up |
-| Q | go and pay |
+| Q | pay |
 | M | next song |
 | Esc | leave the machine or a menu, settings |
 
@@ -66,4 +66,4 @@ godot --headless -s scripts/sim.gd -- endless 0 1
 
 ## Credits
 
-Built with the help of AI (Claude). The 3D models are made by people on Sketchfab (CC BY 4.0) and Poly Haven (CC0). The music is by Kevin MacLeod (CC BY 4.0). The pictures on the reels are old public domain engravings. The full list is in [CREDITS.txt](CREDITS.txt).
+Built with the help of AI (Claude). The 3D models are made by people on Sketchfab (CC BY 4.0) and Poly Haven (CC0). The music is by Kevin MacLeod (CC BY 4.0). The posters are public domain works from the 1890s (Art Institute of Chicago, CC0). The full list is in [CREDITS.txt](CREDITS.txt).

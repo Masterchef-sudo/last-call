@@ -3,7 +3,7 @@ extends RefCounted
 ## All game rules and numbers. No visuals here, so it can be tested by a bot.
 
 enum { LEMON, SMOKES, BOTTLE, BULL, SEVEN, RAT, HAT, DUCK, WATCH, CUP }
-const NAMES := ["LEMON", "CHERRY", "BELL", "BAR", "SEVEN", "RAT", "SUN", "DUCK", "WATCH", "CROWN"]
+const NAMES := ["LEMON", "CHERRY", "BELL", "BAR", "SEVEN", "RAT", "WILD", "DUCK", "WATCH", "CROWN"]
 const PAYING := [LEMON, SMOKES, BOTTLE, BULL, SEVEN, CUP]
 const PAY := [2, 4, 6, 10, 28, 0, 0, 0, 0, 80]
 const WEIGHT := [6.0, 4.5, 3.2, 2.0, 0.9, 2.0, 0.8, 1.6, 0.4, 0.7]
@@ -30,111 +30,111 @@ const PRICE := { "beer": 5, "vodka": 7, "smokes": 6, "cigar": 14, "lime": 7 }
 
 ## id: [name, text, rarity]   rarity 0 = common, 1 = rare, 2 = legendary
 const TRINKETS := {
-	"wedge": ["LEMON", "Lemon lines pay x2.", 0],
-	"jug": ["LEMONADE JUG", "Hit 2 lemon lines: all lemons pay $1 more. Again and again.", 1],
-	"poison": ["DRAIN CLEANER", "3 rats pay you $25 or more. They do not steal.", 0],
-	"trap": ["MOUSETRAP", "Every rat you see pays $2 or more.", 0],
-	"cheese": ["CHEESE BOX", "Rats never steal. A rat works like a sun, but pays half.", 2],
-	"bull": ["BRASS BULL", "Lines that are not straight pay x2.", 0],
-	"bust": ["MARBLE HEAD", "The middle line pays x2.", 0],
-	"lion": ["LION HEAD", "BAR lines pay x3.", 0],
-	"nag": ["LUCKY HORSE", "You see 3 times more sevens.", 1],
-	"lens": ["MAGNIFYING GLASS", "You see 2 times more suns.", 1],
-	"bread": ["OLD CROISSANT", "You see 2 times more ducks.", 1],
-	"goblet": ["BIG CUP", "Beer gives 2 spins, not 1.", 1],
-	"duck": ["IRON LIVER", "You can drink much more. Being drunk pays a bit more.", 0],
-	"cake": ["BIRTHDAY CAKE", "Your first 2 wins every night get +1x.", 0],
-	"ashtray": ["ASHTRAY", "Your first 3 smokes every night do not hurt.", 0],
-	"lighter": ["LUCKY LIGHTER", "Every smoke gives +1x to your next win.", 1],
-	"glasses": ["OLD GLASSES", "Once a night: if one reel is wrong, it spins again for free.", 0],
-	"bucket": ["TIP BUCKET", "Every spin you lose pays $3 or more.", 0],
-	"bulb": ["LIGHT BULB", "The first spin you lose every night is free.", 0],
-	"boombox": ["BOOMBOX", "Win again and again: +0.5x more each time. Up to +3x.", 1],
-	"tape": ["OLD TAPE", "Win with the same picture two times in a row: +1.5x.", 1],
-	"gnome": ["GARDEN GNOME", "All wins pay 10% more for every thing you own.", 1],
-	"alarm": ["ALARM CLOCK", "Your last spin of the night gets +3x.", 0],
-	"watch": ["STOPPED WATCH", "3 more spins every night.", 2],
-	"cheat": ["CHEAT CODE", "Every 4th spin always wins.", 2],
-	"pot": ["SECOND POT", "The still is 2 times faster and makes 2 more bottles.", 0],
-	"can": ["JERRYCAN", "Moonshine sells for x2.", 0],
-	"apple": ["AN APPLE", "+3 health every night.", 0],
-	"medkit": ["FIRST AID BOX", "If you die, you wake up with 5 health. Works once.", 0],
-	"chest": ["SMALL CHEST", "Your money grows 35% every night.", 0],
-	"book": ["TAX BOOK", "You owe 20% less.", 1],
-	"elephant": ["LUCKY ELEPHANT", "Lose at roulette: get 20% back.", 0],
-	"stallion": ["WHITE HORSE", "Win 2 or more lines in one spin: x2.", 1],
+	"wedge": ["LEMON", "Lemon lines x2", 0],
+	"jug": ["LEMONADE JUG", "2 lemon lines: lemons pay $1 more, forever", 1],
+	"poison": ["DRAIN CLEANER", "3 rats pay you. No stealing.", 0],
+	"trap": ["MOUSETRAP", "Every rat pays $2+", 0],
+	"cheese": ["CHEESE BOX", "No stealing. Rats fit every line, half pay.", 2],
+	"bull": ["BRASS BULL", "Bent lines x2", 0],
+	"bust": ["MARBLE HEAD", "Middle line x2", 0],
+	"lion": ["LION HEAD", "BAR lines x3", 0],
+	"nag": ["LUCKY HORSE", "3x more sevens", 1],
+	"lens": ["MAGNIFYING GLASS", "2x more wilds", 1],
+	"bread": ["OLD CROISSANT", "2x more ducks", 1],
+	"goblet": ["BIG CUP", "Beer gives 2 spins", 1],
+	"duck": ["IRON LIVER", "Drink more before you fall asleep", 0],
+	"cake": ["BIRTHDAY CAKE", "First 2 wins a night: +1x", 0],
+	"ashtray": ["ASHTRAY", "First 3 smokes a night do not hurt", 0],
+	"lighter": ["LUCKY LIGHTER", "Every smoke: next win +1x", 1],
+	"glasses": ["OLD GLASSES", "Once a night: fixes one wrong reel", 0],
+	"bucket": ["TIP BUCKET", "Every lost spin pays $3+", 0],
+	"bulb": ["LIGHT BULB", "First lost spin a night is free", 0],
+	"boombox": ["BOOMBOX", "Wins in a row: +0.5x each, up to +3x", 1],
+	"tape": ["OLD TAPE", "Same picture wins twice in a row: +1.5x", 1],
+	"gnome": ["GARDEN GNOME", "+10% win for every item you own", 1],
+	"alarm": ["ALARM CLOCK", "Last spin of the night: +3x", 0],
+	"watch": ["STOPPED WATCH", "+3 spins every night", 2],
+	"cheat": ["CHEAT CODE", "Every 4th spin wins", 2],
+	"pot": ["SECOND POT", "Moonshine 2x faster, 2 more bottles", 0],
+	"can": ["JERRYCAN", "Moonshine sells x2", 0],
+	"apple": ["AN APPLE", "+3 health every night", 0],
+	"medkit": ["FIRST AID BOX", "Saves you from death once", 0],
+	"chest": ["SMALL CHEST", "+35% money every night", 0],
+	"book": ["TAX BOOK", "Debt -20%", 1],
+	"elephant": ["LUCKY ELEPHANT", "Roulette: get back 20% of a loss", 0],
+	"stallion": ["WHITE HORSE", "2 lines in one spin: x2", 1],
 }
 ## Two things that belong together. Combos MULTIPLY the win, everything else only adds.
 ## id: [name, item, item, text]
 const COMBOS := {
 	"farm": ["RAT FARM", "trap", "cheese", "x1.8 for every rat you see"],
-	"tycoon": ["LEMON TYCOON", "wedge", "jug", "+0.1x for every lemon line in this game"],
-	"cross": ["CROSSFIRE", "bull", "bust", "x2 for every line after the first"],
-	"herd": ["WILD HERD", "lion", "stallion", "BAR wins pay x5"],
-	"derby": ["DERBY DAY", "nag", "elephant", "SEVEN wins pay x15"],
+	"tycoon": ["LEMON TYCOON", "wedge", "jug", "+0.1x for every lemon line so far"],
+	"cross": ["CROSSFIRE", "bull", "bust", "x2 for every extra line"],
+	"herd": ["WILD HERD", "lion", "stallion", "BAR wins x5"],
+	"derby": ["DERBY DAY", "nag", "elephant", "Seven wins x15"],
 	"mix": ["MIXTAPE", "boombox", "tape", "x1.4 for every win in a row"],
-	"late": ["OUT OF TIME", "watch", "alarm", "the last 4 spins of the night pay x5"],
+	"late": ["OUT OF TIME", "watch", "alarm", "Last 4 spins x5"],
 	"chain": ["CHAIN SMOKER", "lighter", "ashtray", "+1x for every smoke tonight"],
-	"pro": ["PROFESSIONAL DRUNK", "goblet", "duck", "+0.25x for every point of drunk"],
+	"pro": ["PROFESSIONAL DRUNK", "goblet", "duck", "The more drunk, the bigger the win"],
 	"boot": ["MOONSHINER", "pot", "can", "x1.5 for every bottle you have"],
-	"hack": ["CHEATER", "cheat", "glasses", "every 4th spin pays x10"],
+	"hack": ["CHEATER", "cheat", "glasses", "Every 4th spin x10"],
 	"bake": ["BAKERY", "bread", "cake", "x1.6 for every duck you see"],
 	"tax": ["NO TAX", "chest", "book", "+1x for every night you paid"],
-	"eyes": ["BRIGHT EYES", "lens", "bulb", "x1.7 for every sun you see"],
-	"doc": ["DOCTOR'S ORDER", "medkit", "apple", "x5 while your health is 7 or more"],
-	"clean": ["DIRTY MONEY", "poison", "bucket", "+5x for every spin you lost before this win"],
-	"pal": ["GARDEN PARTY", "gnome", "jug", "x1.2 for every thing you own"],
+	"eyes": ["BRIGHT EYES", "lens", "bulb", "x1.7 for every wild you see"],
+	"doc": ["DOCTOR'S ORDER", "medkit", "apple", "x5 with 7 or more health"],
+	"clean": ["DIRTY MONEY", "poison", "bucket", "+5x for every lost spin before a win"],
+	"pal": ["GARDEN PARTY", "gnome", "jug", "x1.2 for every item you own"],
 }
 const RARITY := ["COMMON", "RARE", "LEGENDARY"]
 const ITEM_PRICE := [9, 18, 40]
 
 ## One of these is active on nights 2 to 5.
 const EVENTS := {
-	"happy": ["HAPPY HOUR", "drinks and smokes cost half", 1],
-	"rats": ["RAT NIGHT", "more rats, but wins pay 40% more", 2],
-	"slow": ["SLOW NIGHT", "2 less spins, but every win gets +1x", 2],
-	"sale": ["BIG SALE", "everything in the suitcase costs half", 1],
-	"bday": ["VINCE'S BIRTHDAY", "you owe 15% less", 2],
-	"ducks": ["DUCK SEASON", "more ducks on the reels", 3],
-	"table": ["BIG TABLE", "roulette: bet 2 times more, 3 more spins", 3],
-	"moon": ["FULL MOON", "the still works 3 times faster", 2],
+	"happy": ["HAPPY HOUR", "drinks and smokes -50%", 1],
+	"rats": ["RAT NIGHT", "more rats, wins +40%", 2],
+	"slow": ["SLOW NIGHT", "-2 spins, every win +1x", 2],
+	"sale": ["BIG SALE", "items -50%", 1],
+	"bday": ["VINCE'S BIRTHDAY", "debt -15%", 2],
+	"ducks": ["DUCK SEASON", "more ducks", 3],
+	"table": ["BIG TABLE", "roulette: bigger bets, +3 spins", 3],
+	"moon": ["FULL MOON", "moonshine 3x faster", 2],
 }
 ## Dares: [text, first night]
 const DARES := {
 	"lines": ["Win 2 lines in one spin", 1],
 	"streak": ["Win 3 spins in a row", 1],
-	"smoke": ["Smoke 3 times tonight", 1],
-	"drunk": ["Get very drunk (6)", 1],
-	"early": ["Pay Vince and still have 3 spins", 1],
-	"dry": ["Buy no drinks tonight", 2],
-	"big": ["Win half of what you owe in one spin", 1],
-	"hat": ["Win a line with a SUN in it", 2],
+	"smoke": ["Smoke 3 times", 1],
+	"drunk": ["Get very drunk", 1],
+	"early": ["Pay with 3 spins left", 1],
+	"dry": ["No drinks tonight", 2],
+	"big": ["Win half the debt in one spin", 1],
+	"hat": ["Win a line with a WILD", 2],
 	"red": ["Win at roulette", 3],
 }
 ## Who you play as. id: [name, text, opens after you beat this night]
 const KITS := {
-	"regular": ["THE REGULAR", "A normal guy. Good for the first game.", 0],
-	"smoker": ["THE SMOKER", "Starts with 7 smokes and the ashtray. 2 less health.", 2],
-	"fisher": ["THE FISHERMAN", "Has the moonshine still on night 1. 2 less spins.", 3],
-	"gambler": ["THE GAMBLER", "Has roulette on night 1. Starts with $20 more. 1 less spin.", 4],
-	"drunk": ["THE DRUNK", "Always a bit drunk. Being drunk pays 50% more.", 5],
-	"nephew": ["THE NEPHEW", "Rats never steal, they pay $2. You owe 25% more.", 7],
+	"regular": ["THE REGULAR", "Good for a first game.", 0],
+	"smoker": ["THE SMOKER", "7 smokes, an ashtray. -2 health.", 2],
+	"fisher": ["THE FISHERMAN", "Moonshine from night 1. -2 spins.", 3],
+	"gambler": ["THE GAMBLER", "Roulette from night 1. +$20. -1 spin.", 4],
+	"drunk": ["THE DRUNK", "Always a bit drunk. Drunk pays 50% more.", 5],
+	"nephew": ["THE NEPHEW", "Rats pay you. Debt +25%.", 7],
 }
 
 ## Upgrades that stay forever, paid with cheese. key: [name, text, prices, opens after you beat this night]
 const PERKS := {
-	"cash": ["MORE MONEY", "Start with $6 more", [4, 8, 16], 0],
-	"smokes": ["MORE SMOKES", "Start with 1 more smoke", [3, 6, 12], 0],
-	"health": ["MORE HEALTH", "1 more health", [6, 12, 24], 0],
-	"haggle": ["CHEAP SUITCASE", "Suitcase costs 12% less", [6, 12, 20], 0],
-	"reroll": ["NEW THINGS", "1 free suitcase change a night", [8, 18], 1],
-	"slots": ["MORE SPACE", "Own 1 more thing", [10, 25], 2],
-	"offers": ["MORE CHOICE", "1 more free thing to pick from", [12], 3],
-	"spins": ["MORE SPINS", "1 more spin every night", [18, 45], 4],
-	"limit": ["BIGGER WINS", "One spin can pay 25% more", [10, 25], 5],
-	"mercy": ["NICE VINCE", "No money? He gives 3 spins, once", [30], 6],
+	"cash": ["MORE MONEY", "+$6 at the start", [4, 8, 16], 0],
+	"smokes": ["MORE SMOKES", "+1 smoke at the start", [3, 6, 12], 0],
+	"health": ["MORE HEALTH", "+1 health", [6, 12, 24], 0],
+	"haggle": ["CHEAP ITEMS", "Items cost 12% less", [6, 12, 20], 0],
+	"reroll": ["FREE RESTOCK", "1 free restock a night", [8, 18], 1],
+	"slots": ["MORE SPACE", "+1 item slot", [10, 25], 2],
+	"offers": ["MORE CHOICE", "+1 free item to pick from", [12], 3],
+	"spins": ["MORE SPINS", "+1 spin every night", [18, 45], 4],
+	"limit": ["BIGGER WINS", "Max win +25%", [10, 25], 5],
+	"mercy": ["NICE VINCE", "No money? +3 spins, once", [30], 6],
 }
-const LEVELS := ["", "You owe 25% more", "Drinks and smokes cost 25% more", "1 less spin every night", "More rats on the reels"]
+const LEVELS := ["", "Debt +25%", "Drinks and smokes +25%", "-1 spin a night", "More rats"]
 
 ## Everything that opens when you beat this night.
 static func opens(night_: int) -> Array:
@@ -151,21 +151,21 @@ const PIECES := 5
 ## You feed the machine coins. Every time it eats enough, it grows by one step. One price, one next thing.
 const FEED := ["lines", "pay", "rats", "grease", "pay", "lines", "pay", "grease", "over", "rats", "lines", "over"]
 const FEED_TEXT := {
-	"pay": ["IT PAYS MORE", "Every line pays 40% more."],
-	"lines": ["TWO MORE LINES", "2 more lines. More ways to win."],
-	"rats": ["LESS RATS", "You see less rats."],
-	"grease": ["MORE LUCK", "You get the same pictures more often."],
-	"over": ["IT PAYS DOUBLE", "Every win pays x2."],
+	"pay": ["BIGGER WINS", "All lines pay +40%"],
+	"lines": ["MORE LINES", "+2 lines"],
+	"rats": ["LESS RATS", "Less rats"],
+	"grease": ["MORE LUCK", "Better luck"],
+	"over": ["DOUBLE", "All wins x2"],
 }
 ## People in the booth. id: [name, first night, lines]
 const GUESTS := {
-	"duck": ["THE LENDER", 1, ["Need money? I give you money now. You pay more later.", "Money today. More money later. Simple.", "You look poor. I like poor people."]],
-	"head": ["THE BONES", 1, ["You will not win in your next 2 spins. Want to bet?", "I lost everything in this bar. Now I bet for fun.", "I had skin once. Then I met that machine."]],
-	"horse": ["OLD PETE", 1, ["Long day. Buy me a beer?", "The doctor said no beer. The doctor is dead now.", "One beer, and I give you something good."]],
-	"gnome": ["THE SMUGGLER", 1, ["One box. I do not know what is in it.", "Maybe gold. Maybe a lemon. It is heavy.", "No looking. No questions."]],
-	"lion": ["THE COLLECTOR", 2, ["I want that thing you have. I pay well.", "I buy old junk. Please do not tell my wife.", "That thing. I need it. Now."]],
-	"bull": ["THE THIRSTY MAN", 2, ["I hear you make your own drink. I am thirsty.", "One bottle. I pay a lot.", "Work was bad today. Give me a bottle."]],
-	"elephant": ["THE DOCTOR", 1, ["We need blood. Yours is half vodka, but it is fine.", "I buy blood. Do not ask why.", "It does not hurt. Much."]],
+	"duck": ["THE LENDER", 1, ["Need money?", "Money now, more money later.", "You look poor. I like that."]],
+	"head": ["THE BONES", 1, ["I bet you lose.", "I lost everything here. Now I bet.", "I had skin once."]],
+	"horse": ["OLD PETE", 1, ["Buy me a beer?", "My doctor said no beer. He is dead now.", "One beer. Then I help you."]],
+	"gnome": ["THE SMUGGLER", 1, ["One box. No questions.", "Maybe gold. Maybe a lemon.", "It is heavy. That is good."]],
+	"lion": ["THE COLLECTOR", 2, ["I want that. I pay well.", "I buy junk. Do not tell my wife.", "That one. I need it."]],
+	"bull": ["THE THIRSTY MAN", 2, ["I hear you make moonshine.", "One bottle. I pay a lot.", "Bad day. Give me a bottle."]],
+	"elephant": ["THE DOCTOR", 1, ["Your blood is half vodka. Fine.", "I buy blood. Do not ask.", "It does not hurt. Much."]],
 }
 
 var asc := 0
@@ -989,15 +989,15 @@ func guest_due() -> bool:
 func guest_deal() -> Array:
 	var n: float = guest.n
 	match guest.id:
-		"duck": return ["You get %s now. Tonight you owe %s more." % [_m(n), _m(ceilf((n * 1.4)))], "BORROW %s" % _m(n), debt > 0]
-		"head": return ["Bet %s. Win in your next 2 spins and get %s back." % [_m(n), _m(n * 3)], "BET %s" % _m(n), cash >= n and spins >= 2 and bet.is_empty()]
-		"horse": return ["Buy him a beer and you get %s." % { "smokes": "3 smokes", "luck": "+2x on your next win", "spin": "2 spins", "health": "3 health" }[guest.x], "BUY HIM A BEER %s" % _m(n), cash >= n]
-		"gnome": return ["A closed box. There is a thing inside. It is often a good one.", "BUY THE BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and not has(guest.x)]
-		"lion": return ["He pays %s for your %s." % [_m(n), TRINKETS[guest.x][0]], "SELL IT %s" % _m(n), has(guest.x)]
+		"duck": return ["+%s now. Debt +%s." % [_m(n), _m(ceilf((n * 1.4)))], "BORROW %s" % _m(n), debt > 0]
+		"head": return ["Bet %s. Win in 2 spins and get %s." % [_m(n), _m(n * 3)], "BET %s" % _m(n), cash >= n and spins >= 2 and bet.is_empty()]
+		"horse": return ["A beer for him. You get %s." % { "smokes": "3 smokes", "luck": "+2x on your next win", "spin": "2 spins", "health": "3 health" }[guest.x], "BUY BEER %s" % _m(n), cash >= n]
+		"gnome": return ["A closed box with an item. Often a good one.", "BUY BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and not has(guest.x)]
+		"lion": return ["He pays %s for your %s." % [_m(n), TRINKETS[guest.x][0]], "SELL %s" % _m(n), has(guest.x)]
 		"bull":
 			var v := bottle_value(bottles[oldest()][0]) * 3 if bottles.size() > 0 else 0.0
-			return ["He pays 3 times more for a bottle of moonshine.", "GIVE A BOTTLE %s" % _m(v) if v > 0 else "YOU HAVE NO BOTTLE", v > 0]
-		"elephant": return ["You lose 3 health and get %s." % _m(n), "GIVE BLOOD %s" % _m(n), health > 3]
+			return ["He pays x3 for moonshine.", "GIVE BOTTLE %s" % _m(v) if v > 0 else "NO BOTTLE", v > 0]
+		"elephant": return ["-3 health, +%s." % _m(n), "GIVE BLOOD %s" % _m(n), health > 3]
 	return ["", "", false]
 
 func _m(v: float) -> String:

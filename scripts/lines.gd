@@ -26,6 +26,26 @@ const TALK := [
 	"A guy once got fifteen hundred dollars in two spins here. On the first night. I fixed the machine. We do not talk about him.",
 	"Is this gambling? No. Gambling has odds.",
 ]
+## What he says depends on what is going on. The first true one that he did not say yet wins.
+static func about(g: Rules) -> Array:
+	var o := []
+	if g.health <= 3: o.append("You are the colour of my cheese. The good one, but still.")
+	if g.drunk >= 7: o.append("You are talking to the coat stand. I am here.")
+	elif g.drunk >= 4: o.append("How many of me do you see? All of them want the money.")
+	if g.cash >= g.debt * 2 and g.debt > 0: o.append("You have it twice. Pay once. Then we are friends for one evening.")
+	if g.cash < 3 and g.bottles.is_empty(): o.append("Empty pockets. I know, I checked them when you came in.")
+	if g.spins == 0 and g.cash < g.debt: o.append("No spins, no money. Talk to whoever sits on my sofa. They have bad ideas too.")
+	if g.stats.stolen > 0: o.append("I took %s from you so far. I call it rent." % Hud.money(g.stats.stolen))
+	if g.bottles.size() >= 2: o.append("%d bottles and you did not offer me one. Noted." % g.bottles.size())
+	if g.streak >= 3: o.append("%d wins in a row. I am not sweating. Rats do not sweat. Look it up." % g.streak)
+	if g.has("gnome"): o.append("Keep that gnome away from my sofa. They know each other.")
+	if g.has("cheese"): o.append("Is that my cheese box? No, keep it. I am fine. I am FINE.")
+	if g.has("trap"): o.append("You brought a mousetrap to a rat bar. That is a statement.")
+	if g.has("cheat"): o.append("Nice gamepad. Up, up, down, down. I am old, not stupid.")
+	if g.stake >= 3: o.append("You put more money in that machine than I did. Marry it.")
+	if g.stats.smokes >= 10: o.append("%d smokes. My lungs are the size of a pea and I feel better than you." % g.stats.smokes)
+	if g.guest.size() > 0 and not g.guest.done: o.append("Do not trust the one on the sofa. That is my job.")
+	return o
 const BUY := {
 	"beer": ["Fresh. From Tuesday.", "Half of it is foam. Half of it is me being nice.", "Bread for the soul."],
 	"vodka": ["No label means premium.", "Do not smell it first.", "Doctors hate it. Good."],

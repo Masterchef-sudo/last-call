@@ -23,6 +23,7 @@ var debt_l: Label
 var night_l: Label
 var event_l: Label
 var dare_l: Label
+var extra_l: Label
 var spins_l: Label
 var tip_bg := ColorRect.new()
 var tip_t: Label
@@ -40,6 +41,11 @@ var shown := 0.0
 var blip: Callable
 var g: Rules
 var pips := Control.new()
+var card := Control.new()
+var card_t := 0.0
+var tools := Control.new()
+var tool_b := {}
+var tool := "smoke"
 var shown_cash := 0.0
 
 func label(size: int, col: Color, font: Font = null) -> Label:
@@ -75,6 +81,7 @@ func _ready() -> void:
 	night_l = label(20, DIM); put(night_l, Rect2(400, 40, 228, 20), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	event_l = label(20, GOLD); put(event_l, Rect2(400, 58, 228, 20), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	dare_l = label(20, CREAM); put(dare_l, Rect2(13, 60, 260, 20), stats)
+	extra_l = label(20, Color("8fd0ff")); put(extra_l, Rect2(400, 76, 228, 20), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	stats.add_child(pips)
 	pips.draw.connect(_draw_pips)
 	tip_bg.color = Color(0.05, 0.03, 0.03, 0.88)
@@ -97,6 +104,12 @@ func _ready() -> void:
 	cross.draw.connect(func():
 		cross.draw_circle(Vector2(320, 180), 3.2 if cross_hot else 1.7, Color(0, 0, 0, 0.6), true, -1, true)
 		cross.draw_circle(Vector2(320, 180), 2.3 if cross_hot else 1.0, GOLD if cross_hot else CREAM, true, -1, true))
+	card.size = Vector2(640, 360)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(card)
+	tools.size = Vector2(640, 360)
+	tools.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats.add_child(tools)
 	root.add_child(speech)
 	speech_box = ColorRect.new()
 	speech_box.color = Color(0.05, 0.03, 0.03, 0.93)
@@ -202,6 +215,76 @@ func bark(s: String, who := "VINCE") -> void:
 	bark_l.text = who + ":  " + s
 	bark_t = 3.6
 
+## Plain news from the game. Nobody says it, so there is no name and no sound.
+func note(s: String, secs := 3.2) -> void:
+	bark_l.size = Vector2(380, 22)
+	bark_l.text = s
+	bark_t = secs
+
+## Big quiet card at the start of a night. It goes away by itself.
+func night_card(title: String, rows: Array) -> void:
+	for c in card.get_children():
+		c.queue_free()
+	var h := 46 + rows.size() * 19
+	var bg := ColorRect.new()
+	bg.color = Color(0.05, 0.03, 0.03, 0.86)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(bg, Rect2(150, 56, 340, h), card)
+	var ln := ColorRect.new()
+	ln.color = Color("c8562a")
+	ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(ln, Rect2(150, 56, 340, 2), card)
+	var a := label(40, GOLD, title_font)
+	a.add_theme_font_size_override("font_size", 28)
+	a.text = title
+	put(a, Rect2(150, 58, 340, 38), card, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := 95
+	for r in rows:
+		var l := label(20, r[1])
+		l.text = r[0]
+		put(l, Rect2(150, y, 340, 20), card, HORIZONTAL_ALIGNMENT_CENTER)
+		y += 19
+	card_t = 4.0 + rows.size() * 1.1
+
+## The buttons on the left while you sit at the machine. list: [id, title, text, on]
+func set_tools(list: Array, act: Callable) -> void:
+	if tool_b.is_empty():
+		var y := 134
+		for it in list:
+			var big: bool = it[0] == "up"
+			var id: String = it[0]
+			var b := button("", func(): act.call(id))
+			put(b, Rect2(12, y, 172, 36 if big else 30), tools)
+			var a := label(20, GOLD if big else CREAM)
+			a.name = "a"
+			if big:
+				a.add_theme_font_size_override("font_size", 22)
+			put(a, Rect2(9, 1 if big else -2, 160, 20), b)
+			var d := label(20, DIM)
+			d.name = "d"
+			d.add_theme_font_size_override("font_size", 12)
+			put(d, Rect2(9, 21 if big else 14, 160, 14), b)
+			tool_b[id] = b
+			y += 41 if big else 34
+	for it in list:
+		var b: Button = tool_b[it[0]]
+		b.get_node("a").text = it[1]
+		b.get_node("d").text = it[2]
+		b.modulate = Color.WHITE if it[3] else Color(0.62, 0.58, 0.55)
+
+## The chosen tool has a gold frame. UPGRADES glows when you can pay for one.
+func mark_tools(can_up: bool) -> void:
+	for id in tool_b:
+		var s: StyleBoxFlat = tool_b[id].get_theme_stylebox("normal")
+		var p := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		if id == "up":
+			s.bg_color = Color("5a2410").lerp(Color("c8562a"), p) if can_up else Color("3a1c12")
+			s.border_color = GOLD if can_up else Color("8a5a34")
+			s.set_border_width_all(2)
+		else:
+			s.border_color = GOLD if id == tool else Color("8a5a34")
+			s.set_border_width_all(2 if id == tool else 1)
+
 func bark_hint(s: String) -> void:
 	bark_l.size = Vector2(380, 22)
 	bark_l.text = s
@@ -216,13 +299,27 @@ func choose(i: int) -> void:
 	if speech.visible and not waiting and i < btns.get_child_count():
 		chosen.emit(i)
 
+## $950, $12,400, $3.52M ... $8.1 NO, and after that $4.20e33.
+const UNITS := ["", "K", "M", "B", "T", "QA", "QI", "SX", "SP", "OC", "NO", "DC"]
 static func money(v: float) -> String:
-	var s := str(int(v))
-	var out := ""
-	while s.length() > 3:
-		out = "," + s.right(3) + out
-		s = s.left(-3)
-	return "$" + s + out
+	if is_inf(v):
+		return "$???"
+	if v < 1000000.0:
+		var s := str(int(v))
+		var out := ""
+		while s.length() > 3:
+			out = "," + s.right(3) + out
+			s = s.left(-3)
+		return "$" + s + out
+	var e := int(floor(log(v) / log(10.0) + 0.0000001))
+	var i := e / 3
+	if i < UNITS.size():
+		var m := v / pow(10.0, i * 3)
+		return "$%s%s" % [String.num(m, 2 if m < 10 else (1 if m < 100 else 0)), UNITS[i]]
+	return "$%se%d" % [String.num(v / pow(10.0, e), 2), e]
+
+static func times(x: float) -> String:
+	return "X%s" % (String.num(x, 1) if x < 1000 else money(x).right(-1))
 
 func tip(t: String, d: String) -> void:
 	tip_t.text = t
@@ -287,8 +384,19 @@ func _process(dt: float) -> void:
 		debt_l.add_theme_color_override("font_color", Color("8fbf5a") if g.cash >= g.debt else RED)
 		spins_l.text = "%d SPIN%s" % [g.spins, "" if g.spins == 1 else "S"]
 		spins_l.add_theme_color_override("font_color", RED if g.spins <= 1 else CREAM)
-		night_l.text = "NIGHT %d%s" % [g.night, " OF 5" if g.night <= 5 else ""]
+		night_l.text = "NIGHT %d%s" % [g.night, " OF 5" if g.night <= 5 else "   ENDLESS"]
 		event_l.text = Rules.EVENTS[g.event][0] if g.event != "" else ""
+		if g.asleep or g.slosh > 0 or g.bet.size() > 0:
+			var bits := []
+			if g.slosh > 0:
+				bits.append("DRUNK MACHINE %d" % g.slosh)
+			if g.asleep:
+				bits.append("VINCE SLEEPS")
+			if g.bet.size() > 0:
+				bits.append("BET: WIN IN %d" % g.bet.left)
+			extra_l.text = "   ".join(bits)
+		else:
+			extra_l.text = ""
 		if g.dare != "":
 			var need: int = { "streak": 3, "smoke": 3, "drunk": 6 }.get(g.dare, 1)
 			dare_l.text = "DARE: %s%s" % [Rules.DARES[g.dare][0], "  DONE" if g.dare_done else ("  %d/%d" % [g.dare_n, need] if need > 1 else "")]
@@ -305,11 +413,14 @@ func _process(dt: float) -> void:
 	else:
 		speech.modulate.a = 0.0
 		speech.position.y = -20.0
+	card_t -= dt
+	card.visible = card_t > 0.0 and not speech.visible and stats.visible
+	card.modulate.a = clampf(card_t * 1.5, 0.0, 1.0)
 	bark_l.modulate.a = clampf(bark_t * 2.5, 0.0, 1.0)
 	if typing:
 		var before := int(shown)
 		shown += dt * 48.0
-		if int(shown) / 4 != before / 4 and blip.is_valid():
+		if before == 0 and int(shown) > 0 and blip.is_valid():
 			blip.call(speech_n.text)
 		speech_t.text = full.left(int(shown))
 		if shown >= full.length():

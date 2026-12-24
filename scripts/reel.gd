@@ -48,6 +48,14 @@ func start(col: Array, turns: int, spd: float) -> void:
 	spinning = true
 	placed = false
 
+## One step down. Only the new top picture changes.
+func nudge(col: Array) -> void:
+	want = col
+	target = round(p) + 1
+	speed = 6.0
+	spinning = true
+	placed = false
+
 func slow(f: float, extra: int) -> void:
 	speed *= f
 	if not placed:

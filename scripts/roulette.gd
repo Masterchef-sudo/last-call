@@ -171,14 +171,14 @@ func center(spot: String) -> Vector2:
 	var p: Vector2 = (spots[spot] as Rect2).get_center()
 	return Vector2(BX - BOARD.x / 2 + p.x * BOARD.x / 13.0, -BOARD.y / 2 + p.y * BOARD.y / 5.0)
 
-func chip(i: int) -> int:
+func chip(i: int) -> float:
 	var base := maxf(1.0, m.g.table_max() / 50.0)
 	var e := pow(10.0, floor(log(base) / log(10.0)))
 	base = (1.0 if base / e < 2.0 else (2.0 if base / e < 5.0 else 5.0)) * e
-	return int(base * [1, 5, 20][i])
+	return floorf(base * [1, 5, 20][i])
 
-func total() -> int:
-	var s := 0
+func total() -> float:
+	var s := 0.0
 	for k in bets:
 		s += bets[k]
 	return s
@@ -229,8 +229,8 @@ func clear() -> void:
 	bets.clear()
 	refresh()
 
-func add(spot: String, amount: int) -> void:
-	amount = mini(amount, mini(m.g.cash, m.g.table_max() - total()))
+func add(spot: String, amount: float) -> void:
+	amount = minf(amount, minf(m.g.cash, m.g.table_max() - total()))
 	if amount <= 0:
 		m.await_guard("Table limit is %s." % Hud.money(m.g.table_max()) if m.g.cash > 0 else "No money left.")
 		return
@@ -323,7 +323,7 @@ func spin() -> void:
 	ui.hide()
 	snd.play()
 	m.set_view("wheel", 1.6)
-	m.bark(["No more bets. No more hope.", "Round and round. Like my nephew.", "Do not blow on the ball. It is a health thing."][randi() % 3])
+	m.chat(["No more bets. No more hope.", "Round and round. Like my nephew.", "Do not blow on the ball. It is a health thing."][randi() % 3])
 	await stopped
 	spinning = false
 	m.play("stop", -8, 1.3)
@@ -331,7 +331,7 @@ func spin() -> void:
 	await m.wait(1.1)
 	m.set_view("roulette", 1.2)
 	await m.wait(1.1)
-	var win := 0
+	var win := 0.0
 	for k in bets:
 		if Rules.bet_wins(k, n):
 			win += bets[k] * Rules.bet_pays(k)
@@ -340,11 +340,11 @@ func spin() -> void:
 	hist.push_front("RAT" if n == 0 else str(n))
 	hist = hist.slice(0, 7)
 	info.text = "  ".join(hist)
-	var lost := 0
+	var lost := 0.0
 	for k in bets:
 		if not Rules.bet_wins(k, n):
 			lost += bets[k]
-	var back := int(lost * 0.2) if m.g.has("elephant") else 0
+	var back := floorf(lost * 0.2) if m.g.has("elephant") else 0.0
 	for k in bets:
 		if Rules.bet_wins(k, n):
 			m.dare_note("red")
@@ -360,16 +360,16 @@ func spin() -> void:
 	m.g.total_won += win
 	if n == 0 and win == 0:
 		m.play("squeak2", -8, 0.8)
-		m.bark("Rat! Everything is mine. I love this game.")
+		m.hud.note("RAT. The house takes it all.")
 	elif win > 0:
 		m.play("payout" if win > total() * 2 else "coin4", -5)
 		m.hud.bump()
-		m.bark("%s. Pays you %s. Do not tell the others." % [label(str(n)), Hud.money(win)])
+		m.hud.note("%s. It pays you %s." % [label(str(n)), Hud.money(win)])
 	else:
 		m.play("chips", -8, 0.7)
-		m.bark("%s. That is not what you said." % label(str(n)))
+		m.hud.note("%s. You lost." % label(str(n)))
 	if back > 0:
-		m.bark("The elephant gives you back %s. I hate that elephant." % Hud.money(back))
+		m.hud.note("Lucky Elephant gives you back %s." % Hud.money(back))
 	var idx := 0
 	for s in stacks:
 		var won: bool = Rules.bet_wins(bets.keys()[idx], n)

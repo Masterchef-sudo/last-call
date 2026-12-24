@@ -13,11 +13,16 @@ A first-person game about a small bar, a slot machine and a rat called Vince. Ma
 - Spin the slot machine and pay your debt every night, for five nights
 - Drink, smoke, make moonshine and play roulette
 - 33 items, 6 characters, dares and special nights
+- 17 combos: two items that belong together multiply your wins
+- Nudge and hold the reels, upgrade the machine, serve moonshine to the wrong people
+- Strange guests on the sofa with strange deals
 - Win five pieces of the deed and the bar is yours
+- After night 5 it does not end. The debt grows faster and the numbers get silly
 
 | | |
 |---|---|
-| ![Slot machine](docs/1.jpg) | ![Roulette](docs/3.jpg) |
+| ![Slot machine with a combo](docs/1.jpg) | ![Shop with combos](docs/2.jpg) |
+| ![A guest on the sofa](docs/4.jpg) | ![Roulette](docs/3.jpg) |
 
 Only play money. Contains alcohol, tobacco and simulated gambling.
 
@@ -28,6 +33,7 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | WASD, mouse | walk, look |
 | Click | use |
 | Space | spin (hold for fast) |
+| 1 2 3 4, U | tools and upgrades at the machine |
 | Q | go and pay |
 | Esc | settings |
 
@@ -50,7 +56,7 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | `scripts/sim.gd` | bots that play the game to check the balance |
 
 ```
-godot --headless -s scripts/sim.gd -- runs 0 1
+godot --headless -s scripts/sim.gd -- endless 0 1
 ```
 
 ## Credits

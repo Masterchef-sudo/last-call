@@ -1,0 +1,58 @@
+# Last Call
+
+You owe money to a rat. Pay him before last call.
+
+![Last Call](docs/cover.jpg)
+
+A first-person game about a small bar, a slot machine and a rat called Vince. Made in Godot 4.5.
+
+**Download for Windows:** https://masterchefss.itch.io/last-call
+
+## The game
+
+- Spin the slot machine and pay your debt every night, for five nights
+- Drink, smoke, make moonshine and play roulette
+- 33 items, 6 characters, dares and special nights
+- Win five pieces of the deed and the bar is yours
+
+| | |
+|---|---|
+| ![Slot machine](docs/1.jpg) | ![Roulette](docs/3.jpg) |
+
+Only play money. Contains alcohol, tobacco and simulated gambling.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| WASD, mouse | walk, look |
+| Click | use |
+| Space | spin (hold for fast) |
+| Q | go and pay |
+| Esc | settings |
+
+## Run it from source
+
+1. Install [Godot 4.5](https://godotengine.org).
+2. Import `project.godot` and press F5.
+
+## Code
+
+| File | What it does |
+|---|---|
+| `scripts/rules.gd` | all rules and numbers, no graphics |
+| `scripts/main.gd` | the bar, input and the flow of a night |
+| `scripts/reel.gd` | one reel of the slot machine |
+| `scripts/roulette.gd` | the roulette table |
+| `scripts/player.gd` | walking and looking |
+| `scripts/hud.gd`, `scripts/panels.gd` | text on screen, shop and menus |
+| `scripts/tv.gd`, `scripts/lines.gd` | the TV shows and what Vince says |
+| `scripts/sim.gd` | bots that play the game to check the balance |
+
+```
+godot --headless -s scripts/sim.gd -- runs 0 1
+```
+
+## Credits
+
+Built with the help of AI (Claude). Models, textures, sounds and music are CC0. The full list is in [CREDITS.txt](CREDITS.txt).

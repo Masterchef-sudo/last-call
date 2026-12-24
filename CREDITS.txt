@@ -1,0 +1,8 @@
+LAST CALL
+Engine: Godot 4.5 (MIT)
+3D models and textures: Poly Haven (CC0)
+Bottles, mug, shot glass: OpenGameArt "cups and bottles little pack", "shot glass" (CC0)
+Music: "Drunken Saloon", "Dimly Lit", "Coffee House Bump", "Investigation", "Jazzy Blues" from OpenGameArt (CC0)
+Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
+Fonts: Barlow Condensed, Bebas Neue, Rye (SIL OFL)
+Player movement based on GodotPrompter player-controller (MIT)

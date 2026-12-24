@@ -1,0 +1,441 @@
+class_name Roulette
+extends Node3D
+## The table in the back. Opens on night 3. Bets sit on "spots": a number, or red, black, even, odd, low, high, d1, d2, d3.
+const TOP := 0.838
+const BOARD := Vector2(1.02, 0.76)
+const BX := 0.31
+var m # main scene
+var wheel: Node3D
+var rotor: Node3D
+var ball: MeshInstance3D
+var cover: Node3D
+var mark: MeshInstance3D
+var win_mark: MeshInstance3D
+var spots := {}
+var bets := {}
+var last := {}
+var stacks: Array = []
+var chip_i := 0
+var ui := HBoxContainer.new()
+var chip_btns: Array = []
+var spin_btn: Button
+var info: Label3D
+var hist: Array = []
+var hover_spot := ""
+var spinning := false
+var tt := 0.0
+var from_a := 0.0
+var pocket_a := 0.0
+var ball_a := 0.0
+var locked := true
+var snd := AudioStreamPlayer.new()
+signal stopped
+const T := 10.5
+var glow_pool: Array = []
+var frame: Array = []
+var hops := 0
+var cousin: Node3D
+
+func setup(main) -> void:
+	m = main
+	var wood = m.mat(Color(1.0, 0.7, 0.5), 0.6, 0, "wood_table_worn", 1.2, true)
+	var dark = m.mat(Color(0.9, 0.6, 0.45), 0.8, 0, "dark_paneled_wood", 1.3, true)
+	var felt = m.mat(Color(0.06, 0.29, 0.17), 1.0, 0, "hessian_230", 3.0, true)
+	var brass = m.mat(Color(0.85, 0.58, 0.22), 0.3, 0.7)
+	m.box(Vector3(0, 0.79, 0), Vector3(1.78, 0.07, 0.94), wood, self)
+	m.box(Vector3(0, 0.829, 0), Vector3(1.68, 0.012, 0.84), felt, self)
+	m.box(Vector3(0, 0.38, 0), Vector3(1.3, 0.76, 0.5), dark, self)
+	for z in [-0.445, 0.445]:
+		m.box(Vector3(0, 0.84, z), Vector3(1.78, 0.03, 0.05), wood, self)
+	for x in [-0.865, 0.865]:
+		m.box(Vector3(x, 0.84, 0), Vector3(0.05, 0.03, 0.94), wood, self)
+	var q := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = BOARD
+	q.mesh = pm
+	var bm := StandardMaterial3D.new()
+	bm.albedo_texture = load("res://assets/tex/board.png")
+	bm.roughness = 0.95
+	bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	q.material_override = bm
+	q.position = Vector3(BX, TOP, 0)
+	add_child(q)
+	wheel = load("res://assets/models/roulette.glb").instantiate()
+	wheel.position = Vector3(-0.54, 0.83, 0)
+	add_child(wheel)
+	var wm := StandardMaterial3D.new()
+	wm.albedo_texture = load("res://assets/tex/wheel.png")
+	wm.roughness = 0.35
+	wm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var shiny: StandardMaterial3D = m.mat(Color(0.75, 0.42, 0.25), 0.25, 0, "wood_table_worn", 2.0)
+	shiny.uv1_world_triplanar = false
+	for c in wheel.find_children("*", "MeshInstance3D", true, false):
+		for i in c.mesh.get_surface_count():
+			c.set_surface_override_material(i, { "Wood": shiny, "Wheel": wm, "Brass": brass }.get(c.mesh.surface_get_material(i).resource_name, brass))
+	rotor = wheel.find_child("Rotor", true, false)
+	ball = MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 0.0115
+	sp.height = 0.023
+	ball.mesh = sp
+	ball.material_override = m.mat(Color(0.97, 0.96, 0.92), 0.15)
+	wheel.add_child(ball)
+	mark = _mark(Color(1.0, 0.85, 0.4, 0.35))
+	win_mark = _mark(Color(1.0, 0.9, 0.3, 0.75))
+	for i in 24:
+		glow_pool.append(_mark(Color(1.0, 0.85, 0.4, 0.22)))
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1.0, 0.82, 0.25)
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in 4:
+		var e: MeshInstance3D = m.box(Vector3.ZERO, Vector3.ONE, gm, self)
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.visible = false
+		frame.append(e)
+	# a cousin runs the table
+	cousin = Node3D.new()
+	cousin.position = Vector3(-0.215, 0.835, -0.33)
+	add_child(cousin)
+	m.prop("street_rat", Vector3.ZERO, 3.6, 0, cousin)
+	for sx in [-1, 1]:
+		var bow: MeshInstance3D = m.cyl(Vector3(sx * 0.014, 0.05, 0.128), 0.012, 0.022, m.mat(Color(0.75, 0.05, 0.05), 0.6), cousin, 0.003)
+		bow.rotation.z = sx * PI / 2
+	# spots, in board cells (13 x 5)
+	spots["0"] = Rect2(0, 0, 1, 3)
+	for n in range(1, 37):
+		spots[str(n)] = Rect2(1 + (n - 1) / 3, 2 - (n - 1) % 3, 1, 1)
+	for i in 3:
+		spots["d%d" % (i + 1)] = Rect2(1 + 4 * i, 3, 4, 1)
+	var o := ["low", "even", "red", "black", "odd", "high"]
+	for i in 6:
+		spots[o[i]] = Rect2(1 + 2 * i, 4, 2, 1)
+	info = Label3D.new()
+	info.font = m.hud.f40
+	info.font_size = 90
+	info.pixel_size = 0.0009
+	info.modulate = Color(1.0, 0.86, 0.5)
+	info.outline_size = 18
+	info.outline_modulate = Color(0.05, 0.02, 0.02)
+	info.rotation.x = -PI / 2
+	info.position = Vector3(-0.54, 0.842, 0.375)
+	add_child(info)
+	cover = load("res://assets/models/tarp2.glb").instantiate()
+	var cloth = m.mat(Color(0.6, 0.3, 0.26), 1.0, 0, "hessian_230", 2.2, true)
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.uv1_world_triplanar = false
+	m.paint(cover, cloth)
+	add_child(cover)
+	snd.stream = load("res://assets/sfx/rwheel.ogg")
+	snd.bus = "Sfx"
+	snd.volume_db = -6
+	add_child(snd)
+	# buttons
+	ui.alignment = BoxContainer.ALIGNMENT_CENTER
+	ui.add_theme_constant_override("separation", 5)
+	m.hud.put(ui, Rect2(130, 330, 380, 24), m.hud.root)
+	for i in 3:
+		var b: Button = m.hud.button("", func(): chip_i = i; m.play("chips", -12); refresh())
+		ui.add_child(b)
+		chip_btns.append(b)
+	ui.add_child(m.hud.button("SAME", repeat))
+	ui.add_child(m.hud.button("CLEAR", clear))
+	spin_btn = m.hud.button("SPIN", spin)
+	ui.add_child(spin_btn)
+	ui.add_child(m.hud.button("LEAVE", func(): m.stand_up()))
+	ui.hide()
+
+func _mark(c: Color) -> MeshInstance3D:
+	var q := MeshInstance3D.new()
+	var p := PlaneMesh.new()
+	p.size = Vector2.ONE
+	q.mesh = p
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = c
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	q.material_override = mm
+	q.visible = false
+	add_child(q)
+	return q
+
+func put_mark(q: MeshInstance3D, spot: String, y: float) -> void:
+	q.visible = spot != ""
+	if spot == "":
+		return
+	var c := center(spot)
+	var r: Rect2 = spots[spot]
+	q.position = Vector3(c.x, TOP + y, c.y)
+	q.scale = Vector3(r.size.x * BOARD.x / 13.0, 1, r.size.y * BOARD.y / 5.0)
+
+func center(spot: String) -> Vector2:
+	var p: Vector2 = (spots[spot] as Rect2).get_center()
+	return Vector2(BX - BOARD.x / 2 + p.x * BOARD.x / 13.0, -BOARD.y / 2 + p.y * BOARD.y / 5.0)
+
+func chip(i: int) -> int:
+	var base := maxf(1.0, m.g.table_max() / 50.0)
+	var e := pow(10.0, floor(log(base) / log(10.0)))
+	base = (1.0 if base / e < 2.0 else (2.0 if base / e < 5.0 else 5.0)) * e
+	return int(base * [1, 5, 20][i])
+
+func total() -> int:
+	var s := 0
+	for k in bets:
+		s += bets[k]
+	return s
+
+func refresh() -> void:
+	for i in 3:
+		chip_btns[i].text = Hud.money(chip(i))
+		chip_btns[i].add_theme_color_override("font_color", Hud.GOLD if i == chip_i else Hud.DIM)
+	spin_btn.text = "SPIN (%d)" % m.g.balls
+	for s in stacks:
+		s.queue_free()
+	stacks.clear()
+	for k in bets:
+		var c := center(k)
+		var h := Node3D.new()
+		h.position = Vector3(c.x, TOP, c.y)
+		add_child(h)
+		var n := clampi(int(ceil(sqrt(bets[k] / float(chip(0))))), 1, 7)
+		for i in n:
+			var cc: MeshInstance3D = m.cyl(Vector3(0, 0.004 + i * 0.0075, 0), 0.024, 0.007, m.mat([Color(0.8, 0.12, 0.1), Color(0.95, 0.9, 0.8)][i % 2], 0.4), h)
+			cc.name = "c%d" % i
+		var l := Label3D.new()
+		l.text = Hud.money(bets[k])
+		l.font = m.hud.f40
+		l.font_size = 80
+		l.pixel_size = 0.0006
+		l.outline_size = 22
+		l.outline_modulate = Color(0.05, 0.02, 0.02)
+		l.rotation.x = -PI / 2
+		l.position = Vector3(0, n * 0.0075 + 0.012, 0.0)
+		h.add_child(l)
+		stacks.append(h)
+
+func sit() -> void:
+	win_mark.visible = false
+	refresh()
+	ui.show()
+
+func leave() -> void:
+	clear()
+	ui.hide()
+	outline("")
+
+func clear() -> void:
+	if spinning:
+		return
+	m.g.cash += total()
+	bets.clear()
+	refresh()
+
+func add(spot: String, amount: int) -> void:
+	amount = mini(amount, mini(m.g.cash, m.g.table_max() - total()))
+	if amount <= 0:
+		m.await_guard("Table limit is %s." % Hud.money(m.g.table_max()) if m.g.cash > 0 else "No money left.")
+		return
+	m.g.cash -= amount
+	bets[spot] = bets.get(spot, 0) + amount
+	m.play("chips", -8, 1.1)
+	refresh()
+
+func repeat() -> void:
+	if spinning or last.is_empty():
+		return
+	clear()
+	for k in last:
+		if m.g.cash > 0 and total() < m.g.table_max():
+			add(k, last[k])
+
+func click() -> void:
+	if not spinning and hover_spot != "":
+		win_mark.visible = false
+		add(hover_spot, chip(chip_i))
+
+func label(spot: String) -> String:
+	if spot == "0":
+		return "THE RAT (0)"
+	return { "low": "1 TO 18", "high": "19 TO 36", "d1": "1 TO 12", "d2": "13 TO 24", "d3": "25 TO 36" }.get(spot, spot.to_upper())
+
+## Finds the spot under the mouse.
+func hover(from: Vector3, dir: Vector3) -> String:
+	var o := to_local(from)
+	var d := (global_transform.basis.inverse() * dir)
+	hover_spot = ""
+	if d.y < 0 and not spinning:
+		var p := o + d * ((TOP - o.y) / d.y)
+		var u := Vector2((p.x - BX + BOARD.x / 2) / BOARD.x * 13.0, (p.z + BOARD.y / 2) / BOARD.y * 5.0)
+		for k in spots:
+			if (spots[k] as Rect2).has_point(u):
+				hover_spot = k
+				break
+	outline(hover_spot)
+	return hover_spot
+
+## Gold frame around the spot, soft light on every number it covers.
+func outline(spot: String) -> void:
+	for e in frame:
+		e.visible = spot != ""
+	for g2 in glow_pool:
+		g2.visible = false
+	if spot == "":
+		return
+	var c := center(spot)
+	var r: Rect2 = spots[spot]
+	var hx := r.size.x * BOARD.x / 26.0
+	var hz := r.size.y * BOARD.y / 10.0
+	var w := 0.0065
+	var y := TOP + 0.004
+	for i in 2:
+		var sg := -1.0 if i == 0 else 1.0
+		frame[i].position = Vector3(c.x, y, c.y + sg * hz)
+		frame[i].scale = Vector3(hx * 2 + w, 0.004, w)
+		frame[i + 2].position = Vector3(c.x + sg * hx, y, c.y)
+		frame[i + 2].scale = Vector3(w, 0.004, hz * 2 + w)
+	var k := 0
+	for n in range(0, 37):
+		if Rules.bet_wins(spot, n) and k < glow_pool.size():
+			put_mark(glow_pool[k], str(n), 0.0025)
+			k += 1
+
+
+func spin() -> void:
+	if spinning or m.busy:
+		return
+	if m.g.balls <= 0:
+		m.await_guard("Table is closed until tomorrow.")
+		return
+	if total() == 0:
+		m.await_guard("Put some chips down first.")
+		return
+	m.busy = true
+	m.g.balls -= 1
+	last = bets.duplicate()
+	refresh()
+	var n: int = m.g.rng.randi_range(0, 36)
+	pocket_a = Rules.WHEEL.find(n) * TAU / 37.0
+	tt = 0.0
+	spinning = true
+	locked = false
+	outline("")
+	hops = 0
+	m.play("cards", -10)
+	ui.hide()
+	snd.play()
+	m.set_view("wheel", 1.6)
+	m.bark(["No more bets. No more hope.", "Round and round. Like my nephew.", "Do not blow on the ball. It is a health thing."][randi() % 3])
+	await stopped
+	spinning = false
+	m.play("stop", -8, 1.3)
+	m.heart.stop()
+	await m.wait(1.1)
+	m.set_view("roulette", 1.2)
+	await m.wait(1.1)
+	var win := 0
+	for k in bets:
+		if Rules.bet_wins(k, n):
+			win += bets[k] * Rules.bet_pays(k)
+	put_mark(win_mark, str(n), 0.003)
+	var cn := "RAT" if n == 0 else "%d %s" % [n, "RED" if Rules.RED.has(n) else "BLACK"]
+	hist.push_front("RAT" if n == 0 else str(n))
+	hist = hist.slice(0, 7)
+	info.text = "  ".join(hist)
+	var lost := 0
+	for k in bets:
+		if not Rules.bet_wins(k, n):
+			lost += bets[k]
+	var back := int(lost * 0.2) if m.g.has("elephant") else 0
+	for k in bets:
+		if Rules.bet_wins(k, n):
+			m.dare_note("red")
+			break
+	big_text(cn, Color("ff6a50") if Rules.RED.has(n) else (Color("7dff8a") if n == 0 else Color("f4ead0")), Vector3(BX, 0.98, -0.22), 1.0)
+	await m.wait(0.9)
+	if win > 0:
+		big_text("+%s" % Hud.money(win), Color("ffd84a"), Vector3(BX, 0.98, 0.12), 1.3)
+		m.coins.position = to_global(Vector3(BX, 1.0, 0.0))
+		m.coins.amount = 40
+		m.coins.restart()
+	m.g.cash += win + back
+	m.g.total_won += win
+	if n == 0 and win == 0:
+		m.play("squeak2", -8, 0.8)
+		m.bark("Rat! Everything is mine. I love this game.")
+	elif win > 0:
+		m.play("payout" if win > total() * 2 else "coin4", -5)
+		m.hud.bump()
+		m.bark("%s. Pays you %s. Do not tell the others." % [label(str(n)), Hud.money(win)])
+	else:
+		m.play("chips", -8, 0.7)
+		m.bark("%s. That is not what you said." % label(str(n)))
+	if back > 0:
+		m.bark("The elephant gives you back %s. I hate that elephant." % Hud.money(back))
+	var idx := 0
+	for s in stacks:
+		var won: bool = Rules.bet_wins(bets.keys()[idx], n)
+		idx += 1
+		var tw := create_tween()
+		tw.tween_property(s, "position", Vector3(s.position.x, TOP, 0.62 if won else -0.42), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.06 * idx)
+	bets.clear()
+	await m.wait(1.4)
+	m.coins.position = m.machine_root.position + Vector3(0, 0.62, 0.3)
+	ui.visible = m.view == "roulette"
+	refresh()
+	m.busy = false
+
+func big_text(txt: String, col: Color, at: Vector3, sz: float) -> void:
+	var l := Label3D.new()
+	l.text = txt
+	l.font = m.hud.f40
+	l.font_size = 150
+	l.pixel_size = 0.001
+	l.modulate = col
+	l.outline_size = 36
+	l.outline_modulate = Color(0.06, 0.02, 0.02)
+	l.no_depth_test = true
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position = at
+	l.scale = Vector3.ONE * 0.1
+	add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE * sz, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.5)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
+
+func _process(dt: float) -> void:
+	if rotor == null:
+		return
+	rotor.rotation.y += dt * (lerpf(1.7, 0.45, minf(tt / T, 1.0)) if spinning else 0.25)
+	if cousin:
+		var tm := Time.get_ticks_msec() * 0.001
+		cousin.scale.y = 1.0 + sin(tm * 3.1) * 0.02
+		cousin.rotation.y = lerp_angle(cousin.rotation.y, (-0.9 + sin(tm * 9.0) * 0.05) if spinning else sin(tm * 0.7) * 0.3 + 0.3, 1.0 - exp(-4.0 * dt))
+	win_mark.material_override.albedo_color.a = 0.45 + 0.3 * sin(Time.get_ticks_msec() * 0.008)
+	var r := 0.147
+	var y := 0.030
+	if spinning:
+		tt += dt
+		var u := minf(tt / T, 1.0)
+		# relative to the rotor: many turns, then it drops, hops over a few pockets and settles
+		ball_a = pocket_a + TAU * 13.0 * pow(1.0 - u, 2.6)
+		var drop := smoothstep(0.55, 0.74, u)
+		r = lerpf(0.262, 0.147, drop)
+		var fade := clampf((0.95 - u) / 0.28, 0.0, 1.0)
+		var hop := absf(cos((u - 0.67) * 46.0)) * fade * smoothstep(0.62, 0.68, u)
+		y = lerpf(0.083, 0.030, drop) + hop * 0.03 * fade
+		var hn := int((u - 0.67) * 46.0 / PI + 0.5)
+		if u > 0.67 and u < 0.95 and hn != hops:
+			hops = hn
+			m.play("stop", -18 + fade * 6.0, 2.0 + randf() * 0.4)
+		if u > 0.72 and not m.heart.playing:
+			m.heart.play()
+		snd.volume_db = -6.0 - 30.0 * smoothstep(0.6, 0.85, u)
+		if u >= 1.0 and not locked:
+			locked = true
+			stopped.emit()
+	else:
+		ball_a = pocket_a
+	var a := ball_a - rotor.rotation.y
+	ball.position = Vector3(sin(a) * r, y, -cos(a) * r)

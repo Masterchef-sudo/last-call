@@ -141,7 +141,7 @@ func setup(main) -> void:
 	ui.add_child(m.hud.button("Clear", clear))
 	spin_btn = m.hud.button("Spin", spin)
 	ui.add_child(spin_btn)
-	ui.add_child(m.hud.button("Leave", func(): m.stand_up()))
+	ui.add_child(m.hud.button("Leave (Esc)", func(): m.stand_up()))
 	ui.hide()
 
 func _mark(c: Color) -> MeshInstance3D:
@@ -357,6 +357,9 @@ func spin() -> void:
 		m.coins.amount = 40
 		m.coins.restart()
 	m.g.cash += win + back
+	for k in bets:
+		if String(k).is_valid_int() and Rules.bet_wins(k, n):
+			m.goal("number")
 	m.g.total_won += win
 	if n == 0 and win == 0:
 		m.play("squeak2", -8, 0.8)

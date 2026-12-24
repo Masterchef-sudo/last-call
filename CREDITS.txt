@@ -23,8 +23,16 @@ They were changed for the game: new colours, new signs, new poses, some parts re
     https://sketchfab.com/3d-models/86823e13c9c04efdaf90aa502862333b
   "Brown Cherry Wood Upright Piano" by glowbox3d (piano)
     https://sketchfab.com/3d-models/ae0529d9da834820b8a9c30ec0b6228f
-  "Bar Glasses" by Saandy (beer mug)
-    https://sketchfab.com/3d-models/c466971661f04251b159319b7dcc50a5
+  "Empty Beer Mug (glass)" by Lonit (beer mug)
+    https://sketchfab.com/3d-models/3ae593f8ec2d48e79618063fc188f178
+  "NW - Bière" by gilles.schaeck (beer foam)
+    https://sketchfab.com/3d-models/2241ef1785b84ad8ace65487d87a9008
+  "Cigar and Ashtray" by theauditor (cigars)
+    https://sketchfab.com/3d-models/74159cc31f974bcd95ba923a5bc052a6
+  "Old Key" by meerschaumdigital (keys to the bar)
+    https://sketchfab.com/3d-models/dcf61f79745b47778ad10aa28199df50
+  "Worn Padlock" by Planetrix23 (padlock in the menu)
+    https://sketchfab.com/3d-models/d0de22a6f34e4694b089bab2aebd59df
   "Boss Mafia Man character" by Ghulam.Rasool.Blouch (The Lender)
     https://sketchfab.com/3d-models/3bdb67fd567546f3bf22ada378fe8356
   "1970 Gangster Soldier" by rakshaan (The Smuggler)
@@ -40,19 +48,13 @@ They were changed for the game: new colours, new signs, new poses, some parts re
   "Plague Doctor bust" by DiGelOo (The Collector)
     https://sketchfab.com/3d-models/5ac4392e306749958b123facc9818d73
 
-Main music by Kevin MacLeod (incompetech.com), licence CC BY 4.0:
-  Night on the Docks (sax, piano, trumpet), Cool Vibes, Just As Soon, I Knew a Guy, Dances and Dames
+Music by Kevin MacLeod (incompetech.com), licence CC BY 4.0:
+  Tango de Manzana, Boogie Party, Onion Capers, Spy Groove, Hyperfun, Five Card Shuffle, Happy Happy Game Show, Kool Kats
 
-Other 3D models, textures and the night outside the windows: Poly Haven (CC0)
+Other 3D models, textures and the night sky light: Poly Haven (CC0)
 Shot glass: OpenGameArt (CC0)
 Pictures on the reels: old engravings and line art from Openclipart (public domain, CC0):
   lemon 245073, cherries 214675, bell 3259, rat 313618, sun 336512, duck 1769, watch 320482, crown 3427
-Old records in the jukebox (published 1922-1924):
-  Fats Waller - Muscle Shoals Blues, 1922
-  Jelly Roll Morton - Perfect Rag, London Blues, Shreveport Stomp, 1924
-  King Oliver and Jelly Roll Morton - Tom Cat, King Porter, 1924
-  Digitised by the Internet Archive and its contributors
-Piano in the bar: "Drunken Saloon", "Coffee House Bump" from OpenGameArt (CC0)
 Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
 Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14 (SIL OFL)
 Player movement based on GodotPrompter player-controller (MIT)

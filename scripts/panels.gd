@@ -1,9 +1,10 @@
 class_name Panels
 extends Control
-## Full screen menus: the suitcase shop, and the cheese board (upgrades, who you are, things you found).
+## Full screen menus: who you play as, upgrades for cheese, and the things you found.
 const TEX: Texture2D = preload("res://assets/tex/items.png")
 const ORDER := ["alarm", "apple", "ashtray", "book", "boombox", "bread", "bucket", "bulb", "bull", "bust", "cake", "can", "cheat", "cheese", "chest", "duck", "elephant", "glasses", "gnome", "goblet", "jug", "lens", "lighter", "lion", "medkit", "nag", "poison", "pot", "stallion", "tape", "trap", "watch", "wedge"]
-const KIT_ICON := { "regular": "ashtray", "fisher": "can", "smoker": "lighter", "drunk": "goblet", "gambler": "cheat", "nephew": "trap" }
+const LOCK := 11
+const ICONS := { "cash": 0, "smokes": 1, "health": 2, "spins": 3, "slots": 4, "offers": 5, "haggle": 6, "reroll": 7, "limit": 8, "mercy": 9, "regular": 12, "fisher": 13, "smoker": 14, "drunk": 15, "gambler": 16, "nephew": 17 }
 var m
 var tab := ""
 var body := Control.new()
@@ -18,10 +19,9 @@ func setup(main) -> void:
 	size = Vector2(640, 360)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.02, 0.018, 0.80)
+	bg.color = Color(0.03, 0.02, 0.018, 0.88)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.hud.put(bg, Rect2(0, 0, 640, 360), self)
-	m.hud.paper(Rect2(40, 14, 560, 332), self)
+	m.hud.put(bg, Rect2(-900, -600, 2440, 1560), self)
 	body.size = size
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(body)
@@ -29,6 +29,8 @@ func setup(main) -> void:
 
 func close() -> void:
 	hide()
+	if not m.in_run:
+		m.title_ui.show()
 	m.play("cards", -12, 0.8)
 	m.refresh()
 	m.title_refresh()
@@ -77,62 +79,73 @@ func open_board(t: String) -> void:
 	tab = t
 	pick_kit = m.save.kit
 	show()
+	m.title_ui.hide()
 	m.play("cards", -12)
 	draw_board()
 
+func is_open(night: int) -> bool:
+	return int(m.save.best) >= night
+
 func draw_board() -> void:
 	clear()
-	var tabs := [["who", "Who are you"], ["up", "Upgrades"], ["things", "Things found"]]
-	for i in 3:
-		var r := Rect2(60 + i * 104, 33, 98, 18)
-		var b := btn(tabs[i][1], r, func():
+	var tabs := [["who", "Characters"], ["up", "Upgrades"], ["things", "Things"], ["goals", "Achievements"]]
+	for i in 4:
+		var b := btn(tabs[i][1], Rect2([40, 134, 218, 284][i], 18, [90, 80, 62, 108][i], 26), func():
 			tab = tabs[i][0]
 			m.play("click", -12)
 			draw_board())
+		b.add_theme_font_size_override("font_size", 14)
 		if tab == tabs[i][0]:
 			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("hover"))
 			b.add_theme_color_override("font_color", Hud.BLACK)
-	text("%d cheese" % int(m.save.cheese), Rect2(390, 34, 110, 18), Hud.INK, 13, HORIZONTAL_ALIGNMENT_RIGHT)
-	btn("Back", Rect2(520, 33, 60, 18), close)
+	m.hud.menu_icon(9, Rect2(404, 16, 30, 30), body)
+	text("%d cheese" % int(m.save.cheese), Rect2(436, 22, 90, 20), Hud.GOLD, 15, HORIZONTAL_ALIGNMENT_LEFT)
+	var bk := btn("Back", Rect2(530, 18, 70, 26), close)
+	bk.add_theme_font_size_override("font_size", 14)
 	match tab:
 		"who": _who()
 		"up": _up()
 		"things": _things()
+		"goals": _goals()
 
 func _who() -> void:
 	var i := 0
 	for k in Rules.KITS:
 		var d: Array = Rules.KITS[k]
-		var own: bool = m.save.kits.has(k)
-		var at := Vector2(60 + (i % 3) * 176, 66 + (i / 3) * 112)
-		icon(KIT_ICON[k], Rect2(at + Vector2(0, 2), Vector2(40, 40)), not own)
-		text(d[0], Rect2(at + Vector2(46, 0), Vector2(122, 18)), Hud.RED if pick_kit == k else Hud.INK, 11, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
-		text(d[1], Rect2(at + Vector2(46, 17), Vector2(120, 60)), Hud.INK, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
-		if pick_kit != k:
-			btn("This one" if own else "%d cheese" % d[2], Rect2(at + Vector2(46, 78), Vector2(74, 17)), func():
-				if not m.save.kits.has(k):
-					if int(m.save.cheese) < d[2]:
-						return
-					m.save.cheese = int(m.save.cheese) - d[2]
-					m.save.kits.append(k)
-					m.play("payout", -10)
-				pick_kit = k
-				m.save.kit = k
-				m.store_save()
-				m.play("chips", -10)
-				draw_board(), own or int(m.save.cheese) >= d[2])
+		var own: bool = m.save.kits.has(k) or is_open(d[2])
+		var at := Vector2(40 + (i % 3) * 189, 56 + (i / 3) * 118)
+		var c: Button = m.hud.card_button(Rect2(at, Vector2(182, 111)), body, func():
+			pick_kit = k
+			m.save.kit = k
+			m.store_save()
+			m.play("chips", -10)
+			draw_board(), pick_kit == k)
+		c.disabled = not own
+		var ic: TextureRect = m.hud.menu_icon(ICONS[k], Rect2(at + Vector2(6, 8), Vector2(52, 52)), body)
+		text(d[0], Rect2(at + Vector2(62, 10), Vector2(118, 18)), (Hud.GOLD if pick_kit == k else Hud.INK) if own else Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
+		if own:
+			text(d[1], Rect2(at + Vector2(62, 27), Vector2(114, 80)), Hud.INK, 12, HORIZONTAL_ALIGNMENT_LEFT, true)
+			if pick_kit == k:
+				text("You", Rect2(at + Vector2(6, 64), Vector2(52, 18)), Hud.GOLD, 12)
 		else:
-			text("That is you.", Rect2(at + Vector2(46, 78), Vector2(100, 17)), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
+			ic.modulate = Color(0.10, 0.09, 0.085)
+			m.hud.menu_icon(LOCK, Rect2(at + Vector2(18, 24), Vector2(30, 30)), body)
+			text("Finish night %d to open." % d[2], Rect2(at + Vector2(62, 27), Vector2(114, 40)), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_LEFT, true)
 		i += 1
 	var lv := mini(int(m.save.asc), 4)
 	if lv > 0:
 		var parts := []
 		for j in range(1, lv + 1):
-			parts.append(Rules.LEVELS[j].to_lower())
-		text("Deed %d of 5:  %s" % [int(m.save.asc), ",  ".join(parts)], Rect2(60, 291, 520, 18), Hud.RED, 11)
-	btn("Sit down", Rect2(260, 314, 120, 22), func():
+			parts.append(Rules.LEVELS[j])
+		text("You have %d of 5 keys, so the game is harder:\n%s" % [mini(int(m.save.asc), 5), ".  ".join(parts)], Rect2(40, 291, 400, 34), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var go := btn("PLAY", Rect2(464, 298, 136, 34), func():
 		hide()
 		m.start_run())
+	go.add_theme_font_override("font", m.hud.f40)
+	go.add_theme_font_size_override("font_size", 20)
+	var st: StyleBoxFlat = go.get_theme_stylebox("normal").duplicate()
+	st.bg_color = Color("8c2018")
+	go.add_theme_stylebox_override("normal", st)
 
 func _up() -> void:
 	var i := 0
@@ -140,31 +153,57 @@ func _up() -> void:
 		var p: Array = Rules.PERKS[k]
 		var lv := int(m.save.perks.get(k, 0))
 		var mx: int = p[2].size()
-		var at := Vector2(60 + (i % 2) * 268, 64 + (i / 2) * 48)
-		text(p[0], Rect2(at, Vector2(170, 18)), Hud.INK, 11, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
-		text(p[1], Rect2(at + Vector2(0, 16), Vector2(176, 18)), Hud.INK, 11, HORIZONTAL_ALIGNMENT_LEFT)
-		m.hud.rule(Rect2(at + Vector2(0, 38), Vector2(252, 1)), body, Color("b8a988"))
-		for j in mx:
-			m.hud.rule(Rect2(at + Vector2(180 + j * 0, 6) + Vector2(-10 * (mx - j), 0), Vector2(7, 7)), body, Hud.RED if j < lv else Color("c9ba98"))
-		btn("full" if lv >= mx else "%d cheese" % p[2][lv], Rect2(at + Vector2(184, 8), Vector2(68, 17)), func():
+		var open: bool = is_open(p[3]) or lv > 0
+		var full: bool = lv >= mx
+		var can: bool = open and not full and int(m.save.cheese) >= p[2][mini(lv, mx - 1)]
+		var at := Vector2(40 + (i % 2) * 284, 54 + (i / 2) * 51)
+		var c: Button = m.hud.card_button(Rect2(at, Vector2(276, 46)), body, func():
 			m.save.cheese = int(m.save.cheese) - p[2][lv]
 			m.save.perks[k] = lv + 1
 			m.play("payout", -10)
 			m.store_save()
-			draw_board(), lv < mx and int(m.save.cheese) >= p[2][mini(lv, mx - 1)])
+			draw_board())
+		c.disabled = not can
+		var ic: TextureRect = m.hud.menu_icon(ICONS[k], Rect2(at + Vector2(4, 2), Vector2(42, 42)), body)
+		text(p[0], Rect2(at + Vector2(52, 6), Vector2(150, 18)), Hud.INK if open else Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
+		if open:
+			text(p[1], Rect2(at + Vector2(52, 22), Vector2(170, 18)), Hud.INK, 11, HORIZONTAL_ALIGNMENT_LEFT)
+			text("FULL" if full else "%d cheese" % p[2][lv], Rect2(at + Vector2(200, 7), Vector2(70, 18)), Hud.FADED if full else (Hud.GOLD if can else Hud.RED), 12, HORIZONTAL_ALIGNMENT_RIGHT)
+			text("%d / %d" % [lv, mx], Rect2(at + Vector2(200, 23), Vector2(70, 18)), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_RIGHT)
+		else:
+			ic.modulate = Color(0.10, 0.09, 0.085)
+			m.hud.menu_icon(LOCK, Rect2(at + Vector2(12, 10), Vector2(27, 27)), body)
+			text("Finish night %d to open." % p[3], Rect2(at + Vector2(52, 22), Vector2(200, 18)), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
 		i += 1
-	text("You get cheese for paid nights, dares and pieces of the deed.", Rect2(60, 318, 520, 18), Hud.FADED, 11)
+	text("Click a card to buy it. It stays forever. You get cheese every night you pay Vince.", Rect2(40, 316, 560, 18), Hud.FADED, 12)
 
 func _things() -> void:
-	var info := text("Dark shapes are things you never had.", Rect2(60, 296, 520, 32), Hud.INK, 11, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var info := text("Put the mouse on a thing to read about it. Dark ones you did not find yet.", Rect2(40, 286, 560, 36), Hud.INK, 13, HORIZONTAL_ALIGNMENT_CENTER, true)
 	var i := 0
 	for k in Rules.TRINKETS:
-		var r := Rect2(74 + (i % 11) * 45, 66 + (i / 11) * 70, 38, 38)
+		var r := Rect2(40 + (i % 11) * 51.2, 58 + (i / 11) * 68, 48, 62)
 		var seen: bool = m.save.seen.has(k)
-		icon(k, r, not seen)
-		var z := Control.new()
-		m.hud.put(z, r, body)
+		var z: Button = m.hud.card_button(r, body, func(): pass)
+		icon(k, Rect2(r.position + Vector2(3, 10), Vector2(42, 42)), not seen)
 		var t: Array = Rules.TRINKETS[k]
-		z.mouse_entered.connect(func(): info.text = "%s.  %s  Goes with %s." % [t[0].capitalize(), t[1], partners(k)] if seen else "?")
+		z.mouse_entered.connect(func(): info.text = "%s:  %s\nGood together with: %s." % [t[0].capitalize(), t[1], partners(k)] if seen else "You did not find this one yet.")
 		i += 1
-	text("%d of %d" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(60, 276, 520, 18), Hud.FADED, 11)
+	text("You found %d of %d" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(40, 264, 560, 18), Hud.FADED, 12)
+
+func _goals() -> void:
+	var i := 0
+	for k in Goals.LIST:
+		var d: Array = Goals.LIST[k]
+		var own: bool = m.save.goals.has(k)
+		var at := Vector2(40 + (i % 3) * 189, 54 + (i / 3) * 37)
+		var bg := ColorRect.new()
+		bg.color = Color(Hud.INK, 0.13 if own else 0.04)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.hud.put(bg, Rect2(at, Vector2(182, 34)), body)
+		var ic: TextureRect = m.hud.goal_icon(k, Rect2(at + Vector2(3, 2), Vector2(30, 30)), body)
+		if not own:
+			ic.modulate = Color(0.26, 0.24, 0.22)
+		text(d[0], Rect2(at + Vector2(38, 3), Vector2(144, 14)), Hud.GOLD if own else Hud.FADED, 10, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
+		text(d[1], Rect2(at + Vector2(38, 16), Vector2(144, 16)), Hud.INK if own else Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
+		i += 1
+	text("You have %d of %d.  Every achievement gives you cheese." % [m.save.goals.size(), Goals.LIST.size()], Rect2(40, 318, 560, 18), Hud.INK, 13)

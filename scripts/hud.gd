@@ -35,6 +35,10 @@ var extra_l: Label
 var tip_bg: NinePatchRect
 var tip_t: Label
 var tip_d: Label
+var tip_p: Label
+var back := -1
+var toasts: Array = []
+var toast_box: Control
 var speech_n: Label
 var speech_t: Label
 var btns := HBoxContainer.new()
@@ -51,7 +55,7 @@ var card_t := 0.0
 func label(size: int, col: Color, font: Font = null) -> Label:
 	var l := Label.new()
 	l.add_theme_font_override("font", font if font else (f40 if size >= 40 else f20))
-	l.add_theme_font_size_override("font_size", 12 if size == 20 else (24 if size == 40 else size))
+	l.add_theme_font_size_override("font_size", 13 if size == 20 else (24 if size == 40 else size))
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_constant_override("line_spacing", 0)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -89,19 +93,12 @@ func rule(r: Rect2, parent: Control, col := INK) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	put(c, r, parent)
 
-func cut(name_: String, r: Rect2, parent: Control) -> TextureRect:
-	var t := TextureRect.new()
-	t.texture = load("res://assets/tex/cut_%s_l.png" % name_)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(t, r, parent)
-	return t
-
 func _ready() -> void:
 	layer = 10
 	add_child(root)
 	root.size = Vector2(640, 360)
+	get_viewport().size_changed.connect(center)
+	center()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c in [stats, speech, pips, card, cross]:
 		c.size = Vector2(640, 360)
@@ -115,10 +112,11 @@ func _ready() -> void:
 	stats.add_child(pips)
 	pips.draw.connect(_draw_pips)
 	tip_bg = paper(Rect2(0, 0, 10, 10), stats)
-	tip_t = label(13, INK); put(tip_t, Rect2(120, 274, 400, 18), stats, HORIZONTAL_ALIGNMENT_CENTER)
-	tip_d = label(11, FADED); put(tip_d, Rect2(100, 293, 440, 44), stats, HORIZONTAL_ALIGNMENT_CENTER)
-	hint_l = float_label(11, DIM); put(hint_l, Rect2(120, 340, 400, 16), stats, HORIZONTAL_ALIGNMENT_CENTER)
-	bark_l = float_label(14, CREAM); put(bark_l, Rect2(140, 14, 360, 22), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	tip_t = label(15, INK); put(tip_t, Rect2(120, 274, 400, 18), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	tip_d = label(12, INK); put(tip_d, Rect2(100, 293, 440, 44), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	tip_p = label(19, GOLD, f40); put(tip_p, Rect2(120, 290, 400, 24), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	hint_l = float_label(12, DIM); put(hint_l, Rect2(120, 340, 400, 16), stats, HORIZONTAL_ALIGNMENT_CENTER)
+	bark_l = float_label(15, CREAM); put(bark_l, Rect2(140, 14, 360, 22), stats, HORIZONTAL_ALIGNMENT_CENTER)
 	bark_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stats.add_child(cross)
 	cross.draw.connect(func():
@@ -127,12 +125,58 @@ func _ready() -> void:
 	root.add_child(speech)
 	paper(Rect2(96, 240, 448, 108), speech)
 	speech_n = label(11, RED, f40); put(speech_n, Rect2(134, 257, 300, 16), speech)
-	speech_t = label(13, INK); put(speech_t, Rect2(134, 273, 372, 46), speech)
+	speech_t = label(14, INK); put(speech_t, Rect2(134, 273, 372, 46), speech)
 	speech_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btns.alignment = BoxContainer.ALIGNMENT_END
 	btns.add_theme_constant_override("separation", 6)
 	put(btns, Rect2(134, 321, 374, 17), speech)
 	speech.hide()
+
+## Menus are drawn for 640x360 and stay in the middle of any screen shape.
+func center() -> void:
+	root.position = ((get_viewport().get_visible_rect().size - Vector2(640, 360)) / 2).round()
+
+const MENU: Texture2D = preload("res://assets/tex/menu.png")
+func menu_icon(i: int, r: Rect2, parent: Control) -> TextureRect:
+	var t := TextureRect.new()
+	var a := AtlasTexture.new()
+	a.atlas = MENU
+	a.region = Rect2((i % 6) * 192, (i / 6) * 192, 192, 192)
+	t.texture = a
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(t, r, parent)
+	return t
+
+## A full row of the menu. The whole row reacts to the mouse, with a small note on the right.
+func big_button(text: String, act: Callable) -> Button:
+	var b := button(text, act)
+	b.custom_minimum_size = Vector2(212, 26)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", 16)
+	var n := label(11, FADED)
+	n.name = "sub"
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	put(n, Rect2(96, 1, 108, 26), b, HORIZONTAL_ALIGNMENT_RIGHT)
+	b.mouse_entered.connect(func(): n.add_theme_color_override("font_color", BLACK))
+	b.mouse_exited.connect(func(): n.add_theme_color_override("font_color", FADED))
+	return b
+
+func sub(b: Button, s: String) -> void:
+	b.get_node("sub").text = s
+
+## An empty flat card. All of it can be clicked.
+func card_button(r: Rect2, parent: Control, act: Callable, picked := false) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = { "normal": Color(INK, 0.16 if picked else 0.05), "hover": Color(INK, 0.24), "pressed": Color(INK, 0.32), "disabled": Color(0, 0, 0, 0.16) }[st]
+		b.add_theme_stylebox_override(st, s)
+	b.pressed.connect(act)
+	put(b, r, parent)
+	return b
 
 ## Just a word with a thin line under it. Hover fills it in.
 func button(text: String, act: Callable) -> Button:
@@ -187,7 +231,7 @@ func _word(s: String, at: Vector2) -> void:
 	pips.draw_string(f20, at + Vector2(1, 1), s, 0, -1, 11, Color(0, 0, 0, 0.8))
 	pips.draw_string(f20, at, s, 0, -1, 11, DIM)
 
-func longest(d: String, size := 11) -> float:
+func longest(d: String, size := 12) -> float:
 	var m := 0.0
 	for x in d.split("\n"):
 		m = maxf(m, f20.get_string_size(x, 0, -1, size).x)
@@ -195,6 +239,8 @@ func longest(d: String, size := 11) -> float:
 
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
+	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tip_side else HORIZONTAL_ALIGNMENT_CENTER
+	hint_l.position = Vector2(14, 316) if tip_side else Vector2(120, 340)
 
 func bark(s: String, who := "VINCE") -> void:
 	note("\"%s\"" % s if who == "VINCE" else s, 3.6)
@@ -203,7 +249,7 @@ func bark(s: String, who := "VINCE") -> void:
 func note(s: String, secs := 3.2) -> void:
 	bark_l.size = Vector2(360, 22)
 	bark_l.text = s
-	bark_t = secs
+	bark_t = maxf(secs, 1.4 + s.length() * 0.06)
 
 func bark_hint(s: String) -> void:
 	note(s, 7.0)
@@ -257,24 +303,28 @@ static func times(x: float) -> String:
 	return "X%s" % (String.num(x, 1) if x < 1000 else money(x).right(-1))
 
 ## A small paper tag with what you are looking at.
-func tip(t: String, d: String) -> void:
+func tip(t: String, d: String, price := "", ok := true) -> void:
 	tip_t.text = t
 	tip_d.text = d
+	tip_p.text = price
+	tip_p.add_theme_color_override("font_color", GOLD if ok else RED)
 	tip_bg.visible = t != ""
 	if t != "":
 		# at the machine the tag hangs on the right, so it never covers the buttons
 		if tip_side:
-			d = fold(d.replace("\n", " "), 27)
+			d = fold(d.replace("\n", " "), 26)
 			tip_d.text = d
 		var lines := d.count("\n") + 1 if d != "" else 0
-		var w := maxf(longest(t, 13), longest(d)) + 26
-		var h := 25 + 14 * lines
+		var w := maxf(longest(t, 15), longest(d)) + 26
+		var ph := 22 if price != "" else 0
+		var h := 27 + ph + 15 * lines
 		var cx := 545.0 if tip_side else 320.0
-		var y := 196.0 if tip_side else 330.0 - h
+		var y := 190.0 if tip_side else 330.0 - h
 		tip_bg.size = Vector2(w + 70, h + 44)
 		tip_bg.position = Vector2(cx - w / 2 - 35, y - 22)
 		tip_t.position = Vector2(cx - 200, y + 3)
-		tip_d.position = Vector2(cx - 220, y + 19)
+		tip_p.position = Vector2(cx - 200, y + 20)
+		tip_d.position = Vector2(cx - 220, y + 21 + ph + (2 if ph > 0 else 0))
 
 static func fold(s: String, n: int) -> String:
 	var out := ""
@@ -303,7 +353,9 @@ func say(who: String, text: String) -> void:
 	await advanced
 	speech.hide()
 
-func ask(who: String, text: String, opts: Array) -> int:
+## Esc picks the answer number esc. -1 means there is no way around this question.
+func ask(who: String, text: String, opts: Array, esc := 0) -> int:
+	back = esc
 	speech.show()
 	speech_n.text = who
 	full = text
@@ -320,6 +372,68 @@ func ask(who: String, text: String, opts: Array) -> int:
 	speech.hide()
 	return r
 
+func leave() -> void:
+	if waiting:
+		click()
+		if waiting:
+			click()
+	elif back >= 0:
+		chosen.emit(back)
+
+## Money that leaves your pocket falls down from the number on the left.
+func spent(v: float) -> void:
+	if v <= 0:
+		return
+	var l := float_label(18, RED, f40)
+	l.text = "-%s" % money(v)
+	put(l, Rect2(16, 56, 200, 24), stats)
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", 74.0, 1.5)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.6).set_delay(0.9)
+	tw.tween_callback(l.queue_free)
+
+## Picture of an achievement, dark when it is not yours yet.
+func goal_icon(id: String, r: Rect2, parent: Control) -> TextureRect:
+	var p = Goals.LIST[id][2]
+	if p is int:
+		return menu_icon(p, r, parent)
+	var t := menu_icon(0, r, parent)
+	t.texture.atlas = Panels.TEX
+	t.texture.region = Panels.region(p)
+	return t
+
+## New achievement, bottom left. One at a time, the others wait.
+func toast(id: String) -> void:
+	toasts.append(id)
+	if toast_box == null:
+		next_toast()
+
+func next_toast() -> void:
+	if toasts.is_empty():
+		toast_box = null
+		return
+	var d: Array = Goals.LIST[toasts[0]]
+	toast_box = Control.new()
+	toast_box.size = Vector2(230, 60)
+	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(toast_box)
+	paper(Rect2(0, 0, 226, 56), toast_box)
+	goal_icon(toasts[0], Rect2(8, 6, 44, 44), toast_box)
+	for x in [["ACHIEVEMENT   +%d cheese" % d[3], 10, GOLD, 5, null], [d[0], 13, CREAM, 18, f40], [d[1], 11, FADED, 35, null]]:
+		var l := label(x[1], x[2], x[4])
+		l.text = x[0]
+		put(l, Rect2(60, x[3], 170, 18), toast_box)
+	toasts.pop_front()
+	var at := root.position.x
+	toast_box.position = Vector2(-at - 260, 92)
+	var tw := create_tween()
+	tw.tween_property(toast_box, "position:x", 8.0 - at, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(3.6)
+	tw.tween_property(toast_box, "position:x", -at - 260.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		toast_box.queue_free()
+		next_toast())
+
 func click() -> void:
 	if typing:
 		shown = full.length()
@@ -334,7 +448,7 @@ func _process(dt: float) -> void:
 		else:
 			shown_cash = lerpf(shown_cash, g.cash, 1.0 - pow(0.002, dt))
 		cash_l.text = money(shown_cash)
-		debt_l.text = ("owe %s" % money(g.debt)) if g.debt > 0 else "paid up"
+		debt_l.text = ("you owe %s" % money(g.debt)) if g.debt > 0 else "you paid"
 		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash >= g.debt else DIM)
 		spins_l.text = "%d spin%s" % [g.spins, "" if g.spins == 1 else "s"]
 		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)

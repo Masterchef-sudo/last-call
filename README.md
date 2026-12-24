@@ -12,12 +12,13 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 
 - Spin a 5-reel slot machine and pay your debt every night, for five nights
 - Drink, smoke, make moonshine and play roulette
-- 33 items, 6 characters, dares and special nights
+- 33 items, 6 characters, 21 achievements, small bonus goals and special nights
 - 17 combos: two items that belong together multiply your wins
 - Feed the machine and it opens more lines and pays more. Go double or nothing, chase the jackpot
 - Carry moonshine around the bar: drink it, pour it into the machine, or put Vince to sleep
 - Strange guests in the booth with strange deals
-- Win five pieces of the deed and the bar is yours
+- Pay five nights in a row to get a key. Five keys and the bar is yours
+- New characters and upgrades open when you reach a new best night
 - After night 5 it does not end. The debt grows faster and the numbers get silly
 
 | | |
@@ -37,7 +38,8 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | F | feed the machine |
 | Right click | drink the bottle in your hand, stand up |
 | Q | go and pay |
-| Esc | settings |
+| M | next song |
+| Esc | leave the machine or a menu, settings |
 
 ## Run it from source
 
@@ -54,6 +56,7 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | `scripts/roulette.gd` | the roulette table |
 | `scripts/player.gd` | walking and looking |
 | `scripts/hud.gd`, `scripts/panels.gd` | text on screen, shop and menus |
+| `scripts/goals.gd` | achievements |
 | `scripts/tv.gd`, `scripts/lines.gd` | the TV shows and what Vince says |
 | `scripts/sim.gd` | bots that play the game to check the balance |
 
@@ -63,4 +66,4 @@ godot --headless -s scripts/sim.gd -- endless 0 1
 
 ## Credits
 
-Built with the help of AI (Claude). The 3D models are made by people on Sketchfab (CC BY 4.0) and Poly Haven (CC0). The main music is by Kevin MacLeod (CC BY 4.0). The pictures on the reels are old public domain engravings, and the jukebox also plays real records from 1922 to 1924. The full list is in [CREDITS.txt](CREDITS.txt).
+Built with the help of AI (Claude). The 3D models are made by people on Sketchfab (CC BY 4.0) and Poly Haven (CC0). The music is by Kevin MacLeod (CC BY 4.0). The pictures on the reels are old public domain engravings. The full list is in [CREDITS.txt](CREDITS.txt).

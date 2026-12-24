@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Last Call"
-config/version="0.9"
+config/version="0.10"
 run/main_scene="res://main.tscn"
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.5", "Forward Plus")
@@ -14,7 +14,7 @@ window/size/window_width_override=1600
 window/size/window_height_override=900
 window/size/mode=2
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
+window/stretch/aspect="expand"
 [gui]
 theme/default_font_multichannel_signed_distance_field=false
 [physics]

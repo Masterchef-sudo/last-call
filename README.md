@@ -12,7 +12,8 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 
 - Spin a 5-reel slot machine and pay your debt every night, for five nights
 - Drink, smoke, make moonshine and play roulette
-- 33 items, 6 characters, 21 achievements, small bonus goals and special nights
+- A casino hall behind the machine: pool for money, old one-coin slots and a fortune teller
+- 33 items, 6 characters, 24 achievements, small bonus goals and special nights
 - 17 combos: two items that belong together multiply your wins
 - Upgrade the machine: more lines, bigger wins. Go double or nothing, chase the jackpot
 - Carry moonshine around the bar: drink it, pour it into the machine, or put Vince to sleep
@@ -25,6 +26,7 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 |---|---|
 | ![Slot machine with a combo](docs/1.jpg) | ![The bar and the things for sale](docs/2.jpg) |
 | ![The street outside](docs/4.jpg) | ![Roulette](docs/3.jpg) |
+| ![The casino hall](docs/5.jpg) | ![Pool for money](docs/6.jpg) |
 
 Only play money. Contains alcohol, tobacco and simulated gambling.
 
@@ -54,6 +56,7 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | `scripts/main.gd` | the bar, input and the flow of a night |
 | `scripts/reel.gd` | one reel of the slot machine |
 | `scripts/roulette.gd` | the roulette table |
+| `scripts/casino.gd`, `scripts/pool.gd`, `scripts/coins.gd` | the casino hall, the pool table, the old slots |
 | `scripts/player.gd` | walking and looking |
 | `scripts/hud.gd`, `scripts/panels.gd` | text on screen, shop and menus |
 | `scripts/goals.gd` | achievements |

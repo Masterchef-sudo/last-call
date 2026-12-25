@@ -7,72 +7,62 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.11) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.12) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Laba versija 0.11 | zars `main` |
-| Iesakta versija 0.12 | zars `v0.12` (sis) |
+| Laba versija 0.12 | zars `v0.12`; `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 
-Dzinejs: Godot 4.5.1. Kods: `scripts/`. Palīgriki: `tools/` (speles exe tos nelietot).
+Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos nelieto).
 
 ## Ideja
 
-Tumss pubs. Tu esi parada zurkai Vince. Griez 5 ruļļu automatu un katru nakti samaksa paradu.
-Dzer, smēķē, taisi kandzu, spele ruleti, perc mantas ar sinergijam. Pec 5. nakts nebeidzas.
+Tumss pubs. Tu esi parada zurkai Vince. Griez 5 rullu automatu un katru nakti samaksa paradu.
+Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. Pec 5. nakts nebeidzas.
 
 ## Kas patik
 
 - 0.9+ telpas stils ar trepem, iela aiz logiem, masinas, kas brauc garam
 - azarts, sinergijas, milzigi skaitli, bet balanss
 - klaviermuzika ar vel kadu instrumentu
+- teksturas (0.12 teica: patik, bet var uzlabot)
 
 ## Kas NEPATIK (nedari ta)
 
-- AI slop: kodā zīmētas ikonas vai tēli, "2 sekunžu Blender" lietas, izstieptas teksturas. Nem istus assetus no interneta
+- AI slop: koda zimetas ikonas vai teli, "2 sekunzu Blender" lietas, izstieptas teksturas. Nem istus assetus no interneta
 - balti papira kvadrati, daudz UI, daudz pogu un upgrade
 - Vince runa par daudz; skanas, kas atkartojas; dzezs
 - nudge, milziga gumijas pile, steampunk zurka
 - nepalaid neko vina datora: dod tikai mapes celu Win+R
 
-## 0.12: lietotaja saraksts (25.12.)
+## 0.12: kas izdarits
 
-| # | Lieta | Stavoklis |
-|---|---|---|
-| 1 | Azartspelu zale aiz automata ejas | UZTAISITA, redzeta bildes. Telpa, biljards, rulete, automati, arkades, zilniece, kartis, neons |
-| 2 | Viesim pie galda kermenis | Modeli gatavi (`g_oldman, g_doctor, g_collector, g_boss, g_soldier, g_gart`). NAV parbaudits, ka sez speles galda |
-| 3 | Zurka bez steampunk | UZTAISITA: cepure, vilnas metelis, bez brillem. Ari zurkas bilde uz rulliem |
-| 4 | Alus | Bildes gatavas: `assets/tex/beer_02,14,26,38,52.png`. NAV ielikts spele, tur vel vecais alus |
-| 5 | Oranza kontura ap lietam | UZTAISITA, viena vieta redzeta (cigars). Jaapskata visas lietas |
-| 6 | Kase pa labi | PABIDITA, bet zime "PAY" ir pa pusei zem kases un kase karajas pari malai. Jaizlabo |
-| 7 | Glezna aiz TV | NONEMTA |
-| 8 | Logu stikls tumsaks | IELIKTS (rain.gdshader `tint` 0.36), nav apskatits |
-| 9 | Iela: tuksumi starp majam, bruģis, trotuars, detalas | NAV SAKTS. Modeli un teksturas jau ir |
-
-## Kas vel jadara 0.12 (sada seciba)
-
-1. ALUS. `main.gd` funkcija `pint()`: vecos glazes modelus nomainit pret plakni, kas skatas uz kameru.
-   Bildes skaitlis = kameras leņķis uz leju grados, nem tuvako. Bilde rada 0.1067 x 0.200 m (ortho), glāzes vidus 0.0805 m virs bara.
-   Plakni pavirzi ~4 cm uz kameras pusi, lai neieiet bara. Zem glazes mīksta ena. Plaknei `set_meta("cut", textura)`, tad kontura iet pa glazes malu. `gulp()` japarbauda.
-2. KASE. Zime "PAY" priekša, kase pilnigi uz bara, nekam nepieskaras. `build_bar()`, `TILL_AT`, `TILL_SPOT`.
-3. VIESI. Apskatit visus 7 pie galda (`GUEST_FIT`, `GUEST_AT`, `show_guest()`). Resnajam (`g_collector`) peleko T-kreklu tumsaku.
-4. IELA. `build_street()`: `brickhouse, cityhouse, midwest, factory` tuksumos; `patterned_cobblestone` celam, `rectangular_paving` trotuaram; apmales, `streetprops` (konteiners, urnas, zimes, luksofors), `hydrant` (merogs ~0.15), vel stavosas masinas.
-5. ZALE, sikumi: rozas arkades sans par spilgtu; uz zilnieces kastes rakstits ZOLTAR (aizsegt ar savu uzrakstu); gaisma pie sarkana paklaja par tumsu.
-6. ACHIEVEMENTI. Pieliktas `pool`, `shark`, `fortune`, bet to bildes (`ball8`, `ball1`, `hand` failā goals.gd) NEEKSISTE: jaieliek istas, citadi izvelne var salūzt. Rezgim `panels.gd` `_goals` tagad vajag 8 rindas (24 gab.).
-7. Biljarda noteikumi: likme 10% no nakts parada, melna bumba 3 sitienos = 2x, 2 speles nakti (`pool.gd`). Nav izspelets lidz galam. Balanss nav merits.
-8. Versija `project.godot` -> 0.12, README, jaunas bildes.
-9. Tests (skat. zemak), tad exe + zip.
+| Lieta | Stavoklis |
+|---|---|
+| Azartspelu zale | gatava. MADAME RATTI zime ZOLTAR vieta, gaisma pie sarkana paklaja |
+| Vecie automati zale | strada (`coins.gd`): 2% no parada, atdod 92%, kopa 10 monetas nakti |
+| Biljards | likme 10%, melna 3 sitienos = 2x, 2 speles nakti. Boti: neuzmanigs 17%, normals 50-54%, eksperts 78% |
+| Alus | jauna glaze (`pint.gd`): 5 bildes, vienmer skatas uz kameru |
+| Kase | pilniba uz bara, atvilktne ciet, zimite PAY tada pati ka precem |
+| Viesi pie galda | visi 7 apskatiti. Oranza linija vairs neiet cauri galdam (`ghost.gdshader`) |
+| Iela | majas tuksumos, brugis, trotuars, apmales, luksofors, atkritumi, 7 stavosas masinas, pelkes |
+| Logi | rain.gdshader `tint` 0.32 (0.36 bija par tumsu) |
+| Muzika | 8 dziesmas (4 jautras iznemtas, 4 tumsakas klat), viens skalums, 6-20 s klusuma starp tam |
+| Skanas | biezakajam 3-4 varianti; lietus pie logiem; piano atslegai ista nots |
+| Achievementi | 24 gab., visiem ir bildes |
 
 ## Ka testet
 
 - Pirms bildem vai testa: `godot --headless --path . --import`
-- Bildes: `tools/tests/run_shots.sh` (saliek `shots_base.gd` + `shots_body.gd`). Bez videokartes 5-10 min, laid fona un nelaid blakus neko smagu, citadi beidzas atmina. Celi skriptos jāpielago
-- Pilna izspele: `tools/tests/playtest.gd`; pele un Esc: `mouse.gd`
+- Bildem vajag Vulkan: `apt-get install mesa-vulkan-drivers`, citadi izskats nav ists
+- Bildes: `tools/tests/shots.sh <projekts> <body.gd> <mape>` (paraugs `shots_body.gd`). 6 bildes = 5-10 min. Viens renders reize
+- Izspele: `tools/tests/play.sh <projekts> playtest` (7 naktis, 1 min); ari `hall_test`, `continue`, `pool_sim`; pele un Esc: `mouse.gd`
 - Pirms eksporta izdzes `test.gd` un `test.tscn`
 - Kad labojumi gatavi: palaid 1 apaksagentu, kas parbauda speli un NEKO NEMAINA, lai atdod kludu sarakstu. Izlabo, parbaudi velreiz
 
 ## Eksports
 
-- `tools/export_presets.cfg` ielikt projekta sakne. Exe jabut zem 400 MB (0.11 bija 390.7), citadi to nevar iekopet datora. Jaunajam teksturam importa `compress/mode=2`, lielajam `size_limit=512`
+- `tools/export_presets.cfg` ielikt projekta sakne. Exe jabut zem 400 MB, citadi to nevar iekopet datora
+- Pec jauniem modeliem palaid `python3 tools/shrink.py` un importu: tas samazina reljefa teksturas (0.12 bez ta bija 502 MB)
 - `CREDITS.txt` jaliek zip klat. Katrs jauns modelis tur jaieraksta
 
 ## Darba kartiba
@@ -81,6 +71,6 @@ Dzer, smēķē, taisi kandzu, spele ruleti, perc mantas ar sinergijam. Pec 5. na
 - Pec katras labas versijas commit
 - Skanas neviens AI nav dzirdejis, tikai merijis. Windows exe pirms atdosanas nav palaists
 
-## 0.12 pec tam (idejas)
+## Idejas pec 0.12
 
-- Piķa galds zale ir tikai dekoracija; ari vecie automati un arkades
+- Pika galds un arkades zale ir tikai dekoracija

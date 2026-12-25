@@ -7,6 +7,7 @@ const X1 := 6.35
 const Z0 := -1.60
 const Z1 := -6.40
 const TOP := 3.0
+const CEILING := 2 # render layer
 const POOL_AT := Vector3(2.75, 0.0, -3.55)
 const WHEEL_AT := Vector3(5.52, 0.0, -3.30)
 const CARDS_AT := Vector3(5.10, 0.0, -5.38)
@@ -15,8 +16,10 @@ var m
 var pool := Pool.new()
 var seer: Node3D
 var seer_l: OmniLight3D
+var pool_l: SpotLight3D
 var screens: Array = []
 var signs: Array = []
+var slot_on := [false, false, false]
 
 func setup(main) -> void:
 	m = main
@@ -25,8 +28,12 @@ func setup(main) -> void:
 	things()
 
 func room() -> void:
-	var paper: Material = m.mat(Color(0.62, 0.50, 0.48), 0.75, 0, "damask_wall", 0.75, true)
-	var carpet: Material = m.mat(Color(0.62, 0.46, 0.46), 1.0, 0, "casino_carpet", 0.55, true)
+	var paper: Material = m.mat(Color(1.0, 0.82, 0.74), 0.75, 0, "damask_wall", 0.75, true)
+	paper.normal_scale = 0.5
+	var carpet: Material = m.mat(Color(0.72, 0.54, 0.52), 1.0, 0, "casino_carpet", 0.55, true)
+	# these two pictures are 1.5 times as tall as wide
+	paper.uv1_scale.y /= 1.517
+	carpet.uv1_scale.z /= 1.517
 	var wood: Material = m.mat(Color(0.34, 0.22, 0.16), 0.5, 0, "wood_table_worn", 1.1)
 	var plank: Material = m.mat(Color(0.20, 0.135, 0.10), 0.7, 0, "wood_table_worn", 0.7)
 	var gold: Material = m.mat(Color(0.62, 0.44, 0.18), 0.38, 0.85)
@@ -35,7 +42,7 @@ func room() -> void:
 	var cx := (X0 + X1) / 2
 	var cz := (Z0 + Z1) / 2
 	m.box(Vector3(cx, -0.03, cz), Vector3(w + 0.2, 0.06, d + 0.1), carpet, self)
-	m.box(Vector3(cx, TOP + 0.03, cz), Vector3(w + 0.2, 0.06, d + 0.2), plank, self)
+	m.box(Vector3(cx, TOP + 0.03, cz), Vector3(w + 0.2, 0.06, d + 0.2), plank, self).layers = CEILING
 	m.box(Vector3(X0 - 0.04, TOP / 2, cz), Vector3(0.08, TOP, d), paper, self)
 	m.box(Vector3(X1 + 0.04, TOP / 2, cz), Vector3(0.08, TOP, d), paper, self)
 	m.box(Vector3(cx, TOP / 2, Z1 - 0.04), Vector3(w, TOP, 0.08), paper, self)
@@ -52,7 +59,7 @@ func room() -> void:
 		m.box(Vector3(x, TOP - 0.055, cz), Vector3(0.10, 0.11, d), wood, self)
 		m.box(Vector3(x, TOP - 0.125, cz), Vector3(0.12, 0.018, d), gold, self)
 	# a red runner to the big machine
-	var red: Material = m.mat(Color(0.40, 0.045, 0.045), 1.0, 0, "hessian_230", 2.4, true)
+	var red: Material = m.mat(Color(0.62, 0.07, 0.06), 1.0, 0, "hessian_230", 2.4, true)
 	m.box(Vector3(0, 0.004, -3.45), Vector3(1.02, 0.010, 3.7), red, self)
 	for s in [-1.0, 1.0]:
 		m.box(Vector3(s * 0.485, 0.0055, -3.45), Vector3(0.028, 0.010, 3.7), m.mat(Color(0.55, 0.38, 0.13), 0.9, 0, "hessian_230", 3.0, true), self)
@@ -64,9 +71,25 @@ func room() -> void:
 
 ## Light on a wall picture or a thing. No shadow, so they are cheap.
 func warm(p: Vector3, e: float, r: float, c := Color(1.0, 0.70, 0.40)) -> OmniLight3D:
-	return m.omni(p, c, e, r)
+	var l: OmniLight3D = m.omni(p, c, e, r)
+	l.light_cull_mask = 0xFFFFF & ~CEILING # no round spots of light on the ceiling
+	return l
 
 func lights() -> void:
+	# bare bulbs over the red runner, like the ones around the opening
+	for z in [-2.05, -3.15, -4.25]:
+		var b: Node3D = m.prop("lightbulb_01", Vector3(0, TOP - 0.02, z), 0.75, 0, self)
+		b.rotation.x = PI
+		m.bulb_glow(b)
+		var sp := SpotLight3D.new()
+		sp.position = Vector3(0, TOP - 0.14, z)
+		sp.rotation.x = -PI / 2
+		sp.light_color = Color(1.0, 0.74, 0.45)
+		sp.light_energy = 4.2
+		sp.spot_range = 3.6
+		sp.spot_angle = 44.0
+		sp.spot_angle_attenuation = 0.8
+		add_child(sp)
 	for p in [Vector3(-0.35, 2.55, -2.7), Vector3(-0.35, 2.55, -4.4), Vector3(1.9, 2.5, -5.4), Vector3(4.9, 2.5, -2.3)]:
 		warm(p, 0.75, 3.4)
 	warm(Vector3(2.5, 2.2, -2.1), 0.45, 2.0)
@@ -82,6 +105,7 @@ func lights() -> void:
 	s.shadow_enabled = true
 	s.shadow_bias = 0.02
 	add_child(s)
+	pool_l = s
 	for x in [-0.55, 0.55]:
 		warm(POOL_AT + Vector3(x, 1.62, 0), 0.8, 1.7, Color(1.0, 0.82, 0.55))
 	m.pendant(Vector3(WHEEL_AT.x - 0.05, TOP, WHEEL_AT.z), 5.0, 2.6, 62.0)
@@ -123,21 +147,24 @@ func things() -> void:
 		var x := 1.62 + i * 0.80
 		var tb: Node3D = m.prop("small_wooden_table_01", Vector3(x, 0, Z1 + 0.36), 1.0, 0, self)
 		tb.scale = Vector3(1.0, 1.0, 1.15)
-		m.prop("vslot:vslot", Vector3(x, 0.532, Z1 + 0.36), 1.0, 0, self)
+		var sl: Node3D = m.prop("vslot:vslot", Vector3(x, 0.532, Z1 + 0.36), 1.0, 0, self)
 		m.prop("cstool:cstool", Vector3(x + [0.05, -0.04, 0.10][i], 0, Z1 + 1.02 + [0.0, 0.10, -0.03][i]), 0.86, [10, 80, 200][i], self)
 		m.wall_box(x - 0.33, x + 0.33, Z1, Z1 + 0.62, 0, 1.5)
 		m.solid(Vector3(x, 0.35, Z1 + 1.04), Vector3(0.36, 0.7, 0.36))
-		warm(Vector3(x, 1.75, Z1 + 0.62), 0.35, 1.0)
-	m.hot(null, Vector3(2.42, 0.95, Z1 + 0.36), Vector3(2.2, 0.95, 0.5), "walk", func(): return "OLD SLOTS", func(): return "They eat coins. Nothing else.", func(): m.play("lever", -10, 0.8))
+		var sw: OmniLight3D = warm(Vector3(x, 1.75, Z1 + 0.62), 0.55, 1.1)
+		var sh: Dictionary = m.hot(sl, Vector3(x, 0.95, Z1 + 0.36), Vector3(0.62, 0.95, 0.5), "walk", func(): return "OLD SLOT", func(): return slot_text(), func(): old_slot(i, sl, sw))
+		sh["price"] = func(): return [Coins.price(m.g), m.g.cash >= Coins.price(m.g)] if Coins.left(m.g) > 0 else []
 	# arcade boxes on the left
 	for a in [["arcade1:arcade1", Vector3(X0 + 0.50, 0, -2.52), 90.0, Color(0.35, 0.75, 1.0)], ["arcade3:arcade3", Vector3(X0 + 0.42, 0, -3.42), 90.0, Color(1.0, 0.45, 0.85)]]:
 		var n: Node3D = m.prop(a[0], a[1], 1.0, a[2], self)
 		m.solid(a[1] + Vector3(0, 0.95, 0), Vector3(0.86, 1.9, 0.76))
 		var l: OmniLight3D = warm(a[1] + Vector3(0.52, 1.35, 0), 0.5, 1.3, a[3])
 		screens.append(l)
-		m.hot(n, a[1] + Vector3(0, 0.95, 0), Vector3(0.88, 1.8, 0.74), "walk", func(): return "ARCADE", func(): return "Out of order", func(): m.play("knock", -10, 1.3))
+		if a[0].begins_with("arcade1"):
+			dim(n, "BodyLateral", Color(0.30, 0.24, 0.36))
 	# she knows the future
 	seer = m.prop("fortune:fortune", SEER_AT, 0.98, 90, self)
+	seer_sign()
 	m.solid(SEER_AT + Vector3(0, 1.0, 0), Vector3(0.98, 2.0, 0.92))
 	seer_l = warm(SEER_AT + Vector3(0.62, 1.35, 0), 0.6, 1.3, Color(0.75, 0.35, 1.0))
 	var fh: Dictionary = m.hot(seer, SEER_AT + Vector3(0, 1.0, 0), Vector3(1.0, 2.0, 0.92), "walk", func(): return "FORTUNE TELLER", func(): return "One answer a night" if not m.seer_used else "She sleeps. Come back tomorrow.", m.ask_seer)
@@ -172,8 +199,12 @@ func things() -> void:
 	suits()
 	m.poster("glace", Vector3(X1 - 0.005, 2.35, -4.45), -90, 0.72)
 	m.poster("avril", Vector3(X0 + 0.005, 2.42, -5.45), 90, 0.66)
-	m.poster("moulin", Vector3(3.05, 1.62, Z0 - 0.004), 180, 0.78)
-	m.poster("bruant", Vector3(4.05, 1.62, Z0 - 0.004), 180, 0.78)
+	m.poster("moulin", Vector3(2.95, 1.62, Z0 - 0.078), 180, 0.78)
+	m.poster("bruant", Vector3(4.15, 1.62, Z0 - 0.078), 180, 0.78)
+	# the panels stand out 7 cm from the wall, so these two hang in front of them
+	warm(Vector3(3.55, 2.15, Z0 - 0.75), 0.7, 1.7)
+	warm(Vector3(X1 - 0.5, 2.45, -4.45), 0.6, 1.3)
+	warm(Vector3(4.55, 2.45, Z1 + 0.5), 0.6, 1.3)
 	m.poster("champ", Vector3(4.55, 2.40, Z1 + 0.004), 0, 0.70)
 	for x in [2.55, 3.55, 4.55]:
 		m.prop("cstool:cstool", Vector3(x, 0, Z0 - 0.32), 0.80, x * 90, self)
@@ -195,9 +226,101 @@ func pool_text() -> String:
 		return "Your game is not over"
 	if pool.games <= 0:
 		return "Closed until tomorrow"
-	return "Pot the black ball in 3 shots.\nWin = %s" % Hud.money(minf(pool.price(), m.g.cash) * 2)
+	return "Pot the black ball in 3 shots.\nWin = %s" % Hud.money(pool.price() * 2)
+
+func slot_text() -> String:
+	var n := Coins.left(m.g)
+	return "No more coins today" if n <= 0 else "One coin, one spin.  %d left tonight" % n
+
+## One press: a coin in, the lever, a short wait, the answer. The lamp over it blinks when it pays.
+func old_slot(i: int, n: Node3D, lamp: OmniLight3D) -> void:
+	if slot_on[i] or m.busy or m.picking or not m.in_run:
+		return
+	var g = m.g
+	if Coins.left(g) <= 0:
+		m.await_guard("No more coins today.")
+		return
+	var bet := Coins.price(g)
+	if g.cash < bet:
+		m.await_guard("You need %s." % Hud.money(bet))
+		return
+	slot_on[i] = true
+	var got := Coins.pull(g)
+	m.play("coin1", -8)
+	m.play("lever", -12, 1.25)
+	m.refresh()
+	pool.keep()
+	var x := n.position.x
+	var tw := create_tween()
+	for k in 6:
+		tw.tween_property(n, "position:x", x + (0.003 if k % 2 == 0 else -0.003), 0.06)
+	tw.tween_property(n, "position:x", x, 0.06)
+	for k in 3:
+		await get_tree().create_timer(0.32).timeout
+		m.play("stop", -14, 1.3)
+	slot_on[i] = false
+	if g != m.g or not m.in_run:
+		return
+	if got[0] == 0:
+		m.hud.note("Nothing.", 1.4)
+		return
+	g.cash += bet * got[0]
+	m.hud.note("%s!  +%s" % [got[1].capitalize(), Hud.money(bet * got[0])], 2.4)
+	m.hud.bump()
+	m.play("coins" if got[0] >= 10 else "coin4", -8)
+	m.refresh()
+	pool.keep()
+	var bl := create_tween()
+	for k in mini(8, 1 + int(got[0])):
+		bl.tween_property(lamp, "light_energy", 1.6, 0.07)
+		bl.tween_property(lamp, "light_energy", 0.55, 0.12)
+
+## The same thing with a darker paint on one part of it.
+func dim(n: Node3D, part: String, c: Color) -> void:
+	for q in n.find_children("*", "MeshInstance3D", true, false):
+		for k in q.mesh.get_surface_count():
+			var o: Material = q.mesh.surface_get_material(k)
+			if o is BaseMaterial3D and o.resource_name == part:
+				o = o.duplicate()
+				o.albedo_color = c
+				q.set_surface_override_material(k, o)
+
+## Her glass without the old name on it, and a painted tin sign with the new one.
+func seer_sign() -> void:
+	for q in seer.find_children("*", "MeshInstance3D", true, false):
+		for k in q.mesh.get_surface_count():
+			var o: Material = q.mesh.surface_get_material(k)
+			if o is BaseMaterial3D and o.resource_name == "Glass":
+				o = o.duplicate()
+				o.albedo_texture = load("res://assets/tex/seer_glass.png")
+				o.emission_texture = load("res://assets/tex/seer_glow.jpg")
+				q.set_surface_override_material(k, o)
+	var b := Node3D.new()
+	b.transform = Transform3D(Basis(Vector3(0, 0, 1), 0.012), Vector3(0, 1.83, 0.405))
+	seer.add_child(b)
+	var tin := StandardMaterial3D.new()
+	tin.albedo_texture = load("res://assets/tex/sign_seer.png")
+	tin.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	tin.roughness = 0.5
+	tin.metallic = 0.15
+	tin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.72, 0.196)
+	# a few thin layers give the tin an edge
+	for k in 4:
+		var q := MeshInstance3D.new()
+		q.mesh = qm
+		q.material_override = tin
+		q.position.z = -0.0015 * k
+		b.add_child(q)
+	var brass: Material = m.mat(Color(0.62, 0.44, 0.18), 0.35, 0.9)
+	for sx in [-0.335, 0.335]:
+		var sc: MeshInstance3D = m.cyl(Vector3(sx, 0, 0.001), 0.007, 0.006, brass, b)
+		sc.rotation.x = PI / 2
 
 func live(t: float) -> void:
 	for i in screens.size():
 		screens[i].light_energy = 0.45 + 0.12 * sin(t * (3.1 + i)) + (0.10 if fmod(t + i * 1.7, 4.0) < 0.12 else 0.0)
+	# while you play the lamp is out of the way and all of its light falls on the cloth
+	pool_l.light_energy = lerpf(pool_l.light_energy, 3.2 if m.view == "pool" else 7.0, 0.1)
 	seer_l.light_energy = 0.55 + 0.25 * sin(t * 1.3)

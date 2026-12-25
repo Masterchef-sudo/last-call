@@ -49,6 +49,9 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 | Muzika | 8 dziesmas (4 jautras iznemtas, 4 tumsakas klat), viens skalums, 6-20 s klusuma starp tam |
 | Skanas | biezakajam 3-4 varianti; lietus pie logiem; piano atslegai ista nots |
 | Achievementi | 24 gab., visiem ir bildes |
+| Bezmaksas griezieni | ne vairak ka 30 nakti (`FREE_MAX`), citadi ar kruasanu un pilu nakti nakts nebeidzas |
+| Saglabasana | pec katra grieziena, ari ar "Quit game" un aizverot logu |
+| Sienas zale, kandzas aparats, kartes simboli | salaboti pec parbaudes |
 
 ## Ka testet
 
@@ -74,3 +77,4 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 ## Idejas pec 0.12
 
 - Pika galds un arkades zale ir tikai dekoracija
+- Vecajiem automatiem zale rulli negriezas, tikai nodreb

@@ -584,7 +584,7 @@ func outline(n) -> void:
 		if n == guest_node:
 			gm = ShaderMaterial.new() # no line through the table
 			gm.shader = load("res://scripts/ghost.gdshader")
-			gm.set_shader_parameter("low", TABLE_Y)
+			gm.set_shader_parameter("table", TABLE)
 		else:
 			gm = StandardMaterial3D.new()
 			gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1528,7 +1528,7 @@ func build_bar() -> void:
 				bm.albedo_color = Color(0.46, 0.43, 0.38, bm.albedo_color.a)
 				m.set_surface_override_material(i, bm)
 	# the same card as for the goods, in front of the till
-	till_label = price_card("GO HOME", -0.812)
+	till_label = price_card("GO HOME", -0.845)
 	till_label.get_parent().position += base.basis * Vector3(-0.045, 0, 0)
 	till_sign = till_label.get_parent().get_child(-1)
 	till_light = omni(Vector3(-1.55, 1.80, -1.00), Color(1.0, 0.75, 0.35), 0.6, 1.1)
@@ -2344,7 +2344,8 @@ func pull_table() -> void:
 # ---------------------------------------------------------------- people on the sofa
 
 ## Some of them are short: how much bigger, and how far down in the seat.
-const TABLE_Y := 1.0
+## Far edge of the booth table (x) and how high it is.
+const TABLE := Vector2(1.56, 1.0)
 const GUEST_FIT := { "horse": [1.16, -0.35], "lion": [1.10, -0.27], "elephant": [1.10, -0.29] }
 const GUEST_PROP := { "duck": "g_boss", "head": "g_bones", "horse": "g_oldman", "gnome": "g_soldier", "lion": "g_collector", "bull": "g_gart", "elephant": "g_doctor" }
 
@@ -2365,11 +2366,16 @@ func show_guest(arrive := true) -> void:
 					if bm.resource_name.begins_with(k):
 						bm.albedo_color = { "08": Color(0.30, 0.24, 0.20), "03": Color(0.32, 0.26, 0.24), "07": Color(0.3, 0.3, 0.3), "09": Color(0.4, 0.4, 0.4) }[k]
 				m.set_surface_override_material(i, bm)
-	elif g.guest.id in ["head", "bull"]:
+	elif g.guest.id in ["head", "bull"]: # dull bones, dull cloth
 		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
 			for i in m.mesh.get_surface_count():
 				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
-				bm.albedo_color = Color(0.50, 0.45, 0.37) if g.guest.id == "head" else Color(0.62, 0.58, 0.54)
+				bm.albedo_color = Color(0.50, 0.45, 0.37) if g.guest.id == "head" else Color(0.50, 0.46, 0.42)
+				bm.metallic = 0.0
+				bm.metallic_texture = null
+				bm.roughness_texture = null
+				bm.roughness = 0.85
+				bm.metallic_specular = 0.25
 				m.set_surface_override_material(i, bm)
 	elif g.guest.id == "lion":
 		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
@@ -2906,6 +2912,7 @@ func respawn(n: Node3D) -> void:
 	tw.tween_property(n, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func gulp(node: Node3D, liquid := true) -> void:
+	outline(null)
 	var c: Node3D = node.duplicate()
 	if c.has_node("shade"):
 		c.get_node("shade").free()

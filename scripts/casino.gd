@@ -105,6 +105,7 @@ func lights() -> void:
 	s.shadow_enabled = true
 	s.shadow_bias = 0.02
 	add_child(s)
+	pool.spot = s
 	pool_l = s
 	for x in [-0.55, 0.55]:
 		warm(POOL_AT + Vector3(x, 1.62, 0), 0.8, 1.7, Color(1.0, 0.82, 0.55))

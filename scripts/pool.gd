@@ -16,6 +16,7 @@ var m # main scene
 var balls: Array = [] # {n: Node3D, p, v, on, id}
 var cue: Node3D
 var lamp: Node3D
+var spot: SpotLight3D
 var line: MeshInstance3D
 var line2: MeshInstance3D
 var ring: MeshInstance3D
@@ -132,6 +133,7 @@ func show_balls() -> void:
 
 func sit() -> void:
 	lamp.visible = false
+	spot.light_energy = 4.0 # from above the cloth is too bright
 	if not playing:
 		stake = minf(price(), m.g.cash)
 		m.g.cash -= stake
@@ -148,6 +150,7 @@ func sit() -> void:
 
 func leave() -> void:
 	lamp.visible = true
+	spot.light_energy = 7.0
 	charging = false
 	tools(false)
 

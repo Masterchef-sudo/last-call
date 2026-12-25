@@ -472,6 +472,28 @@ func prop(id: String, pos: Vector3, s := 1.0, yaw := 0.0, parent: Node3D = self)
 	parent.add_child(holder)
 	return holder
 
+## Puts a thing on a shelf or the bar: its lowest point touches the wood and its middle is on the spot.
+## Many models have their zero point in the middle, so they sank in. Works for any size.
+func stand(n: Node3D, wide := 9.0, flat := false) -> Node3D:
+	if flat:
+		for k in n.get_children():
+			k.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO) * k.transform
+	var box := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var t: Transform3D = m.transform
+		var p: Node = m.get_parent()
+		while p != n:
+			t = p.transform * t
+			p = p.get_parent()
+		box = t * m.get_aabb() if first else box.merge(t * m.get_aabb())
+		first = false
+	var c := box.get_center()
+	for k in n.get_children():
+		k.position -= Vector3(c.x, box.position.y, c.z)
+	n.scale *= minf(1.0, wide / maxf(0.001, maxf(box.size.x, box.size.z) * n.scale.x))
+	return n
+
 func paint(n: Node, m: Material) -> void:
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		c.material_override = m
@@ -2814,6 +2836,9 @@ func resolve(col: int) -> void:
 	else:
 		win_run = 0
 		led_t = ["NOTHING", "AGAIN", "NOPE"][randi() % 3] if g.near_miss() < 0 else "SO CLOSE"
+		if res.get("old", false):
+			led_t = "PAID"
+			hud.note("This line is already paid. Only a new or longer line pays.", 4.0)
 		await wait(0.1)
 	if res.has("again"):
 		var c2: int = res.again
@@ -3545,7 +3570,7 @@ func pick_trinket() -> void:
 	var of := g.offers()
 	var gap := 0.5 if of.size() < 4 else 0.36
 	for o in of:
-		var n := prop(PROP[o][0], Vector3(-1.76, 1.06, z), PROP[o][1] * 1.25, 70)
+		var n := stand(prop(PROP[o][0], Vector3(-1.76, 1.06, z), PROP[o][1] * 1.25, 70), 0.33, o == "lens")
 		offer_nodes.append(n)
 		var h := hot(n, Vector3(-1.76, 1.17, z), Vector3(0.3, 0.32, 0.36), "walk", func(): return "TAKE: %s" % Rules.TRINKETS[o][0], func(): return thing_text(o), func():
 			if g.trinkets.size() >= g.slots():
@@ -3750,7 +3775,7 @@ func refresh_things() -> void:
 				base = bar_base
 				var id: String = g.stock[i]
 				var z := 0.665 - i * 0.200
-				var n := prop(PROP[id][0], Vector3(-1.80, 1.06, z), PROP[id][1] * 0.8, 70)
+				var n := stand(prop(PROP[id][0], Vector3(-1.80, 1.06, z), PROP[id][1] * 0.8, 70), 0.20, id == "lens")
 				stock_nodes.append(n)
 				var tag := price_card(Rules.TRINKETS[id][0], z)
 				tag.set_meta("id", id)
@@ -3780,7 +3805,7 @@ func refresh_things() -> void:
 			var side := -0.98 if i % 4 < 2 else 0.82
 			var y: float = [1.36, 0.98, 1.74][(i / 4) % 3] + 0.008
 			var at := Vector3(side + (-0.095 if i % 2 == 0 else 0.095), y, -1.21 + DEEP)
-			var n := prop(PROP[id][0], at, PROP[id][1] * 0.72, 15)
+			var n := stand(prop(PROP[id][0], at, PROP[id][1] * 0.72, 15), 0.19)
 			trinket_nodes.append(n)
 			var h := hot(n, at + Vector3(0, 0.1, 0.03), Vector3(0.16, 0.24, 0.2), "walk", func(): return Rules.TRINKETS[id][0], func(): return own_text(id), func(): sell_own(id))
 			h["own"] = true
@@ -3939,7 +3964,7 @@ func update_hover() -> void:
 		hud.tip("%s  pays %d to 1" % [rou.label(rou.hover_spot), Rules.bet_pays(rou.hover_spot) - 1], "Bet %s.  Limit %s." % [Hud.money(rou.chip(rou.chip_i)), Hud.money(g.table_max())])
 	elif hover_reel >= 0:
 		if g.cigs > 0:
-			hud.tip("SMOKE ONE", "This reel spins again.  " + ("Health -1" if g.free_smokes <= 0 else "This one does not hurt."))
+			hud.tip("SMOKE ONE", "This reel spins again. Only new or longer lines pay.\n" + ("Health -1" if g.free_smokes <= 0 else "This one does not hurt."))
 		else:
 			hud.tip("NO SMOKES", "The bar sells them.")
 	else:

@@ -11,8 +11,8 @@ void vertex() {
 void fragment() {
 	if (w.y < table.y) {
 		vec3 c = CAMERA_POSITION_WORLD;
-		float x = mix(c.x, w.x, (c.y - table.y) / max(c.y - w.y, 0.001));
-		if (x < table.x) {
+		vec2 at = mix(c.xz, w.xz, (c.y - table.y) / max(c.y - w.y, 0.001));
+		if (at.x > 0.23 && at.x < table.x && at.y > 4.04 && at.y < 5.40) {
 			discard;
 		}
 	}

@@ -195,6 +195,10 @@ const FREE_MAX := 30
 var fed := 0
 var jackpot := 0.0
 var last_win := 0.0
+## What this spin has paid so far. A smoked reel only pays lines that are new or longer.
+var paid := {}
+var paid_ducks := 0
+var paid_jackpot := false
 var doubles := 0
 var slosh := 0
 var smokes_tonight := 0
@@ -654,6 +658,7 @@ func runs() -> Array:
 	for li in line_count():
 		var r := run_on(li)
 		if r.size() > 0:
+			r.append(li)
 			out.append(r)
 	return out
 
@@ -694,6 +699,9 @@ func spin() -> void:
 			new_grid()
 	slosh = maxi(0, slosh - 1)
 	last_win = 0.0
+	paid = {}
+	paid_ducks = 0
+	paid_jackpot = false
 	doubles = 0
 	jackpot += ceilf(debt_for(night) * 0.025)
 
@@ -718,7 +726,18 @@ func settle(col := -1) -> Dictionary:
 	var sum := 0.0
 	var top_sym := -1
 	var hat_line := false
-	var all := runs()
+	var all := []
+	for r in runs():
+		var key: int = r[2] * 100 + r[1]
+		var had: int = paid.get(key, 0)
+		if r[0].size() <= had:
+			res["old"] = true
+			continue
+		paid[key] = r[0].size()
+		# a line that grew pays only what it is worth more
+		r.append(1.0 - RUN_X[had] / RUN_X[r[0].size()])
+		if r[1] != RAT or had == 0:
+			all.append(r)
 	for r in all:
 		if r[1] != RAT:
 			var s: int = r[1]
@@ -728,6 +747,7 @@ func settle(col := -1) -> Dictionary:
 				p = (p + lemon_up / 2 * RUN_X[l.size()]) * (2.0 if has("wedge") else 1.0)
 			if s == BULL and has("lion"):
 				p *= 3.0
+			p *= r[3]
 			if has("bull") and l.any(func(c): return c[1] != l[0][1]):
 				p *= 2.0
 			if has("bust") and l.all(func(c): return c[1] == 1):
@@ -745,8 +765,8 @@ func settle(col := -1) -> Dictionary:
 			if top_sym < 0 or PAY[s] > PAY[top_sym]:
 				top_sym = s
 	if has("jug"):
-		lemon_up += lines_of(LEMON).size()
-	var rats := lines_of(RAT) if not has("cheese") else []
+		lemon_up += all.filter(func(r): return r[1] == LEMON).size()
+	var rats := all.filter(func(r): return r[1] == RAT).map(func(r): return r[0]) if not has("cheese") else []
 	if rats.size() > 0:
 		if has("poison"):
 			sum += 25.0 * rats.size()
@@ -812,8 +832,10 @@ func settle(col := -1) -> Dictionary:
 		var per := (2.0 if has("trap") else 0.0) + (2.0 if kit == "nephew" else 0.0)
 		res.extra += roundf((per * count(RAT) * pay_scale()))
 	if count(DUCK) >= 3 and (col < 0 or grid[col].has(DUCK)):
-		res.spins = clampi(FREE_MAX - free_tonight, 0, [1, 3, 6][mini(2, count(DUCK) - 3)])
-		res["duck_stop"] = res.spins == 0
+		var due: int = [1, 3, 6][mini(2, count(DUCK) - 3)]
+		res.spins = clampi(FREE_MAX - free_tonight, 0, maxi(0, due - paid_ducks))
+		res["duck_stop"] = res.spins == 0 and due > paid_ducks
+		paid_ducks = maxi(paid_ducks, due)
 		free_tonight += res.spins
 		spins += res.spins
 	if col < 0:
@@ -821,7 +843,8 @@ func settle(col := -1) -> Dictionary:
 	# what the rats steal goes into the jackpot. Four sevens or four crowns take all of it.
 	jackpot += res.stolen
 	res["jackpot"] = 0.0
-	if all.any(func(r): return r[0].size() >= 4 and r[1] in [SEVEN, CUP]):
+	if not paid_jackpot and all.any(func(r): return r[0].size() >= 4 and r[1] in [SEVEN, CUP]):
+		paid_jackpot = true
 		res.jackpot = jackpot
 		res.total += jackpot
 		jackpot = 0.0

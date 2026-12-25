@@ -2858,9 +2858,12 @@ func resolve(col: int) -> void:
 	else:
 		win_run = 0
 		led_t = ["NOTHING", "AGAIN", "NOPE"][randi() % 3] if g.near_miss() < 0 else "SO CLOSE"
-		if res.get("old", false):
+		if g.limited:
+			led_t = "MAX"
+			hud.note("Max win tonight: %s." % Hud.money(g.limit()))
+		elif res.get("old", false):
 			led_t = "PAID"
-			hud.note("This line is already paid. Only a new or longer line pays.", 4.0)
+			hud.note("This line is already paid. Only a better line pays more.", 4.0)
 		await wait(0.1)
 	if res.has("again"):
 		var c2: int = res.again
@@ -3986,7 +3989,7 @@ func update_hover() -> void:
 		hud.tip("%s  pays %d to 1" % [rou.label(rou.hover_spot), Rules.bet_pays(rou.hover_spot) - 1], "Bet %s.  Limit %s." % [Hud.money(rou.chip(rou.chip_i)), Hud.money(g.table_max())])
 	elif hover_reel >= 0:
 		if g.cigs > 0:
-			hud.tip("SMOKE ONE", "This reel spins again. Only new or longer lines pay.\n" + ("Health -1" if g.free_smokes <= 0 else "This one does not hurt."))
+			hud.tip("SMOKE ONE", "This reel spins again. Only new or better lines pay.\n" + ("Health -1" if g.free_smokes <= 0 else "This one does not hurt."))
 		else:
 			hud.tip("NO SMOKES", "The bar sells them.")
 	else:

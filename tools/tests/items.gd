@@ -25,4 +25,27 @@ func _ready():
 	print("4 sevens ", sum.call(one), " jackpot ", one.jackpot, " | again ", two.total, " old ", two.get("old"), " | 5th seven ", sum.call(three), " jackpot ", three.jackpot, " | again ", four.total)
 	var h = Rules.new(); h.setup(0, {}); h.night = 5; h.grid = [[L,S,B],[B,S,K],[K,S,L],[L,S,B],[K,S,B]]; print("5 sevens at once ", sum.call(h.settle()))
 	g.paid_ducks = 0; g.paid = {}; g.grid = [[D,L,B],[D,B,K],[D,K,L],[L,B,K],[B,L,K]]; var d = g.settle(); g.grid[2] = [K,D,L]; print("ducks ", d.spins, " again ", g.settle(2).spins)
+	# random play: a line never pays more in one spin than its best value
+	for set_ in [[], ["cheese"], ["bull", "lion"], ["jug", "wedge"]]:
+		var q = Rules.new(); q.setup(0, {}); q.night = 5; q.start_night()
+		for x in set_: q.gain(x)
+		var wrong := 0; var again := 0
+		for i in 3000:
+			q.spins = 5; q.cash = 1000.0; q.spin()
+			for k in 6:
+				var c := -1
+				if k > 0: c = randi() % 5; q.free_reel(c)
+				var before: Dictionary = q.paid.duplicate()
+				var res = q.settle(c); var gain := 0.0; var got := 0.0
+				for li in q.paid:
+					var was: float = before.get(li, 0.0)
+					gain += q.paid[li] - was
+					if q.paid[li] < was: wrong += 1
+				for l in res.lines: got += l[2] / (q.pay_scale() * q.drunk_mult())
+				if absf(got - gain) > 0.01: wrong += 1
+				if res.get("old", false): again += 1
+		print("random ", set_, " wrong ", wrong, " old lines met ", again)
+	var z = Rules.new(); z.setup(0, {}); z.night = 5
+	var H = Rules.HAT; z.grid = [[L,S,B],[B,H,K],[K,H,L],[L,H,B],[B,H,L]]; print("wild 5: ", z.settle().total)
+	z.grid[0] = [B, L, K]; var y = z.settle(0); print("wild line again with a lemon pays ", y.total, " ", y.lines)
 	get_tree().quit()

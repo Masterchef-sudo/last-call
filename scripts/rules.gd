@@ -197,6 +197,9 @@ var jackpot := 0.0
 var last_win := 0.0
 ## What this spin has paid so far. A smoked reel only pays lines that are new or longer.
 var paid := {}
+var paid_rats := {}
+var paid_sum := 0.0
+var lemon_now := 0
 var paid_ducks := 0
 var paid_jackpot := false
 var doubles := 0
@@ -298,7 +301,7 @@ func combo_x(c: String, res: Dictionary) -> float:
 	match c:
 		"farm": return pow(1.8, count(RAT))
 		"tycoon": return 1.0 + 0.1 * lemon_up
-		"cross": return pow(2.0, maxi(0, res.lines.size() - 1))
+		"cross": return pow(2.0, maxi(0, res.n_lines - 1))
 		"herd": return 5.0 if res.lines.any(func(l): return l[1] == BULL) else 1.0
 		"derby": return 15.0 if res.lines.any(func(l): return l[1] == SEVEN) else 1.0
 		"mix": return pow(1.4, mini(streak, 40))
@@ -700,6 +703,9 @@ func spin() -> void:
 	slosh = maxi(0, slosh - 1)
 	last_win = 0.0
 	paid = {}
+	paid_rats = {}
+	paid_sum = 0.0
+	lemon_now = lemon_up
 	paid_ducks = 0
 	paid_jackpot = false
 	doubles = 0
@@ -728,26 +734,22 @@ func settle(col := -1) -> Dictionary:
 	var hat_line := false
 	var all := []
 	for r in runs():
-		var key: int = r[2] * 100 + r[1]
-		var had: int = paid.get(key, 0)
-		if r[0].size() <= had:
-			res["old"] = true
-			continue
-		paid[key] = r[0].size()
-		# a line that grew pays only what it is worth more
-		r.append(1.0 - RUN_X[had] / RUN_X[r[0].size()])
-		if r[1] != RAT or had == 0:
-			all.append(r)
+		if r[1] == RAT:
+			if paid_rats.has(r[2]):
+				continue
+			paid_rats[r[2]] = true
+		all.append(r)
+	var n_lines := 0
+	var lemons := 0
 	for r in all:
 		if r[1] != RAT:
 			var s: int = r[1]
 			var l: Array = r[0]
 			var p: float = PAY[s] * RUN_X[l.size()]
 			if s == LEMON:
-				p = (p + lemon_up / 2 * RUN_X[l.size()]) * (2.0 if has("wedge") else 1.0)
+				p = (p + lemon_now / 2 * RUN_X[l.size()]) * (2.0 if has("wedge") else 1.0)
 			if s == BULL and has("lion"):
 				p *= 3.0
-			p *= r[3]
 			if has("bull") and l.any(func(c): return c[1] != l[0][1]):
 				p *= 2.0
 			if has("bust") and l.all(func(c): return c[1] == 1):
@@ -757,6 +759,16 @@ func settle(col := -1) -> Dictionary:
 					if grid[c[0]][c[1]] == RAT:
 						p *= 0.5
 						break
+			# every line pays its best value once a spin. A better line pays only the difference.
+			n_lines += 1
+			var had: float = paid.get(r[2], 0.0)
+			if p <= had + 0.001:
+				res["old"] = true
+				continue
+			paid[r[2]] = p
+			p -= had
+			if s == LEMON:
+				lemons += 1
 			for c in l:
 				if grid[c[0]][c[1]] == HAT:
 					hat_line = true
@@ -765,7 +777,7 @@ func settle(col := -1) -> Dictionary:
 			if top_sym < 0 or PAY[s] > PAY[top_sym]:
 				top_sym = s
 	if has("jug"):
-		lemon_up += all.filter(func(r): return r[1] == LEMON).size()
+		lemon_up += lemons
 	var rats := all.filter(func(r): return r[1] == RAT).map(func(r): return r[0]) if not has("cheese") else []
 	if rats.size() > 0:
 		if has("poison"):
@@ -776,10 +788,12 @@ func settle(col := -1) -> Dictionary:
 			res.stolen = ceilf((cash * 0.3))
 			res["rat_line"] = rats[0]
 			stats.stolen += res.stolen
+	n_lines = maxi(n_lines, res.lines.size())
+	res["n_lines"] = n_lines
 	if sum > 0.0:
 		res.watch = count(WATCH) > 0
 		wins_tonight += 1
-		res.mult = next_mult + 0.5 * maxi(0, res.lines.size() - 1)
+		res.mult = next_mult + 0.5 * maxi(0, n_lines - 1)
 		if res.watch:
 			res.mult += 1.0
 		if has("alarm") and spins == 0:
@@ -792,7 +806,7 @@ func settle(col := -1) -> Dictionary:
 			res.mult += 1.5
 		if event == "slow":
 			res.mult += 1.0
-		if has("stallion") and res.lines.size() >= 2:
+		if has("stallion") and n_lines >= 2:
 			res.mult *= 2.0
 		last_sym = top_sym
 		streak += 1
@@ -809,9 +823,10 @@ func settle(col := -1) -> Dictionary:
 				k *= x
 		dry = 0
 		res.total = roundf((sum * k))
-		if res.total > limit():
-			res.total = limit()
+		if paid_sum + res.total > limit():
+			res.total = maxf(0.0, limit() - paid_sum)
 			limited = true
+		paid_sum += res.total
 		next_mult = 1.0
 		sure_win = false
 		for l in res.lines:
@@ -863,7 +878,7 @@ func settle(col := -1) -> Dictionary:
 	stats.best = maxf(stats.best, res.total)
 	res["dare"] = false
 	if res.total > 0:
-		res.dare = note("streak", streak) or (res.lines.size() >= 2 and note("lines")) or (hat_line and note("hat")) or (res.total >= debt_for(night) * 0.5 and note("big"))
+		res.dare = note("streak", streak) or (n_lines >= 2 and note("lines")) or (hat_line and note("hat")) or (res.total >= debt_for(night) * 0.5 and note("big"))
 	return res
 
 ## Spins one reel again for free (Dead Man's Glasses).

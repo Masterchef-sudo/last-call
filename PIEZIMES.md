@@ -55,7 +55,7 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 
 ## 0.12.1 (lietotaja kludas, 25.12. vakars)
 
-- Pipejot rulli no jauna, vecas linijas vairs nemaksa atkal. Maksa tikai jauna vai garaka linija, un garaka tikai starpibu (`paid` faila rules.gd). Tas pats pilem, zurkam un jackpot
+- Pipejot rulli no jauna, vecas linijas vairs nemaksa atkal. Katra linija viena grieziena samaksa ne vairak ka savu labako vertibu, labaka linija piemaksa starpibu (`paid` faila rules.gd). Tas pats pilem, zurkam un jackpot
 - Mantas uz bara un plauktiem stav ar apaksu uz koka (`stand()`), agrak 6 mantas grima ieksa
 - Viesiem bez kajam ielikti biksu modeli (`legs()`), Pete rokas vairs nekaras lidz gridai
 - Tests: `play.sh <projekts> items`

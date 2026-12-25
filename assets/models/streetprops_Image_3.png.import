@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccevi8g0pva1f"
-path="res://.godot/imported/streetprops_Image_3.png-f34784f2c4b361809ceef365580a4856.ctex"
+path.s3tc="res://.godot/imported/streetprops_Image_3.png-f34784f2c4b361809ceef365580a4856.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f57404a94a08cb77a8d8ad2fdf619c8d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/streetprops_Image_3.png"
-dest_files=["res://.godot/imported/streetprops_Image_3.png-f34784f2c4b361809ceef365580a4856.ctex"]
+dest_files=["res://.godot/imported/streetprops_Image_3.png-f34784f2c4b361809ceef365580a4856.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

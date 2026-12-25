@@ -5,7 +5,7 @@ uniform sampler2D scr : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D dep : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec2 size = vec2(8.0, 4.0);
 uniform float seed = 0.0;
-uniform float tint = 0.36;
+uniform float tint = 0.32;
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 still_drops(vec2 p, float s) {
 	vec2 q = p * s;

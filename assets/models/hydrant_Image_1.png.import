@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctn5ckj2inc41"
-path="res://.godot/imported/hydrant_Image_1.png-84fe10ab00ebd275e53538df1951eb58.ctex"
+path.s3tc="res://.godot/imported/hydrant_Image_1.png-84fe10ab00ebd275e53538df1951eb58.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9ce33e261125d9d0f52d56be53f164f5"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/hydrant_Image_1.png"
-dest_files=["res://.godot/imported/hydrant_Image_1.png-84fe10ab00ebd275e53538df1951eb58.ctex"]
+dest_files=["res://.godot/imported/hydrant_Image_1.png-84fe10ab00ebd275e53538df1951eb58.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

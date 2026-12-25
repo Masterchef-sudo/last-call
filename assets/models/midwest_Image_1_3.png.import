@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca41lepttd3ne"
-path="res://.godot/imported/midwest_Image_1_3.png-c31a6812554c2c4d88a31fb909466fc6.ctex"
+path.s3tc="res://.godot/imported/midwest_Image_1_3.png-c31a6812554c2c4d88a31fb909466fc6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cd1d403df106f0cf55b01e98399a3419"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/midwest_Image_1_3.png"
-dest_files=["res://.godot/imported/midwest_Image_1_3.png-c31a6812554c2c4d88a31fb909466fc6.ctex"]
+dest_files=["res://.godot/imported/midwest_Image_1_3.png-c31a6812554c2c4d88a31fb909466fc6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

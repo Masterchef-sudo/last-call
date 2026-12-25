@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://3stmsu47r5x7"
-path="res://.godot/imported/cityhouse_Image_0.png-4595e6cab59b5789a56aaac65b8708f7.ctex"
+path.s3tc="res://.godot/imported/cityhouse_Image_0.png-4595e6cab59b5789a56aaac65b8708f7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e8e51698f44a2ffcbd32764d6798de9a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/cityhouse_Image_0.png"
-dest_files=["res://.godot/imported/cityhouse_Image_0.png-4595e6cab59b5789a56aaac65b8708f7.ctex"]
+dest_files=["res://.godot/imported/cityhouse_Image_0.png-4595e6cab59b5789a56aaac65b8708f7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -20,8 +20,8 @@ const BAR_Y := 1.80
 const VINCE_AT := Vector3(5.12, 2.16, 0.03)
 const VINCE_YAW := -PI / 2
 const BAR_SPOT := Vector3(3.62, 0.62, 0.0)
-const TILL_AT := Vector3(4.66, 1.95, 1.33)
-const TILL_SPOT := Vector3(3.60, 0.62, 1.10)
+const TILL_AT := Vector3(4.64, 1.98, 1.18)
+const TILL_SPOT := Vector3(3.60, 0.62, 0.92)
 const GUEST_AT := Vector3(1.98, 0.0, 4.45)
 const STILL_AT := Vector3(4.55, 1.5, 5.15)
 const FACE := Transform3D(Basis(Vector3.RIGHT, -0.1753), Vector3(0, 0.7235, 0.0243))
@@ -554,10 +554,16 @@ func outline(n) -> void:
 			continue
 		var q := MeshInstance3D.new()
 		q.mesh = s.mesh
-		var gm := StandardMaterial3D.new()
-		gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		gm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if s.has_meta("cut"):
+		var gm: Material
+		if n == guest_node:
+			gm = ShaderMaterial.new() # no line through the table
+			gm.shader = load("res://scripts/ghost.gdshader")
+			gm.set_shader_parameter("low", TABLE_Y)
+		else:
+			gm = StandardMaterial3D.new()
+			gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if s.has_meta("cut") and gm is StandardMaterial3D:
 			gm.albedo_texture = s.get_meta("cut")
 			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			gm.alpha_scissor_threshold = 0.4
@@ -807,7 +813,7 @@ func build_room() -> void:
 	wall_box(-1.45, -0.85, 0.0, 1.42)
 	prop("bottles:B7", Vector3(-1.2, 1.027, 1.15), 1.0, 60)
 	prop("ashtray2", Vector3(-1.1, 1.027, 0.25), 1.0)
-	hot(piano, Vector3(-1.1, 0.85, 0.72), Vector3(0.6, 0.7, 1.5), "walk", func(): return "PIANO", func(): return "Broken. Click it anyway.", func(): play("coin9", -9, [0.5, 0.56, 0.63, 0.67, 0.75, 0.84][randi() % 6]))
+	hot(piano, Vector3(-1.1, 0.85, 0.72), Vector3(0.6, 0.7, 1.5), "walk", func(): return "PIANO", func(): return "Broken. Click it anyway.", func(): play("piano", -9, [0.375, 0.445, 0.5, 0.56, 0.667, 0.75][randi() % 6]))
 	hot(pub.find_child("P_FrontDoor", true, false), Vector3(-1.72, 1.0, 4.5), Vector3(0.3, 2.0, 0.95), "walk", func(): return "THE DOOR", func(): return "Closed. You can not leave.", knock)
 	# dust in the light
 	var dust := smoke_fx(Vector3(0.6, 1.5, 1.8), 46, 0.011, 0.45, 0.03)
@@ -1325,22 +1331,33 @@ func price_card(title: String, z: float) -> Label3D:
 	c.add_child(n)
 	return p
 
-## A pint from the tap: dark amber that lets light through, thick glass and a dry head of foam.
+## A pint from the tap and the soft dark spot under it.
 func pint(n: Node3D) -> void:
-	for m in n.find_children("*", "MeshInstance3D", true, false):
-		var b: Material
-		match String(m.name):
-			"glass": b = thick_glass(Color(1.0, 0.93, 0.82), 0.0)
-			"beer":
-				b = ShaderMaterial.new()
-				b.shader = load("res://scripts/beer.gdshader")
-				b.set_shader_parameter("bubbles", load("res://assets/tex/beer.png"))
-			"foam":
-				b = ShaderMaterial.new()
-				b.shader = load("res://scripts/foam.gdshader")
-				b.set_shader_parameter("nrm", load("res://assets/tex/plastered_wall_03_nor_gl.jpg"))
-		for i in m.mesh.get_surface_count():
-			m.set_surface_override_material(i, b)
+	n.add_child(Pint.new())
+	var sh := MeshInstance3D.new()
+	sh.name = "shade"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.17, 0.17)
+	sh.mesh = qm
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.40, 0.62, 1.0])
+	gr.colors = PackedColorArray([Color(0, 0, 0, 0.72), Color(0, 0, 0, 0.62), Color(0, 0, 0, 0.22), Color(0, 0, 0, 0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.albedo_texture = gt
+	sm.render_priority = -1
+	sh.material_override = sm
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sh.rotation.x = -PI / 2
+	sh.position.y = 0.002
+	sh.set_meta("no_line", true)
+	n.add_child(sh)
 
 func thick_glass(col: Color, fill: float) -> ShaderMaterial:
 	var g_ := ShaderMaterial.new()
@@ -1460,7 +1477,7 @@ func build_bar() -> void:
 		add_child(n)
 		match k:
 			"beer":
-				pint(prop("beer", Vector3.ZERO, 1.12, 35, n))
+				pint(n)
 			"vodka":
 				paint(prop("shot", Vector3(0.035, 0, -0.052), 0.92, 0, n), glass(Color(0.85, 0.92, 1.0), 0.22))
 				clear_bottle(prop("vodka", Vector3(-0.055, 0, 0.01), 1.12, 90, n))
@@ -1476,7 +1493,7 @@ func build_bar() -> void:
 		goods[k] = n
 		price_tags[k] = price_card(GOODS[k][0], zs[k])
 		hot(n, Vector3(-1.72, 1.15, zs[k]), Vector3(0.24, 0.24, 0.172), "walk", func(): return GOODS[k][0], func(): return good_desc(k), func(): buy(k))["price"] = func(): return [g.price(k), g.can_buy(k)]
-	var reg := prop("CashRegister_01", Vector3(-2.00, 1.06, -1.20), 0.82, 68)
+	var reg := prop("CashRegister_01", Vector3(-2.028, 1.06, -0.991), 0.78, 68)
 	for m in reg.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var bm = m.mesh.surface_get_material(i)
@@ -1484,21 +1501,17 @@ func build_bar() -> void:
 				bm = bm.duplicate()
 				bm.albedo_color = Color(0.46, 0.43, 0.38, bm.albedo_color.a)
 				m.set_surface_override_material(i, bm)
-	till_sign = note3("PAY", Vector3(-1.66, 1.135, -1.13), 74, 0.20, 0.13, 62, hud.f40)
-	till_sign.position.y = 0.026
-	till_label = Label3D.new()
-	till_label.font = hud.hand
-	till_label.font_size = 78
-	till_label.pixel_size = 0.0005
-	till_label.outline_size = 0
-	till_label.position = Vector3(0, -0.028, 0.002)
-	till_sign.get_parent().add_child(till_label)
-	till_sign.get_parent().rotation.x = -0.18
-	till_light = omni(Vector3(-1.6, 1.75, -1.20), Color(1.0, 0.75, 0.35), 0.6, 1.1)
+	# the same card as for the goods, in front of the till
+	till_label = price_card("GO HOME", -0.812)
+	till_label.get_parent().position += base.basis * Vector3(-0.045, 0, 0)
+	till_sign = till_label.get_parent().get_child(-1)
+	till_light = omni(Vector3(-1.55, 1.80, -1.00), Color(1.0, 0.75, 0.35), 0.6, 1.1)
 	drawer = reg.find_child("*drawer*", true, false)
 	if drawer:
+		# the model comes with an open drawer
+		drawer.position.z -= 0.175
 		drawer_z = drawer.position.z
-	till_hot = hot(reg, Vector3(-1.95, 1.40, -1.20), Vector3(0.62, 0.9, 0.60), "walk", func(): return ("PAY  %s" % Hud.money(g.debt)) if g.debt > 0 else "GO HOME", func(): return pay_desc(), pay)
+	till_hot = hot(reg, Vector3(-1.95, 1.34, -1.06), Vector3(0.58, 0.66, 0.50), "walk", func(): return ("PAY  %s" % Hud.money(g.debt)) if g.debt > 0 else "GO HOME", func(): return pay_desc(), pay)
 	base = Transform3D.IDENTITY
 
 func build_still() -> void:
@@ -2277,6 +2290,7 @@ func pull_table() -> void:
 # ---------------------------------------------------------------- people on the sofa
 
 ## Some of them are short: how much bigger, and how far down in the seat.
+const TABLE_Y := 1.0
 const GUEST_FIT := { "horse": [1.16, -0.35], "lion": [1.10, -0.27], "elephant": [1.10, -0.29] }
 const GUEST_PROP := { "duck": "g_boss", "head": "g_bones", "horse": "g_oldman", "gnome": "g_soldier", "lion": "g_collector", "bull": "g_gart", "elephant": "g_doctor" }
 
@@ -2302,6 +2316,14 @@ func show_guest(arrive := true) -> void:
 			for i in m.mesh.get_surface_count():
 				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
 				bm.albedo_color = Color(0.50, 0.45, 0.37) if g.guest.id == "head" else Color(0.62, 0.58, 0.54)
+				m.set_surface_override_material(i, bm)
+	elif g.guest.id == "lion":
+		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
+				bm.albedo_color *= Color(0.16, 0.17, 0.20) if "tshirtt" in bm.resource_name else Color(0.60, 0.53, 0.48)
+				bm.roughness = 0.9
+				bm.metallic = 0.0
 				m.set_surface_override_material(i, bm)
 	if arrive:
 		play("creak", -10, 0.9)
@@ -2822,6 +2844,7 @@ func buy(k: String) -> void:
 
 func respawn(n: Node3D) -> void:
 	var y := BAR_Y
+	n.visible = true
 	n.position.y = y + 0.14
 	n.scale = Vector3.ONE * 0.6
 	var tw := create_tween().set_parallel()
@@ -2830,7 +2853,11 @@ func respawn(n: Node3D) -> void:
 
 func gulp(node: Node3D, liquid := true) -> void:
 	var c: Node3D = node.duplicate()
+	if c.has_node("shade"):
+		c.get_node("shade").free()
 	cam.add_child(c)
+	if goods.values().has(node):
+		node.visible = false # it is in your hand now
 	c.rotation = Vector3.ZERO
 	c.scale = Vector3.ONE * 0.8
 	c.position = Vector3(0.12, -0.42, -0.42)
@@ -3754,7 +3781,7 @@ func life(dt: float) -> void:
 	till_label.modulate = Color("9fd07a") if ready_pay else Hud.RED
 	till_sign.text = "PAY" if g.debt > 0 else "GO HOME"
 	till_light.light_color = Color(0.45, 1.0, 0.5) if ready_pay else Color(1.0, 0.75, 0.35)
-	till_light.light_energy = 0.35 + pulse * (1.0 if ready_pay else 0.15)
+	till_light.light_energy = 0.30 + pulse * (0.45 if ready_pay else 0.12)
 	if ready_pay and g.debt > 0 and not till_rang and not busy:
 		till_rang = true
 		play("register", -14, 1.15)

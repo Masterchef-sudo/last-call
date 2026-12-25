@@ -125,6 +125,7 @@ Other 3D models, textures and the night sky light: Poly Haven (CC0)
 Shot glass: OpenGameArt (CC0)
 Pictures on the reels: rendered from 3D models (Sketchfab, Poly Haven); the sun face is an old engraving from Openclipart (CC0, 336512),
   the rat on the glass is Openclipart 313618 (CC0)
+Piano key: "Upright Piano Remeau up close XY - G4", freesound.org/s/794463 (CC0)
 Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
 Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14 (SIL OFL)
 Player movement based on GodotPrompter player-controller (MIT)

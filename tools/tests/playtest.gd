@@ -12,7 +12,7 @@ func talker():
 		await w(0.1)
 		if m.hud.speech.visible:
 			if m.hud.waiting: says += 1; m.hud.click(); m.hud.click()
-			elif m.hud.speech_n.text in ["ENDLESS", "THE TILL"] or Rules.GUESTS.values().any(func(x): return x[0] == m.hud.speech_n.text): m.hud.choose(1)
+			elif m.hud.speech_n.text in ["ENDLESS", "PAY", "YOU WON A KEY"] or Rules.GUESTS.values().any(func(x): return x[0] == m.hud.speech_n.text): m.hud.choose(1)
 			else: m.hud.choose(0)
 var step := ""
 func dog():

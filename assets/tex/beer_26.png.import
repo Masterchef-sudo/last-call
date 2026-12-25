@@ -2,24 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmgshkpefr4wi"
-path.s3tc="res://.godot/imported/beer_Image_15.jpg-d3f4fd2c59bf81963738527289eb052d.s3tc.ctex"
+uid="uid://dpntc7vnr3iq0"
+path="res://.godot/imported/beer_26.png-4d57c34fa3cf39f8e3ddccaec4372f5e.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-generator_parameters={
-"md5": "498e23c82ca78a4bcd7ba88e5243b6fc"
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/beer_Image_15.jpg"
-dest_files=["res://.godot/imported/beer_Image_15.jpg-d3f4fd2c59bf81963738527289eb052d.s3tc.ctex"]
+source_file="res://assets/tex/beer_26.png"
+dest_files=["res://.godot/imported/beer_26.png-4d57c34fa3cf39f8e3ddccaec4372f5e.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -41,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

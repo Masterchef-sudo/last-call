@@ -123,6 +123,10 @@ Music by Kevin MacLeod (incompetech.com), licence CC BY 4.0:
 
 Other 3D models, textures and the night sky light: Poly Haven (CC0)
 Shot glass: OpenGameArt (CC0)
+Sign "MADAME RATTI": made for this game with the fonts Ultra and Old Standard TT, worn paint from "Plastered Wall 03" by Poly Haven (CC0)
+Glass of the fortune teller: texture of "Fortune Teller" by duz_vr (CC BY 4.0, link above), changed: the old name was taken off
+Achievement pictures of the pool balls and the fortune teller: rendered from "Pool Table" by juanpavelazquez123
+  and "Fortune Teller" by duz_vr (both CC BY 4.0, links above)
 Pictures on the reels: rendered from 3D models (Sketchfab, Poly Haven); the sun face is an old engraving from Openclipart (CC0, 336512),
   the rat on the glass is Openclipart 313618 (CC0)
 Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)

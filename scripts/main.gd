@@ -2013,6 +2013,7 @@ func ask_seer() -> void:
 		5: says = "I see nothing.  No money back."
 	bark(says, "FORTUNE TELLER")
 	refresh()
+	pool.keep()
 
 func stand_up() -> void:
 	if busy or not view in SEATS:

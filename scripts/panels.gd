@@ -2,7 +2,7 @@ class_name Panels
 extends Control
 ## Full screen menus: who you play as, upgrades for cheese, and the things you found.
 const TEX: Texture2D = preload("res://assets/tex/items.png")
-const ORDER := ["alarm", "apple", "ashtray", "book", "boombox", "bread", "bucket", "bulb", "bull", "bust", "cake", "can", "cheat", "cheese", "chest", "duck", "elephant", "glasses", "gnome", "goblet", "jug", "lens", "lighter", "lion", "medkit", "nag", "poison", "pot", "stallion", "tape", "trap", "watch", "wedge"]
+const ORDER := ["alarm", "apple", "ashtray", "book", "boombox", "bread", "bucket", "bulb", "bull", "bust", "cake", "can", "cheat", "cheese", "chest", "duck", "elephant", "glasses", "gnome", "goblet", "jug", "lens", "lighter", "lion", "medkit", "nag", "poison", "pot", "stallion", "tape", "trap", "watch", "wedge", "ball8", "ball1", "seer"]
 const LOCK := 11
 const ICONS := { "cash": 0, "smokes": 1, "health": 2, "spins": 3, "slots": 4, "offers": 5, "haggle": 6, "reroll": 7, "limit": 8, "mercy": 9, "regular": 12, "fisher": 13, "smoker": 14, "drunk": 15, "gambler": 16, "nephew": 17 }
 var m
@@ -195,15 +195,15 @@ func _goals() -> void:
 	for k in Goals.LIST:
 		var d: Array = Goals.LIST[k]
 		var own: bool = m.save.goals.has(k)
-		var at := Vector2(40 + (i % 3) * 189, 54 + (i / 3) * 37)
+		var at := Vector2(40 + (i % 3) * 189, 52 + (i / 3) * 33)
 		var bg := ColorRect.new()
 		bg.color = Color(Hud.INK, 0.13 if own else 0.04)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		m.hud.put(bg, Rect2(at, Vector2(182, 34)), body)
-		var ic: TextureRect = m.hud.goal_icon(k, Rect2(at + Vector2(3, 2), Vector2(30, 30)), body)
+		m.hud.put(bg, Rect2(at, Vector2(182, 30)), body)
+		var ic: TextureRect = m.hud.goal_icon(k, Rect2(at + Vector2(4, 1), Vector2(28, 28)), body)
 		if not own:
-			ic.modulate = Color(0.26, 0.24, 0.22)
-		text(d[0], Rect2(at + Vector2(38, 3), Vector2(144, 14)), Hud.GOLD if own else Hud.FADED, 10, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
-		text(d[1], Rect2(at + Vector2(38, 16), Vector2(144, 16)), Hud.INK if own else Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
+			ic.modulate = Color(0.42, 0.39, 0.36)
+		text(d[0], Rect2(at + Vector2(38, 1), Vector2(144, 14)), Hud.GOLD if own else Hud.FADED, 10, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
+		text(d[1], Rect2(at + Vector2(38, 13), Vector2(144, 16)), Hud.INK if own else Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
 		i += 1
-	text("%d / %d done.  Each one gives cheese." % [m.save.goals.size(), Goals.LIST.size()], Rect2(40, 318, 560, 18), Hud.INK, 13)
+	text("%d / %d done.  Each one gives cheese." % [m.save.goals.size(), Goals.LIST.size()], Rect2(40, 322, 560, 18), Hud.INK, 13)

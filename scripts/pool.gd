@@ -7,6 +7,9 @@ const R := 0.0305
 const W := 0.552
 const L := 1.256
 const POCKETS := [Vector2(0.575, 1.280), Vector2(-0.575, 1.280), Vector2(0.575, -1.280), Vector2(-0.575, -1.280), Vector2(0.600, 0.0), Vector2(-0.600, 0.0)]
+## How wide the holes are in the rail: at the corners, and half of a middle one.
+const MOUTH := 0.076
+const MID := 0.054
 const SHOTS := 3
 const VMAX := 5.0
 var m # main scene
@@ -28,10 +31,15 @@ var shots := 0
 var stake := 0.0
 var games := 2
 var hit_wait := 0.0
+var sat_at := -9.0 # the click that sits you down must not hit the ball
+var shown := Vector2(0, 1) # where the line points now, a drunk hand moves it
 signal done(won: bool)
 
 func setup(main) -> void:
 	m = main
+	for n in ["ball", "pocket"]:
+		if not m.sfx.has(n):
+			m.sfx[n] = load("res://assets/sfx/%s.ogg" % n)
 	var t: Node3D = m.prop("pool:table", Vector3.ZERO, 1.0, 0, self)
 	t.name = "Table"
 	lamp = m.prop("pool:lamp", Vector3(0, 1.72, 0), 1.0, 0, self)
@@ -42,7 +50,7 @@ func setup(main) -> void:
 	var gm := StandardMaterial3D.new()
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.albedo_color = Color(1.0, 0.95, 0.85, 0.38)
+	gm.albedo_color = Color(1.0, 0.95, 0.85, 0.6)
 	line = m.box(Vector3.ZERO, Vector3.ONE, gm, self)
 	line2 = m.box(Vector3.ZERO, Vector3.ONE, gm, self)
 	ring = MeshInstance3D.new()
@@ -59,10 +67,10 @@ func setup(main) -> void:
 	bar_bg = ColorRect.new()
 	bar_bg.color = Color(0.05, 0.03, 0.02, 0.8)
 	bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.hud.put(bar_bg, Rect2(250, 336, 140, 8), m.hud.root)
+	m.hud.put(bar_bg, Rect2(250, 324, 140, 8), m.hud.root)
 	bar_fg = ColorRect.new()
 	bar_fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.hud.put(bar_fg, Rect2(251, 337, 0, 6), m.hud.root)
+	m.hud.put(bar_fg, Rect2(251, 325, 0, 6), m.hud.root)
 	rack()
 	tools(false)
 
@@ -77,26 +85,45 @@ func tools(on: bool) -> void:
 	bar_fg.visible = on
 
 ## White at one end, black somewhere in the other half, a few others in the way.
+## There is always one pocket where the black ball can go straight away.
 func rack() -> void:
-	var used: Array = [Vector2(randf_range(-0.12, 0.12), L * 0.55)]
-	used.append(Vector2(randf_range(-0.30, 0.30), randf_range(-0.80, -0.25)))
-	while used.size() < balls.size():
-		var p := Vector2(randf_range(-W + 0.08, W - 0.08), randf_range(-L + 0.10, 0.45))
-		var ok := true
-		for q in used:
-			if p.distance_to(q) < 0.13:
+	var used: Array = []
+	for go in 60:
+		used = [Vector2(randf_range(-0.12, 0.12), L * 0.55)]
+		used.append(Vector2(randf_range(-0.30, 0.30), randf_range(-0.80, -0.25)))
+		while used.size() < balls.size():
+			var p := Vector2(randf_range(-W + 0.08, W - 0.08), randf_range(-L + 0.10, 0.45))
+			var ok := true
+			for q in used:
+				if p.distance_to(q) < 0.13:
+					ok = false
+			# never right on the line from white to black, that would be unfair
+			if Geometry2D.get_closest_point_to_segment(p, used[0], used[1]).distance_to(p) < R * 2.4:
 				ok = false
-		# never right on the line from white to black, that would be unfair
-		if Geometry2D.get_closest_point_to_segment(p, used[0], used[1]).distance_to(p) < R * 2.4:
-			ok = false
-		if ok:
-			used.append(p)
+			if ok:
+				used.append(p)
+		if fair(used):
+			break
 	for i in balls.size():
 		balls[i].p = used[i]
 		balls[i].v = Vector2.ZERO
 		balls[i].on = true
 		balls[i].n.visible = true
 	show_balls()
+
+func fair(at: Array) -> bool:
+	for q in POCKETS:
+		var d: Vector2 = (q - at[1]).normalized()
+		var hit: Vector2 = at[1] - d * R * 2
+		if (hit - at[0]).normalized().dot(d) < 0.72 or absf(q.y) < 0.01 and absf(d.x) < 0.7:
+			continue
+		var free := true
+		for p in at.slice(2):
+			if Geometry2D.get_closest_point_to_segment(p, at[1], q).distance_to(p) < R * 2.3 or Geometry2D.get_closest_point_to_segment(p, at[0], hit).distance_to(p) < R * 2.3:
+				free = false
+		if free:
+			return true
+	return false
 
 func show_balls() -> void:
 	for b in balls:
@@ -113,18 +140,52 @@ func sit() -> void:
 		playing = true
 		m.play("coin4", -8)
 		rack()
+		aim = (balls[1].p - balls[0].p).normalized()
+	charging = false
+	sat_at = m.t
 	tools(not moving)
+	keep()
 
 func leave() -> void:
 	lamp.visible = true
 	charging = false
 	tools(false)
 
+## A new night. After "Continue" the same night goes on: a game you paid for is still there, with new balls.
 func new_night() -> void:
 	games = 2
 	playing = false
 	moving = false
+	charging = false
+	var d: Dictionary = m.g.stats.get("hall", {})
+	if d.get("night", 0) == m.g.night and d.has("games"):
+		games = d.games
+		playing = d.playing and d.shots > 0
+		shots = d.shots
+		stake = d.stake
+		m.seer_used = d.get("seer", false)
 	rack()
+	tools(false)
+
+## Written into the save, so that a lost game does not come back when you quit.
+func keep() -> void:
+	if not m.in_run:
+		return
+	var d: Dictionary = note_book(m.g)
+	d["games"] = games
+	d["playing"] = playing
+	d["shots"] = shots
+	d["stake"] = stake
+	d["seer"] = m.seer_used
+	m.save_run()
+
+## What was done in the hall tonight. Lives in g.stats, because that is saved.
+static func note_book(g) -> Dictionary:
+	var d: Dictionary = g.stats.get("hall", {})
+	if d.get("night", 0) != g.night:
+		d = { "night": g.night }
+	g.stats["hall"] = d
+	return d
 
 func point(from: Vector3, dir: Vector3) -> void:
 	if moving or not playing or charging:
@@ -137,14 +198,14 @@ func point(from: Vector3, dir: Vector3) -> void:
 			aim = d.normalized()
 
 func press() -> void:
-	if playing and not moving:
+	if playing and not moving and m.t - sat_at > 0.5:
 		charging = true
 		charge_t = 0.0
 
 func release() -> void:
 	if charging:
 		charging = false
-		shoot(aim, power)
+		shoot(shown, power)
 
 func shoot(d: Vector2, p: float) -> void:
 	if not playing or moving:
@@ -152,12 +213,16 @@ func shoot(d: Vector2, p: float) -> void:
 	shots -= 1
 	moving = true
 	tools(false)
+	keep()
 	# a drunk hand is not a steady hand
-	d = d.rotated(randfn(0.0, 0.006 * m.g.drunk))
+	d = d.rotated(randfn(0.0, 0.002 * m.g.drunk))
 	balls[0].v = d.normalized() * lerpf(0.5, VMAX, p)
 	m.play("ball", lerpf(-14, -4, p), 0.8)
 
 func _process(dt: float) -> void:
+	# Q walks away from the table without asking
+	if not lamp.visible and m.view != "pool":
+		leave()
 	if moving:
 		var left := dt
 		while left > 0.0:
@@ -191,24 +256,26 @@ func step(h: float) -> void:
 		if d != Vector2.ZERO:
 			var ax := Vector3(d.y, 0, -d.x).normalized()
 			b.n.global_basis = Basis((global_basis * ax).normalized(), d.length() / R) * b.n.global_basis
-		var near := 9.0
-		for q in POCKETS:
-			near = minf(near, b.p.distance_to(q))
-		if near < 0.058:
+		var ax2 := absf(b.p.x)
+		var ay := absf(b.p.y)
+		if ax2 - W + ay - L > -0.036 or ax2 > W - 0.010 and ay < MID:
 			b.on = false
 			b.v = Vector2.ZERO
 			drop(b)
 			continue
-		if near > 0.088:
-			if absf(b.p.x) > W - R:
+		if ax2 > W - R:
+			if ay > MID and ay < L - MOUTH:
 				b.p.x = signf(b.p.x) * (W - R)
 				bounce(b, Vector2(-signf(b.p.x), 0))
-			if absf(b.p.y) > L - R:
+			else:
+				tip_hit(b, Vector2(W, MID))
+				tip_hit(b, Vector2(W, L - MOUTH))
+		if ay > L - R:
+			if ax2 < W - MOUTH:
 				b.p.y = signf(b.p.y) * (L - R)
 				bounce(b, Vector2(0, -signf(b.p.y)))
-		elif absf(b.p.x) > W + 0.06 or absf(b.p.y) > L + 0.06:
-			b.p = b.p.clamp(Vector2(-W - 0.06, -L - 0.06), Vector2(W + 0.06, L + 0.06))
-			b.v *= -0.3
+			else:
+				tip_hit(b, Vector2(W - MOUTH, L))
 	for i in balls.size():
 		for j in range(i + 1, balls.size()):
 			var a: Dictionary = balls[i]
@@ -233,6 +300,15 @@ func step(h: float) -> void:
 	if not any:
 		moving = false
 
+## The rail ends at a pocket. The ball can hit that corner and jump back out.
+func tip_hit(b: Dictionary, at: Vector2) -> void:
+	at *= Vector2(signf(b.p.x), signf(b.p.y))
+	var d: Vector2 = b.p - at
+	var l := d.length()
+	if l < R and l > 0.0001:
+		b.p = at + d / l * R
+		bounce(b, d / l)
+
 func bounce(b: Dictionary, n: Vector2) -> void:
 	var into: float = b.v.dot(n)
 	if into < 0:
@@ -248,6 +324,8 @@ func drop(b: Dictionary) -> void:
 	tw.tween_callback(func(): n.visible = b.on)
 
 func settle() -> void:
+	if not playing:
+		return
 	if not balls[0].on:
 		end(false, "White ball gone. You lose.")
 	elif not balls[1].on:
@@ -256,6 +334,7 @@ func settle() -> void:
 		end(false, "No shots left. You lose.")
 	else:
 		tools(m.view == "pool")
+		keep()
 
 func end(won: bool, txt: String) -> void:
 	playing = false
@@ -269,6 +348,7 @@ func end(won: bool, txt: String) -> void:
 	else:
 		m.play("click", -4, 0.6)
 	m.hud.note(txt, 4.0)
+	keep()
 	m.refresh()
 	done.emit(won)
 	await get_tree().create_timer(1.6).timeout
@@ -281,6 +361,7 @@ func draw_aim() -> void:
 	var d := aim
 	if m.g.drunk > 2:
 		d = d.rotated(sin(m.t * 1.7) * 0.006 * m.g.drunk)
+	shown = d
 	var best := 9.0
 	var who = null
 	for b in balls.slice(1):

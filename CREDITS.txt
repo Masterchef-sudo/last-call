@@ -118,8 +118,9 @@ Posters (public domain, images CC0 from the Art Institute of Chicago):
   Henri de Toulouse-Lautrec: Aristide Bruant, 1893; Moulin Rouge, La Goulue, 1891; Jane Avril, 1893
   Pierre Bonnard: France-Champagne, 1889-91.  Jules Cheret: Palais de Glace, 1891
 
-Music by Kevin MacLeod (incompetech.com), licence CC BY 4.0:
-  Tango de Manzana, Boogie Party, Onion Capers, Spy Groove, Hyperfun, Five Card Shuffle, Happy Happy Game Show, Kool Kats
+Music by Kevin MacLeod (incompetech.com), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+  Tango de Manzana, Spy Groove, Five Card Shuffle, Kool Kats, Danse of Questionable Tuning, No Frills Cumbia, Unity, As I Figure
+  Changed for the game: volume, quiet ends cut, smaller files
 
 Other 3D models, textures and the night sky light: Poly Haven (CC0)
 Shot glass: OpenGameArt (CC0)
@@ -127,6 +128,16 @@ Pictures on the reels: rendered from 3D models (Sketchfab, Poly Haven); the sun 
   the rat on the glass is Openclipart 313618 (CC0)
 Piano key: "Upright Piano Remeau up close XY - G4", freesound.org/s/794463 (CC0)
 Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
+0.12 sounds (all CC0, cut and levelled for the game):
+  Rain: "Rainy night" by Azrael1905, https://freesound.org/s/652359/
+  Coins: "Couple of coins on wood top" by nicoproson, https://freesound.org/s/776504/
+  Rat: "ratty squeaks" by Reitanna, https://freesound.org/s/217767/
+  Lever: "lever" by Krokulator, https://freesound.org/s/696746/
+    "Industrial Lever" by Autobot8299, https://freesound.org/s/835550/
+    "Mechanical2" by BMacZero, https://freesound.org/s/94121/
+  Reel stops and clicks: "100 CC0 metal and wood SFX", https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    and "100 CC0 SFX", https://opengameart.org/content/100-cc0-sfx, both by rubberduck
+  More cards and chips: Kenney Casino Audio, https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
 Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14 (SIL OFL)
 Player movement based on GodotPrompter player-controller (MIT)
 Design notes from gamedev-skills/awesome-gamedev-agent-skills (Apache 2.0)

@@ -208,6 +208,7 @@ var players: Array[AudioStreamPlayer] = []
 var pi := 0
 var music := AudioStreamPlayer.new()
 var crowd := AudioStreamPlayer.new()
+var rain := AudioStreamPlayer.new()
 var spin_snd := AudioStreamPlayer.new()
 var bub := AudioStreamPlayer3D.new()
 var heart := AudioStreamPlayer.new()
@@ -296,6 +297,8 @@ func store_save() -> void:
 func setup_audio() -> void:
 	for n in ["spin", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "dart", "knock"]:
 		sfx[n] = load("res://assets/sfx/%s.ogg" % n)
+		for i in range(2, int(TAKES.get(n, 1)) + 1):
+			sfx["%s_%d" % [n, i]] = load("res://assets/sfx/%s_%d.ogg" % [n, i])
 	while AudioServer.bus_count > 1:
 		AudioServer.remove_bus(1)
 	AudioServer.add_bus(1)
@@ -310,12 +313,12 @@ func setup_audio() -> void:
 	var lp := AudioEffectLowPassFilter.new()
 	lp.cutoff_hz = 9000
 	AudioServer.add_bus_effect(2, lp)
-	for a in [[crowd, "crowd", -22.0]]:
+	for a in [[crowd, "crowd", -22.0], [rain, "rain", -60.0]]:
 		var s: AudioStreamOggVorbis = load("res://assets/sfx/%s.ogg" % a[1])
 		s.loop = true
 		a[0].stream = s
 		a[0].volume_db = a[2]
-		a[0].bus = "Music"
+		a[0].bus = "Music" if a[0] == crowd else "Sfx"
 		add_child(a[0])
 		a[0].play()
 	# the radio: old records, far away, with quiet between them
@@ -328,9 +331,9 @@ func setup_audio() -> void:
 	rv.dry = 0.95
 	AudioServer.add_bus_effect(3, rv)
 	music.bus = "Radio"
-	music.volume_db = -10.0
+	music.volume_db = MUSIC_DB
 	add_child(music)
-	music.finished.connect(func(): radio_gap = 3.0)
+	music.finished.connect(func(): radio_gap = randf_range(6.0, 20.0))
 	sfx["spin"].loop = true
 	spin_snd.stream = sfx["spin"]
 	spin_snd.volume_db = -13
@@ -349,10 +352,33 @@ func setup_audio() -> void:
 	bub.position = STILL_AT
 	add_child(bub)
 
+## How many recordings there are of the sounds you hear most: coin1, coin1_2, coin1_3...
+const TAKES := { "stop": 4, "click": 4, "lever": 4, "cards": 4, "chips": 4, "coin1": 3, "coin4": 4, "coin9": 3, "squeak2": 4 }
+var last_take := {}
+
+## A different recording than the last time.
+func take(n: String) -> String:
+	if n.begins_with("step"):
+		if n == last_take.get("step", ""):
+			n = "step%d" % (int(n.right(1)) % 5 + 1)
+		last_take["step"] = n
+		return n
+	var k: int = TAKES.get(n, 1)
+	if k < 2:
+		return n
+	var i: int = (int(last_take.get(n, randi() % k)) + randi_range(1, k - 1)) % k
+	last_take[n] = i
+	return n if i == 0 else "%s_%d" % [n, i + 1]
+
 func play(n: String, db := -6.0, pitch := 1.0) -> void:
+	# a free player first, so that a long sound is not cut
+	for i in players.size():
+		if not players[pi].playing:
+			break
+		pi = (pi + 1) % players.size()
 	var p := players[pi]
 	pi = (pi + 1) % players.size()
-	p.stream = sfx[n]
+	p.stream = sfx[take(n)]
 	p.volume_db = db
 	p.pitch_scale = pitch * randf_range(0.97, 1.03)
 	p.play()
@@ -2116,35 +2142,63 @@ func reset_night_things() -> void:
 		d.queue_free()
 	darts.clear()
 
-## Piano with drums and bass, fast enough to keep you awake. One song at a time, never two.
+## Piano with drums, bass, cello, accordion or guitar. Dark, not sleepy. One song at a time, never two.
 const SONGS := {
-	"p_tango": "Tango de Manzana", "p_boogie": "Boogie Party", "p_onion": "Onion Capers", "p_spy": "Spy Groove",
-	"p_hyper": "Hyperfun", "p_cards": "Five Card Shuffle", "p_show": "Happy Happy Game Show", "p_kool": "Kool Kats",
+	"p_tango": "Tango de Manzana", "p_spy": "Spy Groove", "p_cards": "Five Card Shuffle", "p_kool": "Kool Kats",
+	"p_danse": "Danse of Questionable Tuning", "p_cumbia": "No Frills Cumbia", "p_unity": "Unity", "p_figure": "As I Figure",
 }
+## These come first when it looks bad for you.
+const TENSE := ["p_unity", "p_danse", "p_spy", "p_cumbia"]
+const MUSIC_DB := -9.0
+var radio_tw: Tween
 
 func radio(dt: float) -> void:
+	rain.volume_db = lerpf(rain.volume_db, rain_db(cam.global_position), minf(1.0, dt * 2.5))
 	if music.playing:
 		return
 	radio_gap -= dt
 	if radio_gap <= 0.0:
 		next_song()
 
+## The rain is loud at the two big windows, weak at the bar and almost gone in the casino hall.
+func rain_db(at: Vector3) -> float:
+	if at.z < -1.6:
+		return lerpf(-28.0, -34.0, clampf((-1.6 - at.z) / 5.0, 0.0, 1.0))
+	var d := minf(absf(at.x + 1.96), absf(6.12 - at.z))
+	return lerpf(-14.0, -26.0, clampf(d / 5.0, 0.0, 1.0))
+
+func in_trouble() -> bool:
+	return in_run and (g.night >= 6 or g.debt > 0 and g.spins <= 3 and g.cash < g.debt * 0.5)
+
 ## The tango opens the evening, then all songs come in a random order and none comes back before the others are done.
 func next_song() -> void:
 	if radio_list.is_empty():
-		var last: String = radio_now
 		radio_list = SONGS.keys()
 		radio_list.shuffle()
-		if radio_list[0] == last:
-			radio_list.push_back(radio_list.pop_front())
-		if last == "":
+		if radio_now == "":
 			radio_list.erase("p_tango")
 			radio_list.push_front("p_tango")
-	radio_now = radio_list.pop_front()
-	radio_gap = 3.0
-	music.stop()
-	music.stream = load("res://assets/sfx/%s.ogg" % radio_now)
-	music.play()
+	var i := 0
+	if radio_list[0] == radio_now and radio_list.size() > 1:
+		i = 1
+	if radio_now != "" and in_trouble():
+		for k in radio_list.size():
+			if radio_list[k] in TENSE and radio_list[k] != radio_now:
+				i = k
+				break
+	radio_now = radio_list.pop_at(i)
+	radio_gap = randf_range(6.0, 20.0)
+	if radio_tw:
+		radio_tw.kill()
+	radio_tw = create_tween()
+	if music.playing:
+		radio_tw.tween_property(music, "volume_db", -60.0, 0.35)
+	radio_tw.tween_callback(func():
+		music.stop()
+		music.stream = load("res://assets/sfx/%s.ogg" % radio_now)
+		music.volume_db = -40.0
+		music.play())
+	radio_tw.tween_property(music, "volume_db", MUSIC_DB, 1.8).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 
 func use_radio() -> void:
 	play("click", -6, 0.8)

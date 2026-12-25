@@ -295,7 +295,7 @@ func store_save() -> void:
 		f.store_string(JSON.stringify(save))
 
 func setup_audio() -> void:
-	for n in ["spin", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "dart", "knock"]:
+	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "dart", "knock"]:
 		sfx[n] = load("res://assets/sfx/%s.ogg" % n)
 		for i in range(2, int(TAKES.get(n, 1)) + 1):
 			sfx["%s_%d" % [n, i]] = load("res://assets/sfx/%s_%d.ogg" % [n, i])

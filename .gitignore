@@ -4,3 +4,4 @@
 *.zip
 export_presets.cfg
 *.tmp
+__pycache__/

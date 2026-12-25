@@ -123,7 +123,10 @@ Music by Kevin MacLeod (incompetech.com), licence CC BY 4.0 (https://creativecom
   Changed for the game: volume, quiet ends cut, smaller files
 
 Other 3D models, textures and the night sky light: Poly Haven (CC0)
+  Street stones: "Patterned Cobblestone" by Rob Tuytel, https://polyhaven.com/a/patterned_cobblestone
+  Pavement: "Rectangular Paving" by Dimitrios Savva, https://polyhaven.com/a/rectangular_paving
 Shot glass: OpenGameArt (CC0)
+Lit windows and traffic light colours outside, relief of the pub boards and floor: made from the pictures of the models above
 Pictures on the reels: rendered from 3D models (Sketchfab, Poly Haven); the sun face is an old engraving from Openclipart (CC0, 336512),
   the rat on the glass is Openclipart 313618 (CC0)
 Piano key: "Upright Piano Remeau up close XY - G4", by Sadiquecat, freesound.org/s/794463 (CC0)

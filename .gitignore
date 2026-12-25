@@ -5,3 +5,4 @@
 export_presets.cfg
 *.tmp
 __pycache__/
+!tools/export_presets.cfg

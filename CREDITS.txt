@@ -70,6 +70,50 @@ They were changed for the game: new colours, new signs, new poses, some parts re
   "Rubber duck" by ikki_3d (duck on the reels)
     https://sketchfab.com/3d-models/f1de4fc390db4266a509b9739350512a
 
+0.12 (Sketchfab, CC BY 4.0):
+  "Pool Table" by juanpavelazquez123 (pool table)
+    https://sketchfab.com/3d-models/ea1b9673f09b4d809c90ab48b1eceb50
+  "Pokertable Round" by thethieme (card table)
+    https://sketchfab.com/3d-models/5c335b7eff684213bd955b05ef90a354
+  "Vintage Slot Machine" by doomsentinel (old slots)
+    https://sketchfab.com/3d-models/d8b3751f503d4b70ac7dc4a3e4b55bb2
+  "Low Poly Poker Chips & Cards" by designedbyjonathan (chips)
+    https://sketchfab.com/3d-models/8420090cc79a49d9a0b85f53c5074616
+  "Playing-Cards Symbols" by anshinowara (card suits on the wall)
+    https://sketchfab.com/3d-models/4141857a23b14efb9735a4c2c7fc00f3
+  "Velvet Rope" by dayoung.ko (velvet ropes)
+    https://sketchfab.com/3d-models/973169fc96f24a23ad56ec91a2dae4bf
+  "Arcade Cabinet" by nokillnando (arcade)
+    https://sketchfab.com/3d-models/492d0a1a2d9f42308e585446f2636528
+  "Arcade Cabinet" by joshtmc (arcade)
+    https://sketchfab.com/3d-models/b0cf90709d634eee9b104bd6cb13cb1d
+  "Fortune Teller" by duz_vr (fortune teller)
+    https://sketchfab.com/3d-models/2b875c75e4ee429cbf3b0ba9e39188ca
+  "Fedora Hat" by alexnoiseless (hat of Vince)
+    https://sketchfab.com/3d-models/008a0b9867c241a190eb5941f5b4dffb
+  "Village head" by Paofu (Old Pete)
+    https://sketchfab.com/3d-models/600e821c90e74cc8ae1bb078609327f0
+  "Richard #NatureAndCivChallenge" by lukasartstudio (The Collector)
+    https://sketchfab.com/3d-models/7ef1214b02f44002a198976a4e67d6e8
+  "Character Design - Doctor Plague" by ParacetamolSmile (the doctor)
+    https://sketchfab.com/3d-models/781d981c109c4cd298221a8744fe8aa1
+  "Street and City Props Dumpster Traffic Light" by spookyghostboo (street things)
+    https://sketchfab.com/3d-models/27a6775c51e44bfda8e1ac8725eb3e9e
+  "Fire Hydrant - Game Prop" by tpoveda (hydrant)
+    https://sketchfab.com/3d-models/97944a11975b4f24818146ed9b59fe5a
+  "Building" by altncaglar (houses outside)
+    https://sketchfab.com/3d-models/b3295edbc6ee4023978c2209df0d9a35
+  "City Apartment Building" by fredbear1211 (houses outside)
+    https://sketchfab.com/3d-models/7f77793a848643e4818280f17f1629a0
+  "Midwestern Apartment 1" by hamma085 (houses outside)
+    https://sketchfab.com/3d-models/0774fde532ee4b479f5dcca139b31abb
+  "LOW POLY - DERELICT FACTORY" by Colin.Greenall (houses outside)
+    https://sketchfab.com/3d-models/4e033f90eaaa4e68931af60f0309f537
+  "Bar stool lowpoly" by vaporclaws (stools in the hall)
+    https://sketchfab.com/3d-models/319fcb56afe845caae5464b129c99633
+  "Vintage Gramophone  Game-Asset" by Rigdhi (gramophone)
+    https://sketchfab.com/3d-models/e3a21ee0e1004cfea8c13dad50a18034
+
 Posters (public domain, images CC0 from the Art Institute of Chicago):
   Henri de Toulouse-Lautrec: Aristide Bruant, 1893; Moulin Rouge, La Goulue, 1891; Jane Avril, 1893
   Pierre Bonnard: France-Champagne, 1889-91.  Jules Cheret: Palais de Glace, 1891

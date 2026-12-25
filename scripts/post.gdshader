@@ -3,6 +3,8 @@ uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform float drunk = 0.0; // 0..1
 uniform float flash = 0.0;
 uniform float dark = 0.0;
+uniform sampler2D mask : filter_linear, repeat_disable;
+uniform float line = 0.0; // the orange line around the thing under the mouse
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	float d = drunk * drunk;
@@ -12,6 +14,22 @@ void fragment() {
 	vec3 b = texture(screen, uv + off).rgb;
 	vec3 c = mix(a, max(a, b) * 0.6 + b * 0.4, min(0.6, drunk));
 	c.r = mix(c.r, texture(screen, uv + off * 0.5 + vec2(0.004, 0.0) * drunk).r, 0.6 * drunk);
+	if (line > 0.0) {
+		float r = max(1.6, 2.6 * (1.0 / SCREEN_PIXEL_SIZE.y) / 1080.0);
+		float in_ = texture(mask, uv).r;
+		float near = 0.0;
+		float wide = 0.0;
+		for (int i = 0; i < 12; i++) {
+			float an = float(i) * 0.5236;
+			vec2 o = vec2(cos(an), sin(an)) * SCREEN_PIXEL_SIZE * r;
+			near = max(near, texture(mask, uv + o).r);
+			wide += texture(mask, uv + o * 3.2).r;
+		}
+		float e = near * (1.0 - in_);
+		c = mix(c, vec3(1.0, 0.50, 0.06), e * line);
+		c += vec3(1.0, 0.42, 0.04) * (wide / 12.0) * (1.0 - in_) * 0.28 * line;
+		c += vec3(0.05, 0.025, 0.006) * in_ * line;
+	}
 	vec2 q = SCREEN_UV - 0.5;
 	c *= 1.0 - dot(q, q) * 0.7;
 	c = c * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), 0.6);

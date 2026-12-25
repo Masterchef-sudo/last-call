@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## First-person body. Movement loop follows the GodotPrompter "player-controller" skill (MIT).
 signal stepped
-@export var speed := 2.1
+@export var speed := 2.4
 @export var accel := 9.0
 @export var friction := 10.0
 const EYE := 1.56

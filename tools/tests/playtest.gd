@@ -1,0 +1,59 @@
+extends Node
+var m
+var says := 0
+func w(s): await get_tree().create_timer(s).timeout
+func idle():
+	await w(0.05)
+	var n := 0
+	while m.busy and not m.picking and n < 600: await w(0.05); n += 1
+	if n >= 600: print("STUCK busy night ", m.g.night, " view ", m.view, " speech ", m.hud.speech_t.text)
+func talker():
+	while true:
+		await w(0.1)
+		if m.hud.speech.visible:
+			if m.hud.waiting: says += 1; m.hud.click(); m.hud.click()
+			elif m.hud.speech_n.text in ["ENDLESS", "THE TILL"] or Rules.GUESTS.values().any(func(x): return x[0] == m.hud.speech_n.text): m.hud.choose(1)
+			else: m.hud.choose(0)
+var step := ""
+func dog():
+	var last := ""; var n := 0
+	while true:
+		await w(3.0)
+		var st := "%d %d %s %s" % [m.g.night, m.g.spins, m.g.cash, m.g.used]
+		n = n + 1 if st == last else 0
+		last = st
+		if n == 14:
+			print("HANG ", st, " view ", m.view, " busy ", m.busy, " speech ", m.hud.speech.visible, " '", m.hud.speech_n.text, "' ", m.hud.speech_t.text.left(80), " waiting ", m.hud.waiting, " carry ", m.carry, " picking ", m.picking, " in_run ", m.in_run, " step ", step, " reels ", m.reels.map(func(r): return r.spinning), " led ", m.led_t, " spin snd ", m.spin_snd.playing, " tarp ", m.tarp_moving)
+			get_tree().quit()
+func _ready():
+	Engine.time_scale = 6
+	m = load("res://main.tscn").instantiate(); add_child(m); m.auto = true; await w(0.5)
+	talker(); dog(); m.start_run(); await idle()
+	print("start said ", says)
+	while m.in_run and m.g.night < 8:
+		var g = m.g; says = 0
+		if g.night == 2: await m.pull_still()
+		if g.night == 3: await m.pull_table(); m.sit_roulette(); m.rou.add("red", 5); await m.rou.spin(); m.leave_seat()
+		await idle(); m.sit_down(); await idle()
+		g.cash += g.debt * 3; m.refresh()
+		for k in 3: await m.feed()
+		if g.stock.size() > 0: m.leave_seat(); m.buy_stock(g.stock[0]); m.reroll(); m.sit_down(); await idle()
+		if g.night == 5: g.trinkets = ["trap", "cheese", "boombox", "tape", "watch"]; m.refresh()
+		while g.spins > 0 and m.in_run:
+			step = 'pull'; m.pull(); await idle(); step = 'after'
+			if g.can_double(): step = 'dbl'; m.double_up(); await idle()
+			if g.bottles.size() > 0:
+				step = 'bottle'; m.leave_seat(); m.take_bottle(); await m.use_bottle(["drink", "pour", "vince", "sell"][g.spins % 4]); m.sit_down(); await idle()
+			if g.guest.size() > 0 and not g.guest.done: step = 'guest'; m.leave_seat(); m.meet_guest(); await idle(); g.guest.done = true; m.sit_down(); await idle()
+			g.health = 10; g.drunk = 2
+		print("night ", g.night, " cash ", Hud.money(g.cash), " debt ", Hud.money(g.debt), " best ", Hud.money(g.stats.best), " fed ", g.fed, " jackpot ", Hud.money(g.jackpot), " items ", g.trinkets.size(), " vince popups ", says, " combos ", g.combos())
+		g.cash += g.debt
+		var n = g.night
+		m.leave_seat(); await idle(); m.pay()
+		var k := 0
+		while not m.picking and m.in_run and k < 900: await w(0.05); k += 1
+		if k >= 900: print("STUCK pay")
+		await w(0.3); m.picked.emit("")
+		await w(0.5); await idle()
+	print("end ", m.in_run, " night ", m.g.night)
+	get_tree().quit()

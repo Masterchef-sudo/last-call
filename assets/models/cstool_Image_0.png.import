@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://df67ilojwmqbb"
-path="res://.godot/imported/cstool_Image_0.png-38aaf708584cf328e3e0e383d4a3f74c.ctex"
+path.s3tc="res://.godot/imported/cstool_Image_0.png-38aaf708584cf328e3e0e383d4a3f74c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2646e649bce9cecf31d0eda27aa756e1"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/cstool_Image_0.png"
-dest_files=["res://.godot/imported/cstool_Image_0.png-38aaf708584cf328e3e0e383d4a3f74c.ctex"]
+dest_files=["res://.godot/imported/cstool_Image_0.png-38aaf708584cf328e3e0e383d4a3f74c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

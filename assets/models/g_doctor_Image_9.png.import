@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c37fahnysfsfs"
-path="res://.godot/imported/g_doctor_Image_9.png-0aa4b242251169202eb11f0059d4dda6.ctex"
+path.s3tc="res://.godot/imported/g_doctor_Image_9.png-0aa4b242251169202eb11f0059d4dda6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "55b69436b8c93f0f4415d1ca9baabbf1"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g_doctor_Image_9.png"
-dest_files=["res://.godot/imported/g_doctor_Image_9.png-0aa4b242251169202eb11f0059d4dda6.ctex"]
+dest_files=["res://.godot/imported/g_doctor_Image_9.png-0aa4b242251169202eb11f0059d4dda6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw3isiusl803f"
-path="res://.godot/imported/fortune_Image_10.png-99d4811a1191538c30a69bef05c43d31.ctex"
+path.s3tc="res://.godot/imported/fortune_Image_10.png-99d4811a1191538c30a69bef05c43d31.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f326de569f0ce9397bf7600e0695050a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/fortune_Image_10.png"
-dest_files=["res://.godot/imported/fortune_Image_10.png-99d4811a1191538c30a69bef05c43d31.ctex"]
+dest_files=["res://.godot/imported/fortune_Image_10.png-99d4811a1191538c30a69bef05c43d31.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d35emsmr7b0i6"
-path="res://.godot/imported/vslot_Image_0.png-a6bc906f035e848fb5830b785b1b1e4c.ctex"
+path.s3tc="res://.godot/imported/vslot_Image_0.png-a6bc906f035e848fb5830b785b1b1e4c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "35fab13d89ffb0cb8a2cd3b4efe6c5a6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/vslot_Image_0.png"
-dest_files=["res://.godot/imported/vslot_Image_0.png-a6bc906f035e848fb5830b785b1b1e4c.ctex"]
+dest_files=["res://.godot/imported/vslot_Image_0.png-a6bc906f035e848fb5830b785b1b1e4c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

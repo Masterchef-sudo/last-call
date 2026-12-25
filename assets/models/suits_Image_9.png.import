@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://djyiiave3two3"
-path="res://.godot/imported/suits_Image_9.png-5013a48e0cd78922cf7b3c9999765971.ctex"
+path.s3tc="res://.godot/imported/suits_Image_9.png-5013a48e0cd78922cf7b3c9999765971.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0ace440e0e96623cb7425a6313d6dd06"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/suits_Image_9.png"
-dest_files=["res://.godot/imported/suits_Image_9.png-5013a48e0cd78922cf7b3c9999765971.ctex"]
+dest_files=["res://.godot/imported/suits_Image_9.png-5013a48e0cd78922cf7b3c9999765971.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

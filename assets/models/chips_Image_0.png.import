@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2fbwjpciudng"
-path="res://.godot/imported/chips_Image_0.png-2e87c74b86cbc4db627098f7b7b050e0.ctex"
+path.s3tc="res://.godot/imported/chips_Image_0.png-2e87c74b86cbc4db627098f7b7b050e0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "816e7c6ceb0b3fcd0865f30068a44829"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/chips_Image_0.png"
-dest_files=["res://.godot/imported/chips_Image_0.png-2e87c74b86cbc4db627098f7b7b050e0.ctex"]
+dest_files=["res://.godot/imported/chips_Image_0.png-2e87c74b86cbc4db627098f7b7b050e0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

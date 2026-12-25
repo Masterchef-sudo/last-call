@@ -5,7 +5,7 @@ func _ready():
 	await get_tree().create_timer(0.5).timeout
 	var bad := 0
 	for id in m.PROP:
-		var n = m.stand(m.prop(m.PROP[id][0], Vector3.ZERO, m.PROP[id][1] * 1.25, 0), 0.33, id == "lens")
+		var n = m.stand(m.prop(m.PROP[id][0], Vector3.ZERO, m.PROP[id][1] * 1.25, 0), 0.33)
 		var lo := 9.0; var a := 9.0; var b := -9.0
 		for x in n.find_children("*", "MeshInstance3D", true, false):
 			for q in x.mesh.get_faces():

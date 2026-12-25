@@ -7,7 +7,7 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.12) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.12.1) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
 | Laba versija 0.12 | zars `v0.12`; `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
@@ -52,6 +52,13 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 | Bezmaksas griezieni | ne vairak ka 30 nakti (`FREE_MAX`), citadi ar kruasanu un pilu nakti nakts nebeidzas |
 | Saglabasana | pec katra grieziena, ari ar "Quit game" un aizverot logu |
 | Sienas zale, kandzas aparats, kartes simboli | salaboti pec parbaudes |
+
+## 0.12.1 (lietotaja kludas, 25.12. vakars)
+
+- Pipejot rulli no jauna, vecas linijas vairs nemaksa atkal. Maksa tikai jauna vai garaka linija, un garaka tikai starpibu (`paid` faila rules.gd). Tas pats pilem, zurkam un jackpot
+- Mantas uz bara un plauktiem stav ar apaksu uz koka (`stand()`), agrak 6 mantas grima ieksa
+- Viesiem bez kajam ielikti biksu modeli (`legs()`), Pete rokas vairs nekaras lidz gridai
+- Tests: `play.sh <projekts> items`
 
 ## Ka testet
 

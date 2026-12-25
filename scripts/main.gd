@@ -474,10 +474,7 @@ func prop(id: String, pos: Vector3, s := 1.0, yaw := 0.0, parent: Node3D = self)
 
 ## Puts a thing on a shelf or the bar: its lowest point touches the wood and its middle is on the spot.
 ## Many models have their zero point in the middle, so they sank in. Works for any size.
-func stand(n: Node3D, wide := 9.0, flat := false) -> Node3D:
-	if flat:
-		for k in n.get_children():
-			k.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO) * k.transform
+func stand(n: Node3D, wide := 9.0) -> Node3D:
 	var box := AABB()
 	var first := true
 	for m in n.find_children("*", "MeshInstance3D", true, false):
@@ -2624,8 +2621,31 @@ func pull_table() -> void:
 ## Some of them are short: how much bigger, and how far down in the seat.
 ## Far edge of the booth table (x) and how high it is.
 const TABLE := Vector2(1.56, 1.0)
-const GUEST_FIT := { "horse": [1.16, -0.35], "lion": [1.10, -0.27], "elephant": [1.10, -0.29] }
+const GUEST_FIT := { "horse": [1.12, -0.15], "lion": [1.10, -0.27], "elephant": [1.10, -0.29] }
 const GUEST_PROP := { "duck": "g_boss", "head": "g_bones", "horse": "g_oldman", "gnome": "g_soldier", "lion": "g_collector", "bull": "g_gart", "elephant": "g_doctor" }
+
+## These models end at the seat. They borrow the trousers of the big man: [colour, width, forward].
+const LEGS := { "horse": [Color(0.16, 0.13, 0.10), 0.82, 0.0], "duck": [Color(0.10, 0.10, 0.11), 0.80, 0.0], "elephant": [Color(0.09, 0.08, 0.08), 0.80, 0.0], "gnome": [Color(0.20, 0.21, 0.15), 0.74, 0.0], "bull": [Color(0.17, 0.15, 0.14), 0.80, 0.0] }
+
+func legs(l: Array) -> void:
+	var sc: Node3D = load("res://assets/models/g_collector.glb").instantiate()
+	var j: MeshInstance3D = sc.find_child("Jeans_Spodnie_tshirtt_0", true, false)
+	var t := Transform3D.IDENTITY
+	var p: Node = j
+	while p is Node3D:
+		t = p.transform * t
+		p = p.get_parent()
+	j.owner = null
+	j.get_parent().remove_child(j)
+	sc.free()
+	var bm: BaseMaterial3D = j.mesh.surface_get_material(0).duplicate()
+	bm.albedo_color = l[0] * 2.2
+	bm.roughness = 0.95
+	bm.metallic = 0.0
+	j.set_surface_override_material(0, bm)
+	var seat := Transform3D(Basis(Vector3.UP, -PI / 2).scaled_local(Vector3(l[1], 1.1, 1.0)), GUEST_AT + Vector3(-l[2], -0.27, 0))
+	guest_node.add_child(j)
+	j.transform = guest_node.transform.affine_inverse() * seat * t
 
 func show_guest(arrive := true) -> void:
 	if guest_node:
@@ -2663,6 +2683,8 @@ func show_guest(arrive := true) -> void:
 				bm.roughness = 0.9
 				bm.metallic = 0.0
 				m.set_surface_override_material(i, bm)
+	if LEGS.has(g.guest.id):
+		legs(LEGS[g.guest.id])
 	if arrive:
 		play("creak", -10, 0.9)
 		play("step2", -8, 0.8)
@@ -3570,7 +3592,7 @@ func pick_trinket() -> void:
 	var of := g.offers()
 	var gap := 0.5 if of.size() < 4 else 0.36
 	for o in of:
-		var n := stand(prop(PROP[o][0], Vector3(-1.76, 1.06, z), PROP[o][1] * 1.25, 70), 0.33, o == "lens")
+		var n := stand(prop(PROP[o][0], Vector3(-1.76, 1.06, z), PROP[o][1] * 1.25, 70), 0.33)
 		offer_nodes.append(n)
 		var h := hot(n, Vector3(-1.76, 1.17, z), Vector3(0.3, 0.32, 0.36), "walk", func(): return "TAKE: %s" % Rules.TRINKETS[o][0], func(): return thing_text(o), func():
 			if g.trinkets.size() >= g.slots():
@@ -3775,7 +3797,7 @@ func refresh_things() -> void:
 				base = bar_base
 				var id: String = g.stock[i]
 				var z := 0.665 - i * 0.200
-				var n := stand(prop(PROP[id][0], Vector3(-1.80, 1.06, z), PROP[id][1] * 0.8, 70), 0.20, id == "lens")
+				var n := stand(prop(PROP[id][0], Vector3(-1.80, 1.06, z), PROP[id][1] * 0.8, 70), 0.20)
 				stock_nodes.append(n)
 				var tag := price_card(Rules.TRINKETS[id][0], z)
 				tag.set_meta("id", id)

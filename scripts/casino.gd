@@ -131,7 +131,7 @@ func things() -> void:
 	pool.setup(m)
 	m.solid(POOL_AT + Vector3(0, 0.45, 0), Vector3(2.94, 0.9, 1.50))
 	var ph: Dictionary = m.hot(pool.get_node("Table"), POOL_AT + Vector3(0, 0.75, 0), Vector3(2.9, 0.5, 1.46), "walk", func(): return "POOL", func(): return pool_text(), m.sit_pool)
-	ph["price"] = func(): return [pool.price() if not pool.playing else 0.0, m.g.cash >= pool.price() or pool.playing] if pool.games > 0 or pool.playing else []
+	ph["price"] = func(): return [pool.price(), m.g.cash >= pool.price()] if pool.games > 0 and not pool.playing else []
 	# cues on the wall by the opening
 	var wood: Material = m.mat(Color(0.30, 0.19, 0.13), 0.45, 0, "wood_table_worn", 1.6)
 	var rack := Vector3(1.62, 1.18, Z0 - 0.06)
@@ -217,7 +217,7 @@ func suits() -> void:
 	for q in n.find_children("*", "MeshInstance3D", true, false):
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for k in q.mesh.get_surface_count():
-			q.set_surface_override_material(k, m.glow(Color(1.0, 0.10, 0.06) if k % 2 == 0 else Color(1.0, 0.72, 0.36), 2.2))
+			q.set_surface_override_material(k, m.glow(Color(1.0, 0.10, 0.06) if k % 2 == 1 else Color(1.0, 0.72, 0.36), 2.2))
 		i += 1
 	warm(Vector3(2.55, 2.2, Z1 + 0.4), 0.7, 1.8, Color(1.0, 0.40, 0.22))
 

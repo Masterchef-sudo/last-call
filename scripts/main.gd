@@ -166,6 +166,7 @@ var own_hots: Array = []
 var stock_hots: Array = []
 var radio_list: Array = []
 var radio_now := ""
+static var heard := false
 var radio_gap := 0.6
 var win_run := 0
 var stuck_t := 0.0
@@ -277,6 +278,8 @@ func _notification(what: int) -> void:
 	# after Alt+Tab or a new window size Windows sometimes keeps the mouse locked, so set it again
 	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_WM_SIZE_CHANGED]:
 		mouse_again = true
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		keep_run()
 
 func load_save() -> void:
 	if FileAccess.file_exists("user://save.json"):
@@ -551,6 +554,7 @@ func build_outline() -> void:
 	mask_vp.positional_shadow_atlas_size = 0
 	mask_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	mask_vp.size = Vector2i(1280, 720)
+	mask_vp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(mask_vp)
 	mask_vp.add_child(mask_cam)
 	mask_cam.cull_mask = GHOST_LAYER
@@ -1577,6 +1581,14 @@ func price_card(title: String, z: float) -> Label3D:
 	var p := note3("", Vector3(-1.612, 1.093, z), 90, 0.158, 0.078, 84, hud.f40)
 	var c: Node3D = p.get_parent()
 	c.rotate_object_local(Vector3.RIGHT, -0.30)
+	var hide: MeshInstance3D = c.get_child(0).duplicate()
+	var hm := StandardMaterial3D.new()
+	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hm.albedo_color = Color(0, 1, 0)
+	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hide.material_override = hm
+	hide.layers = GHOST_LAYER # only the outline camera sees it: no line over the card
+	hide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position.y = -0.013
 	var n: Label3D = p.duplicate()
 	n.font = hud.f20
@@ -1585,7 +1597,12 @@ func price_card(title: String, z: float) -> Label3D:
 	n.position.y = 0.024
 	n.modulate = Hud.INK
 	c.add_child(n)
+	c.add_child(hide)
 	return p
+
+## Long prices get smaller letters, so they stay on the card.
+func fit_card(l: Label3D) -> void:
+	l.font_size = mini(84, int(84.0 * 292.0 / maxf(1.0, l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x)))
 
 ## A pint from the tap and the soft dark spot under it.
 func pint(n: Node3D) -> void:
@@ -1760,7 +1777,7 @@ func build_bar() -> void:
 	# the same card as for the goods, in front of the till
 	till_label = price_card("GO HOME", -0.845)
 	till_label.get_parent().position += base.basis * Vector3(-0.045, 0, 0)
-	till_sign = till_label.get_parent().get_child(-1)
+	till_sign = till_label.get_parent().get_child(2)
 	till_light = omni(Vector3(-1.55, 1.80, -1.00), Color(1.0, 0.75, 0.35), 0.6, 1.1)
 	drawer = reg.find_child("*drawer*", true, false)
 	if drawer:
@@ -1776,15 +1793,15 @@ func build_still() -> void:
 	pot = prop("brass_pot_01", Vector3(2.15, 0.84, 0.42), 1.35, 0)
 	solid(Vector3(2.2, 1, 0.05), Vector3(0.75, 2, 1.4))
 	var cop := mat(Color(0.85, 0.42, 0.22), 0.3, 0.75)
-	cyl(Vector3(2.15, 1.27, 0.42), 0.17, 0.12, cop, self, 0.04)
+	cyl(Vector3(2.15, 1.235, 0.42), 0.185, 0.19, cop, self, 0.04)
 	var coil: Node3D = load("res://assets/models/coil.glb").instantiate()
-	coil.transform = base * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(2.15, 0.62, -0.33))
+	coil.transform = base * Transform3D(Basis.from_scale(Vector3(-1, 1, 1)) * Basis(Vector3.UP, PI / 2), Vector3(2.15, 0.62, -0.33))
 	add_child(coil)
 	paint(coil, cop)
 	var tub := prop("wooden_bucket_01", Vector3(2.15, 0.36, -0.33), 1.25, 0)
 	tub.position.y = UP + 0.3
 	prop("wooden_crate_01", Vector3(2.15, 0, -0.33), 0.8, 8)
-	var jug := prop("jug_01", Vector3(1.78, 0.0, -0.33), 1.25, 90)
+	var jug := prop("jug_01", Vector3(1.77, 0.0, -0.19), 1.25, 90)
 	fire_light = omni(Vector3(1.72, 0.45, 0.42), Color(1.0, 0.42, 0.1), 1.6, 2.2)
 	omni(Vector3(1.5, 1.9, -0.1), Color(1.0, 0.72, 0.45), 0.7, 2.6)
 	var btab := prop("small_wooden_table_01", Vector3(2.2, 0, -1.02), 0.9, 90)
@@ -2154,7 +2171,9 @@ func build_pause() -> void:
 			save_run()
 		get_tree().reload_current_scene())
 	hud.put(menu_btn, Rect2(170, 292, 300, 24), pause_ui)
-	hud.put(hud.button("Quit game", func(): get_tree().quit()), Rect2(170, 318, 300, 24), pause_ui)
+	hud.put(hud.button("Quit game", func():
+		keep_run()
+		get_tree().quit()), Rect2(170, 318, 300, 24), pause_ui)
 	pause_ui.hide()
 	apply_cfg(true)
 
@@ -2265,7 +2284,7 @@ func ask_seer() -> void:
 	var says := ""
 	match g.rng.randi() % 6:
 		0:
-			g.next_mult += 1.0
+			g.add_mult(1.0)
 			says = "A big win is near.  Next win +1x"
 		1:
 			g.spins += 1
@@ -2331,6 +2350,11 @@ func save_run() -> void:
 	var f := FileAccess.open(RUN, FileAccess.WRITE)
 	if f:
 		f.store_var({ "g": g.dump(), "cheese": run_cheese })
+
+## Before the game closes. In the middle of a spin the last finished spin counts.
+func keep_run() -> void:
+	if in_run and not busy and not picking:
+		save_run()
 
 func drop_run() -> void:
 	if FileAccess.file_exists(RUN) and not auto:
@@ -2406,7 +2430,8 @@ func next_song() -> void:
 	if radio_list.is_empty():
 		radio_list = SONGS.keys()
 		radio_list.shuffle()
-		if radio_now == "":
+		if radio_now == "" and not heard:
+			heard = true
 			radio_list.erase("p_tango")
 			radio_list.push_front("p_tango")
 	var i := 0
@@ -2699,6 +2724,7 @@ func pull() -> void:
 	spin_snd.stop()
 	await wait(0.15)
 	await resolve(-1)
+	keep_run()
 
 ## True when the reels before this one already show something good on a line.
 func tease(c: int) -> bool:
@@ -2806,6 +2832,8 @@ func resolve(col: int) -> void:
 	if res.has("idea"):
 		play("click", -4, 1.4)
 		hud.note("Light Bulb: free spin.")
+	if res.get("duck_stop", false):
+		hud.note("The ducks are tired. No more free spins tonight.", 3.5)
 	if res.spins > 0:
 		play("coin9", -5, 1.2)
 		pop(4, "+%d SPIN%s" % [res.spins, "" if res.spins == 1 else "S"], Vector3(0, 0.0, 0.09), Color("8fd0ff"), 0.8)
@@ -2915,6 +2943,7 @@ func double_up() -> void:
 	idle_t = t + 2.5
 	refresh()
 	busy = false
+	keep_run()
 
 ## Lights one winning line: lamps, line, frames and its price.
 func show_line(l: Array, n: int) -> void:
@@ -3683,7 +3712,7 @@ func refresh() -> void:
 	lines_l.text = "%d lines" % g.line_count()
 	for k in price_tags:
 		price_tags[k].text = Hud.money(g.price(k)) if not ((k == "cigar" and g.cigar_used) or (k == "lime" and g.lime_used)) else "gone"
-		price_tags[k].font_size = mini(84, int(84.0 * 292.0 / maxf(1.0, price_tags[k].font.get_string_size(price_tags[k].text, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x)))
+		fit_card(price_tags[k])
 		price_tags[k].modulate = Hud.GOLD if g.can_buy(k) else Hud.RED
 	refresh_things()
 	board_l.text = ""
@@ -3735,6 +3764,7 @@ func refresh_things() -> void:
 			var l: Label3D = n.get_child(1)
 			var id: String = l.get_meta("id")
 			l.text = Hud.money(g.item_price(id))
+			fit_card(l)
 			l.modulate = Hud.GOLD if g.cash >= g.item_price(id) else Hud.RED
 	if own_key != g.trinkets:
 		own_key = g.trinkets.duplicate()
@@ -4073,7 +4103,7 @@ func life(dt: float) -> void:
 	var owe := (Hud.money(g.debt) if g.debt > 0 else "paid") if in_run else ""
 	if till_label.text != owe:
 		till_label.text = owe
-		till_label.font_size = mini(84, int(84.0 * 292.0 / maxf(1.0, till_label.font.get_string_size(owe, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x)))
+		fit_card(till_label)
 	till_label.modulate = Color("9fd07a") if ready_pay else Hud.RED
 	till_sign.text = "PAY" if g.debt > 0 else "GO HOME"
 	till_light.light_color = Color(0.45, 1.0, 0.5) if ready_pay else Color(1.0, 0.75, 0.35)

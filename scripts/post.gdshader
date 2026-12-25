@@ -16,7 +16,8 @@ void fragment() {
 	c.r = mix(c.r, texture(screen, uv + off * 0.5 + vec2(0.004, 0.0) * drunk).r, 0.6 * drunk);
 	if (line > 0.0) {
 		float r = max(1.6, 2.6 * (1.0 / SCREEN_PIXEL_SIZE.y) / 1080.0);
-		float in_ = texture(mask, uv).r;
+		vec3 mk = texture(mask, uv).rgb;
+		float in_ = max(mk.r, mk.g); // green = a card in front, no line there
 		float near = 0.0;
 		float wide = 0.0;
 		for (int i = 0; i < 12; i++) {
@@ -28,7 +29,7 @@ void fragment() {
 		float e = near * (1.0 - in_);
 		c = mix(c, vec3(1.0, 0.50, 0.06), e * line);
 		c += vec3(1.0, 0.42, 0.04) * (wide / 12.0) * (1.0 - in_) * 0.28 * line;
-		c += vec3(0.05, 0.025, 0.006) * in_ * line;
+		c += vec3(0.05, 0.025, 0.006) * mk.r * line;
 	}
 	vec2 q = SCREEN_UV - 0.5;
 	c *= 1.0 - dot(q, q) * 0.7;

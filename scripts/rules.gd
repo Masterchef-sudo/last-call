@@ -189,7 +189,9 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak"]
+const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight"]
+## Ducks can give this many free spins in one night, not more. Without it some nights never end.
+const FREE_MAX := 30
 var fed := 0
 var jackpot := 0.0
 var last_win := 0.0
@@ -205,6 +207,7 @@ var guests_seen: Array = []
 var bet := {}
 var used := 0
 var idea_used := false
+var free_tonight := 0
 var rng := RandomNumberGenerator.new()
 var night := 1
 var cash := 10.0
@@ -436,6 +439,7 @@ func start_night() -> void:
 	dead_spin = false
 	idea_used = false
 	glasses_used = false
+	free_tonight = 0
 	wins_tonight = 0
 	streak = 0
 	bought = {}
@@ -808,7 +812,9 @@ func settle(col := -1) -> Dictionary:
 		var per := (2.0 if has("trap") else 0.0) + (2.0 if kit == "nephew" else 0.0)
 		res.extra += roundf((per * count(RAT) * pay_scale()))
 	if count(DUCK) >= 3 and (col < 0 or grid[col].has(DUCK)):
-		res.spins = [1, 3, 6][mini(2, count(DUCK) - 3)]
+		res.spins = clampi(FREE_MAX - free_tonight, 0, [1, 3, 6][mini(2, count(DUCK) - 3)])
+		res["duck_stop"] = res.spins == 0
+		free_tonight += res.spins
 		spins += res.spins
 	if col < 0:
 		dead_spin = false

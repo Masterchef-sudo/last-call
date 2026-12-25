@@ -240,7 +240,7 @@ func longest(d: String, size := 12) -> float:
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tip_side else HORIZONTAL_ALIGNMENT_CENTER
-	hint_l.position = Vector2(14, 316) if tip_side else Vector2(120, 340)
+	hint_l.position = Vector2(14, 300 if g and g.drunk > 0 and g.health < g.health_max else 314) if tip_side else Vector2(120, 340)
 
 func bark(s: String, who := "VINCE") -> void:
 	note("\"%s\"" % s if who == "VINCE" else s, 3.6)

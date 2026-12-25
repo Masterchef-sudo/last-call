@@ -1581,7 +1581,7 @@ func price_card(title: String, z: float) -> Label3D:
 	var n: Label3D = p.duplicate()
 	n.font = hud.f20
 	n.text = title
-	n.font_size = mini(44, int(560.0 / title.length()))
+	n.font_size = mini(44, int(44.0 * 292.0 / n.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x))
 	n.position.y = 0.024
 	n.modulate = Hud.INK
 	c.add_child(n)
@@ -3683,6 +3683,7 @@ func refresh() -> void:
 	lines_l.text = "%d lines" % g.line_count()
 	for k in price_tags:
 		price_tags[k].text = Hud.money(g.price(k)) if not ((k == "cigar" and g.cigar_used) or (k == "lime" and g.lime_used)) else "gone"
+		price_tags[k].font_size = mini(84, int(84.0 * 292.0 / maxf(1.0, price_tags[k].font.get_string_size(price_tags[k].text, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x)))
 		price_tags[k].modulate = Hud.GOLD if g.can_buy(k) else Hud.RED
 	refresh_things()
 	board_l.text = ""
@@ -4069,7 +4070,10 @@ func life(dt: float) -> void:
 		pay_icons[new_sym].scale = Vector3.ONE * (1.0 + 0.12 * sin(t * 5.0))
 	var ready_pay: bool = in_run and g.cash >= g.debt
 	var pulse := 0.5 + 0.5 * sin(t * (5.0 if ready_pay else 1.8))
-	till_label.text = (Hud.money(g.debt) if g.debt > 0 else "paid") if in_run else ""
+	var owe := (Hud.money(g.debt) if g.debt > 0 else "paid") if in_run else ""
+	if till_label.text != owe:
+		till_label.text = owe
+		till_label.font_size = mini(84, int(84.0 * 292.0 / maxf(1.0, till_label.font.get_string_size(owe, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x)))
 	till_label.modulate = Color("9fd07a") if ready_pay else Hud.RED
 	till_sign.text = "PAY" if g.debt > 0 else "GO HOME"
 	till_light.light_color = Color(0.45, 1.0, 0.5) if ready_pay else Color(1.0, 0.75, 0.35)

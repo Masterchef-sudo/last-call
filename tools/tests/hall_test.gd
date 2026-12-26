@@ -49,13 +49,22 @@ func _ready() -> void:
 	g.cash = 1000.0
 	sl.act.call(); sl.act.call()
 	ok("slot is busy while it turns", Coins.left(g) == 9)
-	await w(1.3)
+	await w(2.6)
 	for i in 12:
-		sl.act.call(); await w(1.1)
+		sl.act.call(); await w(2.6)
 	ok("ten coins a night", Coins.left(g) == 0, sl.desc.call())
 	var back := 0.0
 	for i in 400000: back += Coins.roll(randf())[0]
 	ok("slots pay back 90-95%", absf(back / 400000 - 0.925) < 0.02, back / 400000)
+	var wrong := 0
+	for x in Coins.TABLE + [[0, 0, ""]]:
+		for i in 4000:
+			var see := ""
+			for k in Coins.stops(x[2]): see += Coins.STRIP[k]
+			var pays := "3 bars" if see == "SSS" else "3 bells" if see == "BBB" else "3 plums" if see == "PPP" else "2 cherries" if see.begins_with("CC") and see != "CCC" else ""
+			if pays != x[2] or (x[2] == "" and (see.count("C") > 1 or (see[0] == see[1] and see[1] == see[2]))): wrong += 1
+	ok("drums show what is paid", wrong == 0, wrong)
+	ok("three drums and a lever were cut out", m.find_children("*", "Casino", true, false)[0].slot_parts.all(func(q): return q[0].get_surface_count() == 1 and q[0].surface_get_array_len(0) > 30))
 	# --- she
 	g.cash = 0.0
 	m.ask_seer()

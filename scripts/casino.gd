@@ -20,6 +20,8 @@ var pool_l: SpotLight3D
 var screens: Array = []
 var signs: Array = []
 var slot_on := [false, false, false]
+var drums := [] # for every old slot: its three drums and the lever
+var slot_parts := [] # the cut model, the same for all three
 
 func setup(main) -> void:
 	m = main
@@ -148,6 +150,7 @@ func things() -> void:
 		var tb: Node3D = m.prop("small_wooden_table_01", Vector3(x, 0, Z1 + 0.36), 1.0, 0, self)
 		tb.scale = Vector3(1.0, 1.0, 1.15)
 		var sl: Node3D = m.prop("vslot:vslot", Vector3(x, 0.532, Z1 + 0.36), 1.0, 0, self)
+		drums.append(cut_slot(sl))
 		m.prop("cstool:cstool", Vector3(x + [0.05, -0.04, 0.10][i], 0, Z1 + 1.02 + [0.0, 0.10, -0.03][i]), 0.86, [10, 80, 200][i], self)
 		m.wall_box(x - 0.33, x + 0.33, Z1, Z1 + 0.62, 0, 1.5)
 		m.solid(Vector3(x, 0.35, Z1 + 1.04), Vector3(0.36, 0.7, 0.36))
@@ -232,8 +235,72 @@ func slot_text() -> String:
 	var n := Coins.left(m.g)
 	return "No more coins today" if n <= 0 else "One coin, one spin.  %d left tonight" % n
 
-## One press: a coin in, the lever, a short wait, the answer. The lamp over it blinks when it pays.
-func old_slot(i: int, n: Node3D, lamp: OmniLight3D) -> void:
+## The model is one piece, but the drums and the lever in it are whole. Cut them loose so they can turn.
+const DRUM_Y := 0.4949
+const DRUM_Z := -0.0446
+const DRUM_X := [-0.0991, -0.0348, 0.0285]
+const DRUM_0 := [82.0, 82.0, -1.4] # degrees: where the strip begins on each drum
+const LEVER_AT := Vector3(0.20, 0.352, -0.045)
+
+func part_of(a: Vector3, b: Vector3, c: Vector3) -> int:
+	var lo := a.min(b).min(c)
+	var hi := a.max(b).max(c)
+	if lo.x > 0.1885 and lo.y > 0.28:
+		return 4
+	for i in 3:
+		if absf(lo.x - DRUM_X[i]) < 0.031 and absf(hi.x - DRUM_X[i]) < 0.031:
+			var on := true
+			for v in [a, b, c]:
+				on = on and absf(Vector2(v.y - DRUM_Y, v.z - DRUM_Z).length() - 0.1268) < 0.0015
+			if on:
+				return 1 + i
+	return 0
+
+func cut_slot(n: Node3D) -> Array:
+	var q: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+	if slot_parts.is_empty():
+		var src: Array = q.mesh.surface_get_arrays(0)
+		var pts: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+		var sets := []
+		for k in 5:
+			sets.append(PackedInt32Array())
+		for t in range(0, idx.size(), 3):
+			var k := part_of(pts[idx[t]], pts[idx[t + 1]], pts[idx[t + 2]])
+			for e in 3:
+				sets[k].append(idx[t + e])
+		for k in 5:
+			var arr := src.duplicate()
+			var at := Vector3.ZERO if k == 0 else (LEVER_AT if k == 4 else Vector3(DRUM_X[k - 1], DRUM_Y, DRUM_Z))
+			var moved := pts.duplicate()
+			for v in moved.size():
+				moved[v] -= at
+			arr[Mesh.ARRAY_VERTEX] = moved
+			arr[Mesh.ARRAY_INDEX] = sets[k]
+			var st := SurfaceTool.new()
+			st.create_from_arrays(arr)
+			st.deindex()
+			st.index()
+			st.set_material(q.mesh.surface_get_material(0))
+			slot_parts.append([st.commit(), at])
+	var out := []
+	for k in range(1, 5):
+		var d := MeshInstance3D.new()
+		d.mesh = slot_parts[k][0]
+		d.position = slot_parts[k][1]
+		d.layers = q.layers
+		q.add_child(d)
+		out.append(d)
+	q.mesh = slot_parts[0][0]
+	for c in 3:
+		out[c].rotation.x = drum_angle(c, randi() % 20)
+	return out
+
+func drum_angle(c: int, k: int) -> float:
+	return deg_to_rad(DRUM_0[c] + 18.0 * (k + 0.5) - 6.0) # level with the painted arrows
+
+## One press: a coin in, the lever, three drums that stop one by one, the answer. The lamp over it blinks when it pays.
+func old_slot(i: int, _n: Node3D, lamp: OmniLight3D) -> void:
 	if slot_on[i] or m.busy or m.picking or not m.in_run:
 		return
 	var g = m.g
@@ -246,18 +313,33 @@ func old_slot(i: int, n: Node3D, lamp: OmniLight3D) -> void:
 		return
 	slot_on[i] = true
 	var got := Coins.pull(g)
+	var stop := Coins.stops(got[1])
 	m.play("coin1", -8)
 	m.play("lever", -12, 1.25)
 	m.refresh()
 	pool.keep()
-	var x := n.position.x
-	var tw := create_tween()
-	for k in 6:
-		tw.tween_property(n, "position:x", x + (0.003 if k % 2 == 0 else -0.003), 0.06)
-	tw.tween_property(n, "position:x", x, 0.06)
-	for k in 3:
-		await get_tree().create_timer(0.32).timeout
-		m.play("stop", -14, 1.3)
+	var arm := create_tween().set_trans(Tween.TRANS_SINE)
+	arm.tween_property(drums[i][3], "rotation:x", 0.75, 0.16)
+	arm.tween_property(drums[i][3], "rotation:x", 0.0, 0.40).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.14).timeout
+	# two the same in the middle row and one to go: the last drum takes its time
+	var near: bool = Coins.STRIP[stop[0]] == Coins.STRIP[stop[1]]
+	for c in 3:
+		var d: MeshInstance3D = drums[i][c]
+		var from: float = fposmod(d.rotation.x, TAU)
+		var to: float = drum_angle(c, stop[c])
+		while to < from + TAU * (1.6 + 0.8 * c):
+			to += TAU
+		if c == 2 and near:
+			to += TAU
+		d.rotation.x = from
+		var secs: float = 0.75 + 0.32 * c + (0.65 if c == 2 and near else 0.0)
+		var tw := create_tween()
+		tw.tween_property(d, "rotation:x", to + 0.05, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func(): m.play("stop", -14, 1.3))
+		tw.tween_property(d, "rotation:x", to, 0.12).set_trans(Tween.TRANS_SINE)
+		if c == 2:
+			await tw.finished
 	slot_on[i] = false
 	if g != m.g or not m.in_run:
 		return

@@ -7,7 +7,7 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.12.2) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.12.3) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
 | Laba versija 0.12 | zars `v0.12`; `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
@@ -65,6 +65,12 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Vecajiem automatiem zale griezas isti rulli un kustas svira (`cut_slot()` casino.gd: rulli izgriezti no pasa modela). Rulli rada tiesi to, ko samaksa (`Coins.stops`), linija ir pie bultinam uz korpusa
 - Ja pirmie divi rulli sakrit, tresais griezas ilgak. Izmaksa ta pati: 92%. "3 sevens" tagad ir "3 bars", jo septitnieku uz ruliem nav
 - Draugs QUINN666 ir uzaicinats GitHub repo
+
+## 0.12.3 (27.12.)
+
+- Galvena izvelne: lietotajam nepatika pogas un parak daudz teksta. Galvena poga ir emaljas zime (`plate.png`, izgriezta no CLOSED zimes ar `tools/plate.py`), parejas ir tikai lieli vardi bez linijam
+- Izmests: apakstitrs, siers, lielakais laimests, "opens". Palika atslegas un "Best: night N". Atslegu paskaidrojums redzams jaunam speletajam vai uzbraucot ar peli
+- Bultinas un Enter strada izvelne. Tests: `play.sh <projekts> menu_test`
 
 ## Ka testet
 

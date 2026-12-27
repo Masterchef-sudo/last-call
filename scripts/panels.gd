@@ -182,7 +182,7 @@ func _up() -> void:
 func _things() -> void:
 	for i in 2:
 		var on := daily == (i == 1)
-		var b := btn(["Items: yours to keep", "Every day: used at once"][i], Rect2(40 + i * 166, 52, 160, 22), func():
+		var b := btn(["Items: yours to keep", "Every day: you use them up"][i], Rect2(40 + i * 166, 52, 160, 22), func():
 			daily = i == 1
 			m.play("click", -12)
 			draw_board())

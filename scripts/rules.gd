@@ -189,7 +189,7 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight"]
+const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "drinks_tonight"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
 var fed := 0
@@ -215,6 +215,12 @@ var bet := {}
 var used := 0
 var idea_used := false
 var free_tonight := 0
+## The night is paid and a free item still waits on the bar. Saved, so Continue goes on from there.
+var gift := false
+var gifts: Array = []
+## The last night you got your reward for. Nobody gets it twice.
+var paid_night := 0
+var drinks_tonight := 0
 var rng := RandomNumberGenerator.new()
 var night := 1
 var cash := 10.0
@@ -447,6 +453,9 @@ func start_night() -> void:
 	idea_used = false
 	glasses_used = false
 	free_tonight = 0
+	gift = false
+	gifts = []
+	drinks_tonight = 0
 	wins_tonight = 0
 	streak = 0
 	bought = {}
@@ -932,6 +941,7 @@ func buy(k: String) -> bool:
 	bought[k] = bought.get(k, 0) + 1
 	if k in ["beer", "vodka"]:
 		stats.drinks += 1
+		drinks_tonight += 1
 	match k:
 		"beer":
 			spins += 2 if has("goblet") else 1
@@ -968,6 +978,7 @@ func oldest() -> int:
 func drink_bottle(i := -1) -> bool:
 	bottles.pop_at(i if i >= 0 else oldest())
 	stats.drinks += 1
+	drinks_tonight += 1
 	add_mult(3.0)
 	return add_drunk(4)
 
@@ -1036,7 +1047,7 @@ func guest_deal() -> Array:
 		"duck": return ["+%s now. Debt +%s." % [_m(n), _m(ceilf((n * 1.4)))], "BORROW %s" % _m(n), debt > 0]
 		"head":
 			n = bones_bet()
-			return ["Bet %s. Win in 2 spins and get %s." % [_m(n), _m(n * 3)], "BET %s" % _m(n), n >= 1 and spins >= 1 and bet.is_empty()]
+			return ["Bet %s. Win %s and get %s." % [_m(n), "in 2 spins" if spins > 1 else "your last spin", _m(n * 3)], "BET %s" % _m(n), n >= 1 and spins >= 1 and bet.is_empty()]
 		"horse": return ["A beer for him. You get %s." % { "smokes": "3 smokes", "luck": "+2x on your next win", "spin": "2 spins", "health": "3 health" }[guest.x], "BUY BEER %s" % _m(n), cash >= n]
 		"gnome": return ["A closed box with an item. Often a good one.", "BUY BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and not has(guest.x)]
 		"lion": return ["He pays %s for your %s." % [_m(n), TRINKETS[guest.x][0]], "SELL %s" % _m(n), has(guest.x)]
@@ -1059,7 +1070,7 @@ func guest_no() -> String:
 			return "No spins left. A beer gives you one." if spins < 1 else "You have no money to bet."
 		"lion": return "You sold it already."
 		"bull": return "You have no bottle. The still makes them."
-		"elephant": return "You are too weak. A lime gives 3 health."
+		"elephant": return "You are too weak." + ("" if lime_used else " A lime gives 3 health.")
 		"gnome":
 			if has(guest.x): return "You already have what is in it."
 			if trinkets.size() >= slots(): return "No space. Sell an item first."
@@ -1081,7 +1092,7 @@ func take_deal() -> String:
 			n = bones_bet()
 			cash -= n
 			bet = { "n": n, "left": 2 }
-			return "The bet is on. Win in 2 spins."
+			return "The bet is on. Win in 2 spins." if spins > 1 else "The bet is on. Win your last spin."
 		"horse":
 			cash -= n
 			match guest.x:

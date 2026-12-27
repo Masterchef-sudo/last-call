@@ -1631,9 +1631,9 @@ func price_card(title: String, z: float) -> Label3D:
 ## A card that stands in front of a free item: its name and what it does, so nobody has to guess.
 func gift_card(id: String, z: float, w: float) -> Node3D:
 	w = minf(w, 0.40)
-	var a := note3("", Vector3(-1.600, 1.118, z), 90, w, 0.130, 40, hud.f20)
+	var a := note3("", Vector3(-1.592, 1.098, z), 90, w, 0.130, 40, hud.f20)
 	var c: Node3D = a.get_parent()
-	c.rotate_object_local(Vector3.RIGHT, -0.30)
+	c.rotate_object_local(Vector3.RIGHT, -0.72)
 	var room := (w - 0.02) / 0.0005
 	a.text = Rules.TRINKETS[id][0]
 	a.modulate = Hud.GOLD
@@ -1837,7 +1837,7 @@ func build_bar() -> void:
 				m.set_surface_override_material(i, bm)
 	# what is what: things that stay with you on the left, things you use up on the right
 	bar_sign("ITEMS:  yours to keep, they work every night", 0.53, 0.64, false)
-	bar_sign("EVERY DAY:  drinks and smokes, used at once", -0.305, 0.86, false)
+	bar_sign("EVERY DAY:  drinks and smokes, you use them up", -0.305, 0.86, false)
 	bar_sign("FREE ITEM:  TAKE ONE", 0.12, 1.30, true)
 	# the same card as for the goods, in front of the till
 	till_label = price_card("GO HOME", -0.845)
@@ -2463,6 +2463,10 @@ func continue_run() -> void:
 	player.place(BAR_SPOT, -PI / 2)
 	set_view("walk", 1.2)
 	await wait(1.2)
+	if g.gift:
+		await pick_trinket()
+		next_night()
+		return
 	hud.night_card("Night %d" % g.night, [["Debt: %s" % Hud.money(g.debt), Hud.CREAM]])
 	show_guest(false)
 	busy = false
@@ -3602,14 +3606,20 @@ func open_drawer() -> void:
 	drawer_tw.tween_property(drawer, "position:z", drawer_z, 0.45).set_ease(Tween.EASE_IN_OUT)
 
 func night_over() -> void:
-	if g.bought.get("beer", 0) + g.bought.get("vodka", 0) == 0:
+	if g.drinks_tonight == 0:
 		dare_note("dry")
 	to_vince()
-	g.cash += g.tip()
-	run_cheese += g.night
-	save.cheese = int(save.cheese) + g.night
-	save.best = maxi(int(save.best), g.night)
-	store_save()
+	if not g.bet.is_empty():
+		g.bet = {}
+		hud.note("Bet lost.")
+	if g.paid_night != g.night:
+		g.paid_night = g.night
+		g.cash += g.tip()
+		run_cheese += g.night
+		save.cheese = int(save.cheese) + g.night
+		save.best = maxi(int(save.best), g.night)
+		store_save()
+		save_run()
 	goal("night1")
 	if g.night >= 8: goal("night8")
 	if g.night >= 12: goal("night12")
@@ -3618,6 +3628,7 @@ func night_over() -> void:
 		if not g.deed_done:
 			g.deed_done = true
 			await win_deed()
+			save_run()
 			var r := await hud.ask("YOU WON A KEY", "The key is yours. Go home, or stay? The debt gets much bigger.", ["GO HOME", "STAY"], -1)
 			if r == 0:
 				await walk_out()
@@ -3629,6 +3640,10 @@ func night_over() -> void:
 				return
 	drop_bottle()
 	g.end_night()
+	g.guest = {} # the booth is empty until tomorrow
+	g.gift = true
+	g.gifts = g.offers()
+	save_run()
 	await pick_trinket()
 	next_night()
 
@@ -3645,7 +3660,6 @@ func found(id: String) -> void:
 
 func pick_trinket() -> void:
 	picking = true
-	g.guest = {} # the booth is empty until tomorrow
 	show_guest(false)
 	refresh()
 	for s in bar_signs:
@@ -3659,7 +3673,7 @@ func pick_trinket() -> void:
 	gift_root = Node3D.new()
 	add_child(gift_root)
 	gift_l = omni(Vector3(-1.45, 1.62, 0.12), Color(1.0, 0.80, 0.45), 0.0, 1.7)
-	var of := g.offers()
+	var of := g.gifts
 	var gap := 0.5 if of.size() < 4 else 0.36
 	for o in of:
 		var n := stand(prop(PROP[o][0], Vector3(-1.76, 1.06, z), PROP[o][1] * 1.25, 70), 0.33)
@@ -3727,6 +3741,7 @@ func win_deed() -> void:
 	if first:
 		save.asc = int(save.asc) + 1
 	store_save()
+	save_run()
 	goal("key")
 	if int(save.asc) >= Rules.PIECES: goal("owner")
 	show_deed(true)
@@ -4052,7 +4067,7 @@ func use() -> void:
 
 ## While the free item waits on the bar nothing else works. It still answers and says why.
 func closed(h) -> bool:
-	return picking and not (h.has("offer") or h == vince_hot or h.has("own"))
+	return picking and not (h.has("offer") or h == vince_hot or h.has("own") and g.trinkets.size() >= g.slots())
 
 func to_gifts() -> void:
 	play("click", -10)

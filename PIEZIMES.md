@@ -7,9 +7,9 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.12.1) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.13) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Laba versija 0.12 | zars `v0.12`; `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
+| Jaunaka versija 0.13 | zars `v0.13` (no `v0.12`); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka versija ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 
 Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos nelieto).
@@ -33,6 +33,19 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Vince runa par daudz; skanas, kas atkartojas; dzezs
 - nudge, milziga gumijas pile, steampunk zurka
 - nepalaid neko vina datora: dod tikai mapes celu Win+R
+
+## 0.13 (27.12., lietotaja saraksts)
+
+- "NPC un kazino nakamaja diena nestrada": pec samaksas spele gaida, kamer panem bezmaksas mantu no bara, un viss cits klusedams bija izslegts. Tagad mantas izgaismotas, zime FREE ITEM, norade ekrana, un klikskis jebkur citur aizved pie bara
+- Saglabasana atceras so posmu (`gift`, `gifts`, `paid_night` faila rules.gd): atslegu, sieru un dzeramnaudu vienu nakti dod tikai reizi
+- Viesi: ja nevar, pasaka kapec. Skelets pienem ari mazaku likmi un pedejo griezienu
+- Kandzas kartite pie aparata (`still_card`), ar pudeli roka saraksts pa kreisi (`bottle_help`)
+- Griezieni: liels skaitlis augsa pa labi un uz SPIN pogas, kamera tuvak rulliem
+- Health un drunk: `_gauge` faila hud.gd, bildes no menu.png. Redzami tikai, kad ir ko teikt
+- Bars divas dalas: ITEMS (paliek) un EVERY DAY (izlieto); tas pats izvelnes cilne Items. Bildes: `tools/goods_icons.gd`
+- Ruletes skana no istiem ierakstiem: `tools/roulette_sound.py` (sitieni sakrit ar bumbinas lecieniem)
+- Zaudejot, mantu izveles kartitem ir bilde un apraksts (`keep_cards`)
+- Testi: `play.sh <projekts> hover` (viss reage uz krustinu, viesi, bezmaksas manta), `gift_save` (iziet un Continue)
 
 ## 0.12: kas izdarits
 

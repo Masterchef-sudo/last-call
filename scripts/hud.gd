@@ -235,12 +235,14 @@ func _draw_pips() -> void:
 	if g == null:
 		return
 	var y := 326.0
-	if g.drunk > 0:
+	if speech.visible:
+		pass # the talk box needs this corner
+	elif g.drunk > 0:
 		var m := g.blackout_at()
 		var near := g.drunk >= m - 3
 		_gauge(12, y, "Drunk", "%d / %d" % [g.drunk, m] + ("   almost asleep" if near and not speech.visible else ""), vis_drunk / m, m, Color("d98a1f"), near)
 		y -= 34.0
-	if g.health < g.health_max:
+	if g.health < g.health_max and not speech.visible:
 		_gauge(2, y, "Health", "%d / %d" % [g.health, g.health_max], vis_health / g.health_max, g.health_max, Color("b8322a"), g.health <= 3)
 	# every smoke you own, as a real cigarette
 	var n := mini(g.cigs, 14)
@@ -438,9 +440,9 @@ func spent(v: float) -> void:
 		return
 	var l := float_label(18, RED, f40)
 	l.text = "-%s" % money(v)
-	put(l, Rect2(16, 72, 200, 24), stats)
+	put(l, Rect2(16, 88, 200, 24), stats)
 	var tw := create_tween()
-	tw.tween_property(l, "position:y", 90.0, 1.5)
+	tw.tween_property(l, "position:y", 106.0, 1.5)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.6).set_delay(0.9)
 	tw.tween_callback(l.queue_free)
 
@@ -520,7 +522,7 @@ func _process(dt: float) -> void:
 		if g.asleep:
 			bits.append("Vince sleeps")
 		if g.bet.size() > 0:
-			bits.append("bet: %d spins" % g.bet.left)
+			bits.append("bet: %s" % ("last chance" if g.bet.left <= 0 else ("1 spin" if g.bet.left == 1 else "%d spins" % g.bet.left)))
 		extra_l.text = ",  ".join(bits)
 		pips.queue_redraw()
 		cross.queue_redraw()

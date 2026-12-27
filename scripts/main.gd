@@ -231,8 +231,9 @@ var pause_ui := Control.new()
 var mouse_again := true
 var title_keys: Array = []
 var menu_col := VBoxContainer.new()
-var best_ui := Control.new()
-var up_btn: Button
+var best_l: Label
+var new_plate: Button
+var new_word: Button
 var menu_btn: Button
 var save := { "best": 0, "keep": "", "asc": 0, "cheese": 0, "perks": {}, "owner": false, "kit": "regular", "kits": ["regular"], "seen": [], "wins": 0, "goals": [] }
 var tried_smoke_hint := false
@@ -2098,64 +2099,45 @@ func build_title() -> void:
 		var a := hud.label(42, Hud.INK, hud.title_font)
 		a.text = w[0]
 		hud.put(a, Rect2(40, w[1], 214, 44), title_ui)
-	var b := hud.label(13, Hud.INK)
-	b.text = "You owe money to a rat."
-	hud.put(b, Rect2(41, 98, 230, 18), title_ui)
-	# five keys: the whole goal of the game in one row
+	# five keys: the whole goal of the game in one row. Point at them and they tell you what they are for.
 	for i in 5:
-		var k := hud.menu_icon(10, Rect2(39 + i * 42, 113, 40, 40), title_ui)
-		title_keys.append(k)
+		title_keys.append(hud.menu_icon(10, Rect2(39 + i * 42, 96, 40, 40), title_ui))
 	level_l = hud.label(11, Hud.FADED)
-	hud.put(level_l, Rect2(41, 149, 230, 30), title_ui)
-	cont_btn = hud.big_button("Continue", continue_run)
-	menu_col.position = Vector2(34, 184)
-	menu_col.size = Vector2(212, 150)
+	hud.put(level_l, Rect2(41, 138, 270, 16), title_ui)
+	var over := Control.new()
+	hud.put(over, Rect2(39, 98, 210, 36), title_ui)
+	over.mouse_entered.connect(func(): level_l.show())
+	over.mouse_exited.connect(func(): level_l.visible = int(save.asc) == 0)
+	menu_col.position = Vector2(34, 164)
+	menu_col.size = Vector2(212, 160)
 	menu_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	menu_col.add_theme_constant_override("separation", 2)
+	menu_col.add_theme_constant_override("separation", 1)
 	title_ui.add_child(menu_col)
-	up_btn = hud.big_button("Upgrades", func(): panels.open_board("up"))
-	for x in [cont_btn, hud.big_button("New game", func(): panels.open_board("who")), up_btn, hud.big_button("Settings", toggle_pause), hud.big_button("Test mode", start_test), hud.big_button("Quit", func(): get_tree().quit())]:
+	var fresh := func(): panels.open_board("who")
+	cont_btn = hud.plate_button("Continue", continue_run)
+	new_plate = hud.plate_button("New game", fresh)
+	new_word = hud.word_button("New game", fresh)
+	for x in [cont_btn, new_plate, new_word, hud.word_button("Upgrades", func(): panels.open_board("up")), hud.word_button("Settings", toggle_pause), hud.word_button("Test mode", start_test), hud.word_button("Quit", func(): get_tree().quit())]:
 		menu_col.add_child(x)
-	# the best night, bottom right
-	best_ui.size = Vector2(230, 120)
-	best_ui.position = Vector2(394, 236)
-	best_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_ui.add_child(best_ui)
-	hud.paper(Rect2(6, -8, 236, 136), best_ui)
-	for x in [["best", 30, Hud.CREAM, 18, 38, hud.f40], ["cap", 11, Hud.FADED, 6, 16, null], ["top", 13, Hud.GOLD, 56, 18, null], ["next", 11, Hud.FADED, 74, 32, null]]:
-		var l := hud.label(x[1], x[2], x[5])
-		l.name = x[0]
-		hud.put(l, Rect2(20, x[3], 204, x[4]), best_ui, HORIZONTAL_ALIGNMENT_RIGHT)
-	best_ui.get_node("next").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		x.pressed.connect(func(): play("click", -10))
+	best_l = hud.label(13, Hud.FADED)
+	hud.put(best_l, Rect2(420, 332, 204, 18), title_ui, HORIZONTAL_ALIGNMENT_RIGHT)
 	title_refresh()
 
 func title_refresh() -> void:
 	cont_btn.visible = false
 	if FileAccess.file_exists(RUN):
 		var fr := FileAccess.open(RUN, FileAccess.READ)
-		var r = fr.get_var() if fr else null
-		cont_btn.visible = r is Dictionary
-		if r is Dictionary:
-			hud.sub(cont_btn, "night %d,  %s" % [int(r.g.get("night", 1)), Hud.money(float(r.g.get("cash", 0)))])
+		cont_btn.visible = fr != null and fr.get_var() is Dictionary
+	new_plate.visible = not cont_btn.visible
+	new_word.visible = cont_btn.visible
 	show_deed()
 	var n := mini(int(save.asc), 5)
 	for i in 5:
 		title_keys[i].modulate = Color.WHITE if i < n else Color(0.55, 0.52, 0.48, 0.9)
-	level_l.text = "The bar is yours. You can still play." if save.owner else ("%d / 5 keys\n" % n + "Pay 5 nights = 1 key.  5 keys = your bar.")
-	hud.sub(up_btn, "%d cheese" % int(save.cheese) if int(save.cheese) > 0 else "")
-	var best := int(save.best)
-	best_ui.visible = best > 0
-	best_ui.get_node("cap").text = "YOUR BEST NIGHT"
-	best_ui.get_node("best").text = "NIGHT %d" % best
-	var top := float(save.get("top", 0))
-	best_ui.get_node("top").text = "Biggest win: %s" % Hud.money(top) if top > 0 else ""
-	var nx := ""
-	for j in range(best + 1, 12):
-		var o := Rules.opens(j)
-		if o.size() > 0:
-			nx = "Night %d opens:\n%s" % [j, " and ".join(o.map(func(s): return s.to_lower()))]
-			break
-	best_ui.get_node("next").text = nx
+	level_l.text = "The bar is yours. You can still play." if save.owner else "Pay 5 nights = 1 key.  5 keys = your bar."
+	level_l.visible = n == 0
+	best_l.text = "Best: night %d" % int(save.best) if int(save.best) > 0 else ""
 
 func build_pause() -> void:
 	pause_ui.size = Vector2(640, 360)
@@ -2265,6 +2247,7 @@ func watch_fps(dt: float) -> void:
 
 func toggle_pause() -> void:
 	pause_ui.visible = not pause_ui.visible
+	menu_col.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if pause_ui.visible else Control.FOCUS_BEHAVIOR_INHERITED
 	menu_btn.visible = in_run
 
 # ---------------------------------------------------------------- flow
@@ -3891,6 +3874,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.physical_keycode == KEY_F2:
 			test.report()
 			return
+	# the arrow keys wake up the menu
+	if title_ui.visible and not panels.visible and not pause_ui.visible and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")):
+		if get_viewport().gui_get_focus_owner() == null:
+			(cont_btn if cont_btn.visible else new_plate).grab_focus()
+		return
 	if e.is_action_pressed("ui_cancel"):
 		if test.visible:
 			test.hide()
@@ -3935,7 +3923,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					hud.click()
 				elif title_ui.visible:
 					if not panels.visible:
-						panels.open_board("who")
+						(cont_btn if cont_btn.visible else new_plate).pressed.emit()
 				elif view == "roulette":
 					rou.spin()
 				elif view == "pool":

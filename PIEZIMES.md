@@ -7,7 +7,7 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (jaunakais: `Last Call_v1.exe`; LastCall.exe = vecais 0.12.1) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (jaunakais: `Last Call_v1.exe`; LastCall.exe = vecais 0.12.3) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
 | Jaunakais kods | zars `v0.12` (0.12, 0.12.1, v1); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
@@ -60,6 +60,18 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Viesiem bez kajam ielikti biksu modeli (`legs()`), Pete rokas vairs nekaras lidz gridai
 - Tests: `play.sh <projekts> items`
 
+## 0.12.2 (27.12.)
+
+- Vecajiem automatiem zale griezas isti rulli un kustas svira (v1 to aizstaj ar `oldslot.gd`). Rulli rada tiesi to, ko samaksa (`Coins.stops`), linija ir pie bultinam uz korpusa
+- Ja pirmie divi rulli sakrit, tresais griezas ilgak. Izmaksa ta pati: 92%. "3 sevens" tagad ir "3 bars", jo septitnieku uz ruliem nav
+- Draugs QUINN666 ir uzaicinats GitHub repo
+
+## 0.12.3 (27.12.)
+
+- Galvena izvelne: lietotajam nepatika pogas un parak daudz teksta. Galvena poga ir emaljas zime (`plate.png`, izgriezta no CLOSED zimes ar `tools/plate.py`), parejas ir tikai lieli vardi bez linijam
+- Izmests: apakstitrs, siers, lielakais laimests, "opens". Palika atslegas un "Best: night N". Atslegu paskaidrojums redzams jaunam speletajam vai uzbraucot ar peli
+- Bultinas un Enter strada izvelne. Tests: `play.sh <projekts> menu_test`
+
 ## v1 (26.12. vakars, lietotaja saraksts)
 
 - **Vecos failus neparrakstit.** Katra jauna versija ir jauns fails: `Last Call_v1.exe`, `Last Call_v2.exe` utt.
@@ -69,6 +81,9 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Zilniece: `seer.gd`. Dziva sieviete aiz stikla, 3 taro kartis (1909). Pirma ir atverta: nem to vai risko ar aizvertu. 12 kartis
 - Dzerusam roka trapa slikti: `toss.gd`, `miss()` no 3 dzerieniem, lidz 70%. Moneta krit uz gridas, to var pacelt
 - Test mode: poga sakuma ekrana, F1 panelis, F2 bilde + teksts mape `test_reports`. Isto saglabajumu neaiztiek (`testmode.gd`)
+
+- Izvelnes jaunais izskats no 0.12.3 paturets, klat vards "Test mode"
+- Parbaudei: programmatiska Vulkan bildes reizem ir melni laukumi (zales ReflectionProbe). Ta bija ari 0.12.1; uz istas videokartes nav redzets. Bildem to paslepj (`shots_body.gd`), bet, ja lietotajs redz melnus laukumus zale, vaina ir tur
 
 ## Ka testet
 

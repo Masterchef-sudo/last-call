@@ -151,22 +151,72 @@ func menu_icon(i: int, r: Rect2, parent: Control) -> TextureRect:
 	put(t, r, parent)
 	return t
 
-## A full row of the menu. The whole row reacts to the mouse, with a small note on the right.
-func big_button(text: String, act: Callable) -> Button:
-	var b := button(text, act)
-	b.custom_minimum_size = Vector2(212, 26)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 16)
-	var n := label(11, FADED)
-	n.name = "sub"
-	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	put(n, Rect2(96, 1, 108, 26), b, HORIZONTAL_ALIGNMENT_RIGHT)
-	b.mouse_entered.connect(func(): n.add_theme_color_override("font_color", BLACK))
-	b.mouse_exited.connect(func(): n.add_theme_color_override("font_color", FADED))
+## The first thing to press in the menu: a small enamel sign, like the one on the door.
+func plate_button(text: String, act: Callable) -> Button:
+	var b := menu_button(act, Vector2(212, 44))
+	var pic := TextureRect.new()
+	pic.texture = load("res://assets/tex/plate.png")
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(pic, Rect2(0, 0, 212, 44), b)
+	var l := label(18, INK, f40)
+	l.text = text
+	l.name = "word"
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	put(l, Rect2(0, 0, 212, 43), b, HORIZONTAL_ALIGNMENT_CENTER)
+	b.pivot_offset = Vector2(106, 22)
+	var go := func(on: bool):
+		var t := menu_tween(b)
+		t.tween_property(pic, "modulate", Color(1.45, 1.30, 1.20) if on else Color.WHITE, 0.10)
+		t.tween_property(b, "scale", Vector2.ONE * (1.035 if on else 1.0), 0.10)
+	light_up(b, go)
+	b.button_down.connect(func(): b.scale = Vector2.ONE * 0.97)
+	b.button_up.connect(func(): go.call(b.is_hovered() or b.has_focus()))
 	return b
 
-func sub(b: Button, s: String) -> void:
-	b.get_node("sub").text = s
+## The rest of the menu: one big word, no box and no line. It lights up and steps aside for the mouse.
+func word_button(text: String, act: Callable) -> Button:
+	var b := menu_button(act, Vector2(212, 27))
+	var l := label(16, INK, f40)
+	l.text = text
+	l.name = "word"
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	put(l, Rect2(8, 0, 200, 27), b)
+	var go := func(on: bool):
+		var t := menu_tween(b)
+		t.tween_property(l, "position:x", 16.0 if on else 8.0, 0.10)
+		t.tween_property(l, "modulate", Color(1.0, 0.80, 0.36) if on else Color.WHITE, 0.10)
+	light_up(b, go)
+	return b
+
+## Mouse and keyboard light the same thing, and only one thing at a time.
+func light_up(b: Button, go: Callable) -> void:
+	b.mouse_entered.connect(func():
+		var f := b.get_viewport().gui_get_focus_owner()
+		if f and f != b:
+			f.release_focus()
+		go.call(true))
+	b.mouse_exited.connect(func(): go.call(b.has_focus()))
+	b.focus_entered.connect(go.bind(true))
+	b.focus_exited.connect(func(): go.call(b.is_hovered()))
+	b.hidden.connect(go.bind(false))
+
+func menu_tween(b: Button) -> Tween:
+	if b.has_meta("tw") and b.get_meta("tw") is Tween and b.get_meta("tw").is_valid():
+		b.get_meta("tw").kill()
+	var t := b.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	b.set_meta("tw", t)
+	return t
+
+func menu_button(act: Callable, size: Vector2) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = size
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.pressed.connect(act)
+	return b
 
 ## An empty flat card. All of it can be clicked.
 func card_button(r: Rect2, parent: Control, act: Callable, picked := false) -> Button:

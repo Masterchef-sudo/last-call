@@ -14,9 +14,13 @@ const UP := 0.6
 ## The machine stands at the end of the hall behind the pub, this much behind the back wall.
 const DEEP := -5.0
 ## Places where you sit or lean over a table. Esc gets you up again.
-const SEATS := ["machine", "roulette", "pool"]
+const SEATS := ["machine", "roulette", "pool", "seer", "old0", "old1", "old2"]
 ## Top of the bar. Everything on it hangs on this one number.
 const BAR_Y := 1.80
+## Where the wrist is when the hand lies on the ball of the big lever.
+const LEVER_FROM := Vector3(0.665, -0.46, -0.68) # the shoulder, seen from the camera
+const LEVER_HOLD := Vector3(0.0, 0.082, 0.112)
+static var LEVER_HAND := Limb.hand(Vector3(-0.15, -0.30, -1.0), Vector3(-0.25, -1.0, 0.1))
 const VINCE_AT := Vector3(5.12, 2.16, 0.03)
 const VINCE_YAW := -PI / 2
 const BAR_SPOT := Vector3(3.62, 0.62, 0.0)
@@ -73,6 +77,11 @@ var hall := Casino.new()
 var pool: Pool
 var views := VIEWS.duplicate(true)
 var seer_used := false
+var me := Me.new()
+var toss := Toss.new()
+var test := TestMode.new()
+var run_over := false # after "you lost" nothing may write the run back
+var force_miss := -1 # test mode: 1 = the next coin misses, 0 = it does not
 var pay_icons: Array = []
 var new_sym := -1
 var tv_on := false
@@ -234,6 +243,7 @@ var guard_until := 0.0
 
 func _ready() -> void:
 	auto = OS.get_cmdline_user_args().size() > 0
+	Coins.force = -1
 	g.rng.randomize()
 	load_save()
 	setup_audio()
@@ -242,6 +252,8 @@ func _ready() -> void:
 	build_bar()
 	build_still()
 	build_extras()
+	add_child(toss)
+	toss.setup(self)
 	add_child(hall)
 	hall.setup(self)
 	pool = hall.pool
@@ -252,6 +264,8 @@ func _ready() -> void:
 	add_child(player)
 	player.place(BAR_SPOT, -PI / 2)
 	player.stepped.connect(func(): play("step%d" % randi_range(1, 5), -17, randf_range(0.9, 1.05)))
+	add_child(me)
+	me.setup(self)
 	set_view("title", 0.0)
 	var pl := CanvasLayer.new()
 	pl.layer = 5
@@ -272,6 +286,8 @@ func _ready() -> void:
 	hud.root.add_child(panels)
 	panels.setup(self)
 	build_pause()
+	hud.root.add_child(test)
+	test.setup(self)
 	refresh()
 
 func _notification(what: int) -> void:
@@ -291,6 +307,14 @@ func load_save() -> void:
 
 func store_save() -> void:
 	if auto:
+		return
+	if test.on: # only the settings go to the disk, nothing that you did in the test
+		var real = JSON.parse_string(FileAccess.get_file_as_string("user://save.json")) if FileAccess.file_exists("user://save.json") else null
+		if real is Dictionary:
+			real["cfg"] = cfg
+			var fr := FileAccess.open("user://save.json", FileAccess.WRITE)
+			if fr:
+				fr.store_string(JSON.stringify(real))
 		return
 	save["cfg"] = cfg
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
@@ -561,6 +585,12 @@ func hot(node: Node3D, center: Vector3, size: Vector3, v: String, title: Callabl
 	a.set_meta("h", h)
 	hots.append(h)
 	return h
+
+func drop_hot(h: Dictionary) -> void:
+	hots.erase(h)
+	if hovered == h:
+		hovered = null
+	h.area.queue_free()
 
 # ---------------------------------------------------------------- the orange line around things you can use
 
@@ -1591,6 +1621,7 @@ func build_machine() -> void:
 func press_anim(key: String) -> void:
 	var b: Dictionary = deck[key]
 	play("click", -4, 0.8)
+	me.tap(b.node.global_position)
 	var tw := create_tween()
 	tw.tween_property(b.node, "position:y", b.y - 0.007, 0.05)
 	tw.tween_property(b.node, "position:y", b.y, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -2083,7 +2114,7 @@ func build_title() -> void:
 	menu_col.add_theme_constant_override("separation", 2)
 	title_ui.add_child(menu_col)
 	up_btn = hud.big_button("Upgrades", func(): panels.open_board("up"))
-	for x in [cont_btn, hud.big_button("New game", func(): panels.open_board("who")), up_btn, hud.big_button("Settings", toggle_pause), hud.big_button("Quit", func(): get_tree().quit())]:
+	for x in [cont_btn, hud.big_button("New game", func(): panels.open_board("who")), up_btn, hud.big_button("Settings", toggle_pause), hud.big_button("Test mode", start_test), hud.big_button("Quit", func(): get_tree().quit())]:
 		menu_col.add_child(x)
 	# the best night, bottom right
 	best_ui.size = Vector2(230, 120)
@@ -2284,43 +2315,14 @@ func sit_pool() -> void:
 	pool.sit()
 	refresh()
 
-func seer_price() -> float:
-	return maxf(1.0, g.price("lime"))
+## A run that never touches the real save. The panel gives you money, nights, cards and so on.
+func start_test() -> void:
+	test.on = true
+	await start_run()
+	hud.note("Test mode. Nothing is saved.  F1: panel", 5.0)
 
-## Costs as much as a lime. Mostly good news, sometimes nothing at all.
-func ask_seer() -> void:
-	if seer_used:
-		await_guard("She sleeps. Come back tomorrow.")
-		return
-	if g.cash < seer_price():
-		await_guard("You need %s." % Hud.money(seer_price()))
-		return
-	g.cash -= seer_price()
-	seer_used = true
-	play("coin4", -6)
-	play("whoosh", -12, 0.6)
-	goal("fortune")
-	var says := ""
-	match g.rng.randi() % 6:
-		0:
-			g.add_mult(1.0)
-			says = "A big win is near.  Next win +1x"
-		1:
-			g.spins += 1
-			says = "You have more time.  +1 spin"
-		2:
-			g.cigs += 2
-			says = "I see smoke.  +2 smokes"
-		3:
-			g.health = mini(g.health_max, g.health + 2)
-			says = "You will live long.  Health +2"
-		4:
-			g.jackpot = roundf(g.jackpot * 1.1)
-			says = "I see gold.  Jackpot +10%"
-		5: says = "I see nothing.  No money back."
-	bark(says, "FORTUNE TELLER")
-	refresh()
-	pool.keep()
+func seer_price() -> float:
+	return maxf(1.0, roundf(g.price("lime") * 1.5))
 
 func stand_up() -> void:
 	if busy or not view in SEATS:
@@ -2329,12 +2331,17 @@ func stand_up() -> void:
 	play("creak", -14, 1.1)
 
 func leave_seat() -> void:
+	fast = false
 	if view == "roulette":
 		rou.leave()
 		player.place(Casino.WHEEL_AT + Vector3(-0.86, 0.02, 0), -PI / 2)
 	elif view == "pool":
 		pool.leave()
 		player.place(Casino.POOL_AT + Vector3(-0.3, 0.02, 1.12), 0.0)
+	elif view == "seer":
+		player.place(Casino.SEER_AT + Vector3(1.38, 0.02, 0), PI / 2)
+	elif view.begins_with("old"):
+		player.place(Vector3(hall.seat_of(view).position.x + 0.05, 0.02, Casino.Z1 + 1.62), 0.0)
 	else:
 		player.place(Vector3(0, 0.02, 0.35 + DEEP), 0.0)
 	set_view("walk")
@@ -2364,7 +2371,7 @@ func chat(text: String, chance := 1.0) -> void:
 	bark(text)
 
 func save_run() -> void:
-	if auto:
+	if auto or test.on or run_over:
 		return
 	var f := FileAccess.open(RUN, FileAccess.WRITE)
 	if f:
@@ -2376,7 +2383,7 @@ func keep_run() -> void:
 		save_run()
 
 func drop_run() -> void:
-	if FileAccess.file_exists(RUN) and not auto:
+	if FileAccess.file_exists(RUN) and not auto and not test.on:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN))
 
 func continue_run() -> void:
@@ -2389,9 +2396,12 @@ func continue_run() -> void:
 		title_refresh()
 		return
 	title_ui.hide()
+	run_over = false
+	hud.held = 0.0
 	g = Rules.new()
 	g.rng.randomize()
 	g.restore(d.g)
+	toss.found_later(g)
 	run_cheese = int(d.cheese)
 	hud.g = g
 	hud.shown_cash = g.cash
@@ -2412,6 +2422,8 @@ func reset_night_things() -> void:
 	till_rang = false
 	seer_used = false
 	pool.new_night()
+	hall.teller.reset()
+	toss.clear()
 	for d in darts:
 		d.queue_free()
 	darts.clear()
@@ -2483,6 +2495,8 @@ func use_radio() -> void:
 
 func start_run() -> void:
 	drop_run()
+	run_over = false
+	hud.held = 0.0
 	drop_bottle()
 	win_run = 0
 	title_ui.hide()
@@ -3064,17 +3078,28 @@ func smoke(c: int) -> void:
 	busy = true
 	clear_lines()
 	play("lighter", -2)
-	var c3 := cyl(Vector3(0.09, -0.09, -0.22), 0.004, 0.06, mat(Color(0.95, 0.92, 0.85)), cam)
-	c3.rotation = Vector3(1.2, 0.3, 0)
-	var em := cyl(Vector3(0, 0.031, 0), 0.0042, 0.006, glow(Color(1, 0.35, 0.08), 3.0), c3)
+	# a real one out of the pack: the filter is towards you, the fire is far
+	var c3 := Node3D.new()
+	cam.add_child(c3)
+	var pack: Node3D = load("res://assets/models/cigarette_pack.glb").instantiate()
+	var one: MeshInstance3D = pack.find_child("cigarette_pack_cigarette", true, false)
+	one.get_parent().remove_child(one)
+	one.owner = null
+	pack.free()
+	c3.add_child(one)
+	one.transform = Transform3D(Basis.IDENTITY, -one.get_aabb().get_center())
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var em := cyl(Vector3(0, -0.0388, 0), 0.0036, 0.0025, glow(Color(1, 0.30, 0.06), 1.6), c3)
 	em.name = "ember"
+	c3.rotation = Vector3(1.15, 0.35, 0)
+	c3.position = Vector3(0.18, -0.30, -0.26)
+	me.carry(c3, Vector3(0, 0.004, 0), Vector3(-0.72, 0.66, -0.20), Vector3(-0.10, -0.25, 0.95), "pinch", 0.112)
 	await wait(0.35)
 	play("sizzle", -10)
 	play("inhale", -10)
 	var tw := create_tween()
-	c3.position = Vector3(0.16, -0.22, -0.26)
 	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(c3, "position", Vector3(0.02, -0.055, -0.16), 0.55)
+	tw.tween_property(c3, "position", Vector3(0.035, -0.052, -0.215), 0.55)
 	await wait(0.7)
 	var puff := smoke_fx(Vector3.ZERO, 14, 0.12, 0.3, 0.15)
 	puff.one_shot = true
@@ -3084,8 +3109,10 @@ func smoke(c: int) -> void:
 	puff.reparent(cam)
 	puff.position = Vector3(0, -0.08, -0.3)
 	var tw2 := create_tween()
-	tw2.tween_property(c3, "position", Vector3(0.16, -0.26, -0.24), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw2.tween_callback(c3.queue_free)
+	tw2.tween_property(c3, "position", Vector3(0.18, -0.30, -0.26), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw2.tween_callback(func():
+		me.let_go()
+		c3.queue_free())
 	get_tree().create_timer(3.0).timeout.connect(puff.queue_free)
 	g.smoke_reel(c)
 	dare_note("smoke")
@@ -3235,6 +3262,7 @@ func gulp(node: Node3D, liquid := true) -> void:
 	c.rotation = Vector3(-0.25, 0, -0.2)
 	if liquid:
 		play("glass", -8)
+	me.carry(c, Vector3(0, 0.055 if liquid else 0.02, 0), Vector3(-0.62, 0.12, -0.78), Vector3(-0.80, 0.0, 0.60), "glass" if liquid else "pinch", 0.115 if liquid else 0.15)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(c, "position", Vector3(0, -0.17, -0.27), 0.45)
 	tw.parallel().tween_property(c, "rotation", Vector3(0.25, 0, 0), 0.45)
@@ -3245,6 +3273,7 @@ func gulp(node: Node3D, liquid := true) -> void:
 	tw.tween_property(c, "position", Vector3(0.12, -0.55, -0.35), 0.4)
 	tw.parallel().tween_property(c, "rotation", Vector3(0, 0, -0.3), 0.4)
 	await tw.finished
+	me.let_go()
 	c.queue_free()
 
 func blackout() -> void:
@@ -3569,6 +3598,7 @@ func night_over() -> void:
 				await walk_out()
 				return
 	drop_bottle()
+	toss.clear(true)
 	g.end_night()
 	await pick_trinket()
 	next_night()
@@ -3665,6 +3695,7 @@ func win_deed() -> void:
 
 func walk_out() -> void:
 	drop_run()
+	run_over = true
 	await finish("THE BAR IS YOURS" if save.owner else "YOU WON", "Night %d.  %s.  %d / 5 keys." % [g.night, Hud.money(g.cash), mini(int(save.asc), 5)])
 
 func show_deed(pop_last := false) -> void:
@@ -3688,6 +3719,7 @@ func lose(died: bool) -> void:
 		to_vince()
 		await vince(Lines.LOST[randi() % Lines.LOST.size()])
 	drop_run()
+	run_over = true
 	if g.trinkets.size() > 0:
 		var pick := g.trinkets.slice(-3)
 		var opts := []
@@ -3726,6 +3758,9 @@ func finish(a: String, b: String) -> void:
 		y += x[4]
 	hud.put(hud.button("Back to the menu", func(): hud.chosen.emit(0)), Rect2(220, 234, 200, 26), u)
 	await hud.chosen
+	if test.on: # a fresh start with the real save
+		get_tree().reload_current_scene()
+		return
 	u.queue_free()
 	g = Rules.new()
 	hud.g = g
@@ -3849,8 +3884,17 @@ func short(v: float) -> String:
 	return Hud.money(v)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and test.on:
+		if e.physical_keycode in [KEY_F1, KEY_QUOTELEFT]:
+			test.toggle()
+			return
+		if e.physical_keycode == KEY_F2:
+			test.report()
+			return
 	if e.is_action_pressed("ui_cancel"):
-		if panels.visible:
+		if test.visible:
+			test.hide()
+		elif panels.visible:
 			panels.close()
 		elif pause_ui.visible:
 			toggle_pause()
@@ -3862,7 +3906,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			toggle_pause()
 		return
-	if pause_ui.visible or panels.visible:
+	if pause_ui.visible or panels.visible or test.visible:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if view == "walk" and (not busy or not hud.speech.visible):
@@ -3896,6 +3940,10 @@ func _unhandled_input(e: InputEvent) -> void:
 					rou.spin()
 				elif view == "pool":
 					return
+				elif view.begins_with("old"):
+					hall.seat_of(view).pull()
+				elif view == "seer":
+					hall.teller.ask()
 				else:
 					pull()
 			KEY_Q:
@@ -3937,19 +3985,32 @@ func use() -> void:
 	elif hover_reel >= 0:
 		smoke(hover_reel)
 
+## What the mouse points at.
+func ray_hot(from: Vector3, dir: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * (2.3 if view == "walk" else 6.0))
+	q.collision_mask = 1 | ((8 if g.still_open() else 24) if view == "walk" else 0)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	# boxes of another view (the whole cabinet, for example) must not stand in the way of the small things
+	for i in 8:
+		if r.is_empty() or r.collider.get_meta("h").view == view or (view == "walk" and r.collider.get_meta("h").view == "machine"):
+			break
+		var ex := q.exclude
+		ex.append(r.rid)
+		q.exclude = ex
+		r = get_world_3d().direct_space_state.intersect_ray(q)
+	return r
+
 func update_hover() -> void:
 	var h = null
 	var hud_own = null
 	hover_reel = -1
-	if not busy and not hud.speech.visible and not pause_ui.visible and not panels.visible and (view == "walk" or get_viewport().gui_get_hovered_control() == null):
+	if not busy and not hud.speech.visible and not pause_ui.visible and not panels.visible and not test.visible and (view == "walk" or get_viewport().gui_get_hovered_control() == null):
 		var m := get_viewport().get_mouse_position() if view != "walk" else Vector2(get_viewport().get_visible_rect().size / 2)
 		var from := cam.global_position
 		var dir := cam.project_ray_normal(m)
-		var q := PhysicsRayQueryParameters3D.create(from, from + dir * (2.3 if view == "walk" else 6.0))
-		q.collision_mask = 1 | ((8 if g.still_open() else 24) if view == "walk" else 0)
-		q.collide_with_areas = true
-		q.collide_with_bodies = false
-		var r := get_world_3d().direct_space_state.intersect_ray(q)
+		var r := ray_hot(from, dir)
 		if view == "roulette":
 			rou.hover(from, dir)
 		elif view == "pool":
@@ -3998,8 +4059,8 @@ func update_hover() -> void:
 
 func _process(dt: float) -> void:
 	t += dt
-	var sp: bool = hud.speech.visible or panels.visible
-	var want_mouse := Input.MOUSE_MODE_CAPTURED if view == "walk" and in_run and not pause_ui.visible and not panels.visible and not (sp and not hud.waiting) else Input.MOUSE_MODE_VISIBLE
+	var sp: bool = hud.speech.visible or panels.visible or test.visible
+	var want_mouse := Input.MOUSE_MODE_CAPTURED if view == "walk" and in_run and not pause_ui.visible and not panels.visible and not (sp and not hud.waiting) and not test.visible else Input.MOUSE_MODE_VISIBLE
 	if (Input.mouse_mode != want_mouse or mouse_again) and not auto:
 		mouse_again = false
 		Input.mouse_mode = want_mouse
@@ -4011,7 +4072,9 @@ func _process(dt: float) -> void:
 		cam.fov = lerpf(walk_fov, 68.0, walk_t)
 	hud.cross.visible = view == "walk" and in_run and not sp
 	hud.cross_hot = hovered != null
-	hud.tip_side = view in ["machine", "spin"]
+	hud.tip_side = view in ["machine", "spin"] or view.begins_with("old") or view == "seer"
+	hud.tip_x = 95.0 if view.begins_with("old") else 0.0
+	hands_idle()
 	hud.set_hint(objective())
 	update_hover()
 	life(dt)
@@ -4089,6 +4152,16 @@ func _process(dt: float) -> void:
 	skel.set_bone_pose_rotation(head_i, (par.inverse() * hb).get_rotation_quaternion())
 	cig_smoke.global_position = cig_tip.global_position
 
+## At a machine your hand rests on its lever and goes down with it.
+func hands_idle() -> void:
+	if not in_run or me.taken():
+		return
+	if view in ["machine", "spin"]:
+		var ball: MeshInstance3D = lever.get_node("LevBall")
+		me.rest_on(func(): return ball.global_transform * ball.get_aabb().get_center() + LEVER_HOLD, LEVER_HAND, LEVER_FROM)
+	elif view.begins_with("old"):
+		hall.seat_of(view).hold(0.2)
+
 ## Display, button lamps and the coin slot.
 func machine_lights() -> void:
 	if in_run and view == "machine" and not busy and t > idle_t:
@@ -4124,6 +4197,10 @@ func objective() -> String:
 		return "Hold the mouse, let go to hit.  Shots: %d" % pool.shots if pool.playing else ""
 	if carry:
 		return "Right click: drink it"
+	if view.begins_with("old"):
+		return "Space: pull     Esc: leave"
+	if view == "seer":
+		return "Take one card" if not hall.teller.deal.is_empty() else ("Space: coin in     Esc: leave" if not seer_used else "Esc: leave")
 	if view == "machine":
 		if g.night == 1 and g.used < 2:
 			return "Space: spin     Esc: stand up"

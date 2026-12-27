@@ -2,24 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdbhes8r8i787"
-path.s3tc="res://.godot/imported/vslot_Image_1.png-07b6fb4559cab00bfa3654310c39b0ae.s3tc.ctex"
+uid="uid://c6yfkqpop6sub"
+path="res://.godot/imported/empress.jpg-544d972b2d64298fb945df1f01a667ad.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-generator_parameters={
-"md5": "f630dae6dba232de2a64fd47eefede9e"
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/vslot_Image_1.png"
-dest_files=["res://.godot/imported/vslot_Image_1.png-07b6fb4559cab00bfa3654310c39b0ae.s3tc.ctex"]
+source_file="res://assets/tarot/empress.jpg"
+dest_files=["res://.godot/imported/empress.jpg-544d972b2d64298fb945df1f01a667ad.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=512
+process/size_limit=0
 detect_3d/compress_to=1

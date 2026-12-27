@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ddw4pq3b55ftm"
-path="res://.godot/imported/vslot.glb-c76750485777603ac4898988ea2aecd4.scn"
+uid="uid://cy6f4l36l03wq"
+path="res://.godot/imported/me.glb-adb0b2af2d341c518ed33bad8fc5907f.scn"
 
 [deps]
 
-source_file="res://assets/models/vslot.glb"
-dest_files=["res://.godot/imported/vslot.glb-c76750485777603ac4898988ea2aecd4.scn"]
+source_file="res://assets/models/me.glb"
+dest_files=["res://.godot/imported/me.glb-adb0b2af2d341c518ed33bad8fc5907f.scn"]
 
 [params]
 

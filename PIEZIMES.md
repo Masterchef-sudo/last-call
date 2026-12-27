@@ -7,9 +7,9 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.12.1) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (jaunakais: `Last Call_v1.exe`; LastCall.exe = vecais 0.12.1) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Laba versija 0.12 | zars `v0.12`; `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
+| Jaunakais kods | zars `v0.12` (0.12, 0.12.1, v1); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 
 Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos nelieto).
@@ -39,7 +39,7 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 | Lieta | Stavoklis |
 |---|---|
 | Azartspelu zale | gatava. MADAME RATTI zime ZOLTAR vieta, gaisma pie sarkana paklaja |
-| Vecie automati zale | strada (`coins.gd`): 2% no parada, atdod 92%, kopa 10 monetas nakti |
+| Vecie automati zale | strada (`coins.gd`): 2% no parada, atdod 92%, kopa 12 monetas nakti (v1: ar isti rulli, svira, monetas lodzina) |
 | Biljards | likme 10%, melna 3 sitienos = 2x, 2 speles nakti. Boti: neuzmanigs 17%, normals 50-54%, eksperts 78% |
 | Alus | jauna glaze (`pint.gd`): 5 bildes, vienmer skatas uz kameru |
 | Kase | pilniba uz bara, atvilktne ciet, zimite PAY tada pati ka precem |
@@ -60,12 +60,22 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Viesiem bez kajam ielikti biksu modeli (`legs()`), Pete rokas vairs nekaras lidz gridai
 - Tests: `play.sh <projekts> items`
 
+## v1 (26.12. vakars, lietotaja saraksts)
+
+- **Vecos failus neparrakstit.** Katra jauna versija ir jauns fails: `Last Call_v1.exe`, `Last Call_v2.exe` utt.
+- **Pirms darba atrod 3-8 GitHub skillus, salidzini, no tiem viens kopigs skils** (lietotaja skils `speles-bez-slopa`), tad uzlabo speli
+- Kermenis: `me.gd` + `limb.gd` (IK roka). Kajas redz, kad skaties leja. Roka stav uz sviras, spiez pogas, tur cigareti un glazi, met monetu
+- Vecie automati: `oldslot.gd` + `coins.gd`. Apsedies, svira, 3 isti papira rulli. Laimests = ka uz automata uzdrukatas tabulas. `Coins.stops()` vienmer izvelas bildes, kas so laimestu tiesam rada
+- Zilniece: `seer.gd`. Dziva sieviete aiz stikla, 3 taro kartis (1909). Pirma ir atverta: nem to vai risko ar aizvertu. 12 kartis
+- Dzerusam roka trapa slikti: `toss.gd`, `miss()` no 3 dzerieniem, lidz 70%. Moneta krit uz gridas, to var pacelt
+- Test mode: poga sakuma ekrana, F1 panelis, F2 bilde + teksts mape `test_reports`. Isto saglabajumu neaiztiek (`testmode.gd`)
+
 ## Ka testet
 
 - Pirms bildem vai testa: `godot --headless --path . --import`
 - Bildem vajag Vulkan: `apt-get install mesa-vulkan-drivers`, citadi izskats nav ists
 - Bildes: `tools/tests/shots.sh <projekts> <body.gd> <mape>` (paraugs `shots_body.gd`). 6 bildes = 5-10 min. Viens renders reize
-- Izspele: `tools/tests/play.sh <projekts> playtest` (7 naktis, 1 min); ari `hall_test`, `continue`, `pool_sim`; pele un Esc: `mouse.gd`
+- Izspele: `tools/tests/play.sh <projekts> playtest` (7 naktis, 1 min); ari `hall_test`, `testmode_test`, `continue`, `items`, `pool_sim`; pele un Esc: `mouse.gd`
 - Pirms eksporta izdzes `test.gd` un `test.tscn`
 - Kad labojumi gatavi: palaid 1 apaksagentu, kas parbauda speli un NEKO NEMAINA, lai atdod kludu sarakstu. Izlabo, parbaudi velreiz
 
@@ -84,4 +94,4 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 ## Idejas pec 0.12
 
 - Pika galds un arkades zale ir tikai dekoracija
-- Vecajiem automatiem zale rulli negriezas, tikai nodreb
+- Pie ruletes un biljarda roku vel nav (kermenis tur paslepts)

@@ -19,7 +19,8 @@ var seer_l: OmniLight3D
 var pool_l: SpotLight3D
 var screens: Array = []
 var signs: Array = []
-var slot_on := [false, false, false]
+var slots: Array = []
+var teller := Seer.new()
 
 func setup(main) -> void:
 	m = main
@@ -147,12 +148,19 @@ func things() -> void:
 		var x := 1.62 + i * 0.80
 		var tb: Node3D = m.prop("small_wooden_table_01", Vector3(x, 0, Z1 + 0.36), 1.0, 0, self)
 		tb.scale = Vector3(1.0, 1.0, 1.15)
-		var sl: Node3D = m.prop("vslot:vslot", Vector3(x, 0.532, Z1 + 0.36), 1.0, 0, self)
 		m.prop("cstool:cstool", Vector3(x + [0.05, -0.04, 0.10][i], 0, Z1 + 1.02 + [0.0, 0.10, -0.03][i]), 0.86, [10, 80, 200][i], self)
 		m.wall_box(x - 0.33, x + 0.33, Z1, Z1 + 0.62, 0, 1.5)
 		m.solid(Vector3(x, 0.35, Z1 + 1.04), Vector3(0.36, 0.7, 0.36))
-		var sw: OmniLight3D = warm(Vector3(x, 1.75, Z1 + 0.62), 0.55, 1.1)
-		var sh: Dictionary = m.hot(sl, Vector3(x, 0.95, Z1 + 0.36), Vector3(0.62, 0.95, 0.5), "walk", func(): return "OLD SLOT", func(): return slot_text(), func(): old_slot(i, sl, sw))
+		var sw: OmniLight3D = warm(Vector3(x, 1.75, Z1 + 0.62), OldSlot.LAMP, 1.1)
+		var sl := OldSlot.new()
+		add_child(sl)
+		sl.position = Vector3(x, 0.532, Z1 + 0.36)
+		sl.setup(m, i, sw)
+		slots.append(sl)
+		var sh: Dictionary = m.hot(sl, Vector3(x, 1.04, Z1 + 0.36), Vector3(0.62, 1.14, 0.5), "walk", func(): return "OLD SLOT", func(): return slot_text(), sit_slot.bind(i))
+		var lh: Dictionary = m.hot(sl.plain, Vector3(x + 0.05, 0.98, Z1 + 0.40), Vector3(0.62, 0.95, 0.5), "old%d" % i, sl.title, sl.desc, sl.pull)
+		lh["price"] = func(): return [Coins.price(m.g), m.g.cash >= Coins.price(m.g)] if Coins.left(m.g) > 0 else []
+		m.views["old%d" % i] = [Vector3(x - 0.02, 1.36, Z1 + 1.17), Vector3(x + 0.0, 0.965, Z1 + 0.36), 45.0]
 		sh["price"] = func(): return [Coins.price(m.g), m.g.cash >= Coins.price(m.g)] if Coins.left(m.g) > 0 else []
 	# arcade boxes on the left
 	for a in [["arcade1:arcade1", Vector3(X0 + 0.50, 0, -2.52), 90.0, Color(0.35, 0.75, 1.0)], ["arcade3:arcade3", Vector3(X0 + 0.42, 0, -3.42), 90.0, Color(1.0, 0.45, 0.85)]]:
@@ -167,8 +175,10 @@ func things() -> void:
 	seer_sign()
 	m.solid(SEER_AT + Vector3(0, 1.0, 0), Vector3(0.98, 2.0, 0.92))
 	seer_l = warm(SEER_AT + Vector3(0.62, 1.35, 0), 0.6, 1.3, Color(0.75, 0.35, 1.0))
-	var fh: Dictionary = m.hot(seer, SEER_AT + Vector3(0, 1.0, 0), Vector3(1.0, 2.0, 0.92), "walk", func(): return "FORTUNE TELLER", func(): return "One answer a night" if not m.seer_used else "She sleeps. Come back tomorrow.", m.ask_seer)
-	fh["price"] = func(): return [m.seer_price(), m.g.cash >= m.seer_price()] if not m.seer_used else []
+	var fh: Dictionary = m.hot(seer, SEER_AT + Vector3(0, 1.0, 0), Vector3(1.0, 2.0, 0.92), "walk", func(): return "FORTUNE TELLER", func(): return "Take one of three cards" if not m.seer_used else "She sleeps. Come back tomorrow.", sit_seer)
+	fh["price"] = func(): return [m.seer_price(), m.g.cash >= m.seer_price()] if not m.seer_used and teller.deal.is_empty() else []
+	teller.setup(m, seer)
+	m.views["seer"] = teller.eye()
 	# the card table
 	m.prop("poker:poker", CARDS_AT, 0.94, 20, self)
 	m.solid(CARDS_AT + Vector3(0, 0.4, 0), Vector3(1.25, 0.8, 1.25))
@@ -230,50 +240,22 @@ func pool_text() -> String:
 
 func slot_text() -> String:
 	var n := Coins.left(m.g)
-	return "No more coins today" if n <= 0 else "One coin, one spin.  %d left tonight" % n
+	return "No more coins today" if n <= 0 else "%d coins left tonight" % n
 
-## One press: a coin in, the lever, a short wait, the answer. The lamp over it blinks when it pays.
-func old_slot(i: int, n: Node3D, lamp: OmniLight3D) -> void:
-	if slot_on[i] or m.busy or m.picking or not m.in_run:
+## Sit down in front of one of the old slots.
+func sit_slot(i: int) -> void:
+	if m.busy or m.picking or not m.in_run or m.view != "walk":
 		return
-	var g = m.g
-	if Coins.left(g) <= 0:
-		m.await_guard("No more coins today.")
+	m.play("creak", -12)
+	m.set_view("old%d" % i, 0.6)
+
+func seat_of(v: String) -> OldSlot:
+	return slots[int(v.right(1))] if v.begins_with("old") else null
+
+func sit_seer() -> void:
+	if m.busy or m.picking or not m.in_run or m.view != "walk":
 		return
-	var bet := Coins.price(g)
-	if g.cash < bet:
-		m.await_guard("You need %s." % Hud.money(bet))
-		return
-	slot_on[i] = true
-	var got := Coins.pull(g)
-	m.play("coin1", -8)
-	m.play("lever", -12, 1.25)
-	m.refresh()
-	pool.keep()
-	var x := n.position.x
-	var tw := create_tween()
-	for k in 6:
-		tw.tween_property(n, "position:x", x + (0.003 if k % 2 == 0 else -0.003), 0.06)
-	tw.tween_property(n, "position:x", x, 0.06)
-	for k in 3:
-		await get_tree().create_timer(0.32).timeout
-		m.play("stop", -14, 1.3)
-	slot_on[i] = false
-	if g != m.g or not m.in_run:
-		return
-	if got[0] == 0:
-		m.hud.note("Nothing.", 1.4)
-		return
-	g.cash += bet * got[0]
-	m.hud.note("%s!  +%s" % [got[1].capitalize(), Hud.money(bet * got[0])], 2.4)
-	m.hud.bump()
-	m.play("coins" if got[0] >= 10 else "coin4", -8)
-	m.refresh()
-	pool.keep()
-	var bl := create_tween()
-	for k in mini(8, 1 + int(got[0])):
-		bl.tween_property(lamp, "light_energy", 1.6, 0.07)
-		bl.tween_property(lamp, "light_energy", 0.55, 0.12)
+	m.set_view("seer", 0.6)
 
 ## The same thing with a darker paint on one part of it.
 func dim(n: Node3D, part: String, c: Color) -> void:
@@ -324,3 +306,6 @@ func live(t: float) -> void:
 	# while you play the lamp is out of the way and all of its light falls on the cloth
 	pool_l.light_energy = lerpf(pool_l.light_energy, 3.2 if m.view == "pool" else 7.0, 0.1)
 	seer_l.light_energy = 0.55 + 0.25 * sin(t * 1.3)
+	teller.live(t)
+	for s in slots:
+		s.live(t)

@@ -2,24 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dov0mg61ulddq"
-path.s3tc="res://.godot/imported/vslot_Image_2.png-36151d38915faaa68b4fc18e75131bbf.s3tc.ctex"
+uid="uid://dh5u0kw2p5vss"
+path="res://.godot/imported/priestess.jpg-5bcf5a599d047e80b50b6368121bbf51.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
-}
-generator_parameters={
-"md5": "24d2140f5e415662a17c45fccb5236eb"
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/vslot_Image_2.png"
-dest_files=["res://.godot/imported/vslot_Image_2.png-36151d38915faaa68b4fc18e75131bbf.s3tc.ctex"]
+source_file="res://assets/tarot/priestess.jpg"
+dest_files=["res://.godot/imported/priestess.jpg-5bcf5a599d047e80b50b6368121bbf51.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=512
+process/size_limit=0
 detect_3d/compress_to=1

@@ -189,7 +189,7 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight"]
+const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight", "blessed"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
 var fed := 0
@@ -225,6 +225,8 @@ var drunk := 0
 var cigs := 2
 var next_mult := 1.0
 var sure_win := false
+var blessed := 0 # the night when STRENGTH came out of the cards
+var forced: Array = [] # only for test mode: [symbol, how many from the left]
 var dead_spin := false
 var trinkets: Array = []
 var bottles: Array = []
@@ -700,6 +702,14 @@ func spin() -> void:
 		while (win_lines() == 0 or lines_of(RAT).size() > 0) and tries < 500:
 			tries += 1
 			new_grid()
+	if forced.size() > 0:
+		new_grid()
+		for c in forced[1]:
+			for r in grid[c].size():
+				if r != 1 and grid[c][r] == forced[0]:
+					grid[c][r] = SMOKES if forced[0] != SMOKES else LEMON
+			grid[c][1] = forced[0]
+		forced = []
 	slosh = maxi(0, slosh - 1)
 	last_win = 0.0
 	paid = {}
@@ -815,6 +825,8 @@ func settle(col := -1) -> Dictionary:
 			k *= 1.0 + 0.10 * trinkets.size()
 		if event == "rats":
 			k *= 1.4
+		if blessed == night:
+			k *= 1.25
 		k *= pow(2.0, mod("over"))
 		for c in combos():
 			var x := combo_x(c, res)
@@ -1007,6 +1019,10 @@ func guest_due() -> bool:
 		return guest_due()
 	var id: String = pool[rng.randi() % pool.size()]
 	guests_seen.append(id)
+	make_guest(id)
+	return true
+
+func make_guest(id: String) -> void:
 	var d := debt_for(night)
 	guest = { "id": id, "at": used, "line": rng.randi() % 3, "done": false, "n": 0, "x": "" }
 	match id:
@@ -1027,7 +1043,6 @@ func guest_due() -> bool:
 			guest.x = trinkets[rng.randi() % trinkets.size()]
 			guest.n = floorf(ITEM_PRICE[TRINKETS[guest.x][2]] * night_scale() * 1.6)
 		"elephant": guest.n = maxf(6, floorf(d * 0.3))
-	return true
 
 ## [what they want, the button, can you do it]
 func guest_deal() -> Array:

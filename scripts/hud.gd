@@ -49,7 +49,9 @@ var shown := 0.0
 var blip: Callable
 var g: Rules
 var shown_cash := 0.0
+var held := 0.0 # a prize of an old slot that still turns: yours, but not shown yet
 var tip_side := false
+var tip_x := 0.0 # another place for the tag when it hangs at the side
 var card_t := 0.0
 
 func label(size: int, col: Color, font: Font = null) -> Label:
@@ -318,7 +320,7 @@ func tip(t: String, d: String, price := "", ok := true) -> void:
 		var w := maxf(longest(t, 15), longest(d)) + 26
 		var ph := 22 if price != "" else 0
 		var h := 27 + ph + 15 * lines
-		var cx := 545.0 if tip_side else 320.0
+		var cx := (tip_x if tip_x > 0.0 else 545.0) if tip_side else 320.0
 		var y := 190.0 if tip_side else 330.0 - h
 		tip_bg.size = Vector2(w + 70, h + 44)
 		tip_bg.position = Vector2(cx - w / 2 - 35, y - 22)
@@ -443,13 +445,13 @@ func click() -> void:
 
 func _process(dt: float) -> void:
 	if g:
-		if absf(shown_cash - g.cash) < 1.0:
-			shown_cash = g.cash
+		if absf(shown_cash - (g.cash - held)) < 1.0:
+			shown_cash = (g.cash - held)
 		else:
-			shown_cash = lerpf(shown_cash, g.cash, 1.0 - pow(0.002, dt))
+			shown_cash = lerpf(shown_cash, (g.cash - held), 1.0 - pow(0.002, dt))
 		cash_l.text = money(shown_cash)
 		debt_l.text = ("debt %s" % money(g.debt)) if g.debt > 0 else "paid"
-		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash >= g.debt else DIM)
+		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash - held >= g.debt else DIM)
 		spins_l.text = "%d spin%s" % [g.spins, "" if g.spins == 1 else "s"]
 		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)
 		night_l.text = "night %d%s" % [g.night, " / 5" if g.night <= 5 else ""]

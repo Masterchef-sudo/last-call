@@ -23,6 +23,11 @@ func hot_at(t: String) -> Dictionary:
 	for h in m.hots:
 		if h.title.call() == t: return h
 	return {}
+func aim(p: Vector3) -> String:
+	var r: Dictionary = m.ray_hot(m.cam.global_position, (p - m.cam.global_position).normalized())
+	if r.is_empty(): return "-"
+	var h: Dictionary = r.collider.get_meta("h")
+	return h.title.call() if h.view == m.view else "wrong view"
 func rest() -> void:
 	for i in 400:
 		if not m.pool.moving: return
@@ -43,29 +48,137 @@ func _ready() -> void:
 	ok("arcades cannot be picked", hot_at("ARCADE").is_empty())
 	# --- slots
 	var sl := hot_at("OLD SLOT")
-	g.cash = 0.0
+	var one: OldSlot = m.hall.slots[0]
+	for i in 3:
+		m.player.place(Vector3(1.67 + i * 0.8, 0.02, -4.75), 0.0)
+		m.set_view("walk", 0.0)
+		for pitch in [0.0, -0.1, -0.3, -0.45, -0.6]:
+			m.player.pitch = pitch
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await get_tree().physics_frame
+			ok("you can click old slot %d, pitch %.2f" % [i, pitch], aim(m.cam.global_position - m.cam.global_basis.z) == "OLD SLOT", aim(m.cam.global_position - m.cam.global_basis.z))
 	sl.act.call()
-	ok("slot with no money", g.cash == 0.0 and Coins.left(g) == 10)
-	g.cash = 1000.0
-	sl.act.call(); sl.act.call()
-	ok("slot is busy while it turns", Coins.left(g) == 9)
-	await w(1.3)
-	for i in 12:
-		sl.act.call(); await w(1.1)
-	ok("ten coins a night", Coins.left(g) == 0, sl.desc.call())
-	var back := 0.0
-	for i in 400000: back += Coins.roll(randf())[0]
-	ok("slots pay back 90-95%", absf(back / 400000 - 0.925) < 0.02, back / 400000)
-	# --- she
+	ok("you sit down at the old slot", m.view == "old0")
+	await w(1.0)
+	ok("the lever can be clicked", aim(one.knob()) in ["PULL", "NO MORE COINS"], aim(one.knob()))
 	g.cash = 0.0
-	m.ask_seer()
-	ok("fortune with no money", not m.seer_used)
+	one.pull()
+	ok("slot with no money", g.cash == 0.0 and Coins.left(g) == Coins.PULLS)
+	var bad_show := 0
+	for want in [20, 16, 12, 8, 4, 2, 0]:
+		for k in 300:
+			var s: Array = Coins.stops(want)
+			if Coins.pays(Coins.STRIP_A[s[0]], Coins.STRIP_A[s[1]], Coins.STRIP_B[s[2]]) != want: bad_show += 1
+	ok("the reels always show what is paid", bad_show == 0, bad_show)
+	for want in [0, 2, 8, 20]:
+		g.cash = 1000.0
+		var bet := Coins.price(g)
+		Coins.force = want
+		one.pull(); one.pull()
+		for i in 200:
+			if not one.turning: break
+			await w(0.05)
+		await w(1.8)
+		var st: Array = one.stop
+		ok("slot pays %dx, once, and shows it" % want, is_equal_approx(g.cash, 1000.0 - bet + bet * want) and Coins.pays(Coins.STRIP_A[st[0]], Coins.STRIP_A[st[1]], Coins.STRIP_B[st[2]]) == want, g.cash)
+		for r in 3: ok("reel %d stands on its picture" % r, absf(wrapf(one.reels[r].rotation.x - (OldSlot.LINE - Coins.angle(r, st[r])), -PI, PI)) < 0.01)
+	Pool.note_book(g)["coins"] = Coins.PULLS
+	one.pull()
+	ok("no coins after %d" % Coins.PULLS, not one.turning and Coins.left(g) == 0)
+	var back := 0.0
+	for i in 400000: back += Coins.roll(randf())
+	ok("slots pay back 88-96%", absf(back / 400000 - 0.92) < 0.04, back / 400000)
+	# drunk hand
+	Pool.note_book(g)["coins"] = 0
+	g.drunk = 6; g.cash = 100.0
+	m.force_miss = 1
+	one.pull()
+	await w(4.0)
+	ok("a missed coin lies on the floor", m.toss.lost.size() == 1 and g.cash < 100.0 and Coins.left(g) == Coins.PULLS and not one.turning)
+	m.stand_up()
+	ok("stand up from the slot", m.view == "walk")
+	if m.toss.lost.size() > 0: m.toss.lost[0].hot.act.call()
+	ok("pick the coin up", g.cash == 100.0 and m.toss.lost.is_empty())
+	g.drunk = 0
+	# --- she
+	var she: Seer = m.hall.teller
+	hot_at("FORTUNE TELLER").act.call()
+	ok("in front of her", m.view == "seer")
+	g.cash = 0.0
+	she.ask()
+	ok("fortune with no money", not m.seer_used and she.deal.is_empty())
 	g.cash = 1000.0
-	m.ask_seer()
-	ok("fortune", m.seer_used and g.cash < 1000.0)
+	g.drunk = 6
+	m.force_miss = 1
+	she.ask()
+	await w(4.0)
+	ok("drunk: the coin misses her", she.deal.is_empty() and not m.seer_used and m.toss.lost.size() == 1 and not m.busy)
+	m.toss.clear()
+	g.drunk = 0
+	she.ask()
+	await w(5.0)
+	for i in 3: ok("card %d can be clicked" % i, aim(she.cards[i].node.global_position) == she.card_title(i), aim(she.cards[i].node.global_position))
+	ok("three cards, one open", she.deal.size() == 3 and she.cards[0].open and not she.cards[1].open and not m.busy, she.deal)
 	var c0: float = g.cash
-	m.ask_seer()
-	ok("only once a night", g.cash == c0)
+	she.ask()
+	ok("no second coin", g.cash == c0)
+	for id in Seer.CARDS:
+		for x in 12:
+			if not m.busy: break
+			await w(0.5)
+		m.seer_used = false
+		Pool.note_book(g)["deal"] = [id, "hermit", "fool"]
+		she.reset()
+		await w(0.4)
+		g.debt = 500.0; g.health = 3; g.drunk = 4; g.next_mult = 1.0; g.sure_win = false; g.cash = 100.0
+		Pool.note_book(g)["paid"] = 7.0
+		var was := [g.spins, g.cigs, g.bottles.size()]
+		she.take(0)
+		var good := false
+		match id:
+			"fool": good = g.cash == 107.0 and not m.seer_used
+			"magician": good = g.cigs == was[1] + 5
+			"priestess": good = g.next_mult == 4.0
+			"empress": good = g.health == g.health_max and g.drunk == 0
+			"chariot": good = g.spins == was[0] + 3
+			"strength": good = g.blessed == g.night
+			"hermit": good = g.cash > 100.0
+			"fortune": good = g.sure_win
+			"justice": good = g.debt == 400.0
+			"death": good = g.health == 1 and g.next_mult == 6.0
+			"moon": good = g.bottles.size() == was[2] + 2
+			"tower": good = g.spins == was[0] + 6 and g.debt > 500.0
+		ok("card " + id, good)
+		await w(5.0)
+	ok("she sleeps after a card", m.seer_used and not m.busy)
+	g.blessed = 0; g.sure_win = false; g.next_mult = 1.0; g.drunk = 0
+	m.stand_up()
+	ok("leave her", m.view == "walk")
+	# --- the night ends while the reels turn
+	Pool.note_book(g)["coins"] = 0
+	g.cash = 1000.0
+	var seen := Coins.price(g)
+	Coins.force = 20
+	one.pull()
+	await w(1.2)
+	ok("the prize is already yours, but not shown", g.cash == 1000.0 + 19 * seen and m.hud.held == 20 * seen, [g.cash, m.hud.held])
+	m.picking = true
+	g.night += 1
+	g.stats["hall"] = { "night": g.night }
+	await w(6.0)
+	ok("a slot does not write into the next night", not g.stats.hall.has("games") and g.cash == 1000.0 + 19 * seen and m.hud.held == 0.0, g.stats.hall)
+	m.picking = false
+	g.night -= 1
+	g.stats["hall"] = { "night": g.night }
+	# coins on the floor
+	g.cash = 50.0
+	m.toss.drop(m.toss.coin(Vector3(1, 0.01, -4)), 7.0)
+	ok("the floor is in the notebook", Pool.note_book(g).floor == 7.0)
+	m.toss.found_later(g)
+	ok("the floor money comes back", g.cash == 57.0 and Pool.note_book(g).floor == 0.0)
+	m.toss.clear(true)
+	ok("the night sweeps the floor", g.cash == 64.0 and m.toss.lost.is_empty())
 	# --- pool, with real clicks
 	var p: Pool = m.pool
 	g.cash = 0.0
@@ -124,14 +237,19 @@ func _ready() -> void:
 	m.to_vince()
 	g.night += 1
 	m.reset_night_things()
-	ok("new night, clean table", p.games == 2 and not p.playing and not p.moving and Coins.left(g) == 10 and not m.seer_used)
+	ok("new night, clean table", p.games == 2 and not p.playing and not p.moving and Coins.left(g) == Coins.PULLS and not m.seer_used)
 	await w(1.0)
 	# --- quit in the middle, continue
 	m.sit_pool()
 	await w(0.8)
 	p.shoot(Vector2(1, 0.1), 0.1)
 	await rest()
-	m.ask_seer()
+	m.stand_up()
+	await w(1.0)
+	m.seer_used = false
+	Pool.note_book(g)["deal"] = ["moon", "tower", "hermit"]
+	p.keep()
+	m.save_run()
 	var was := [p.games, p.playing, p.shots, p.stake, m.seer_used, g.cash]
 	m.queue_free()
 	await w(0.5)
@@ -139,13 +257,14 @@ func _ready() -> void:
 	m.continue_run()
 	await w(2.0)
 	p = m.pool
+	ok("the cards still lie there", m.hall.teller.deal == ["moon", "tower", "hermit"])
 	ok("save and continue", was == [p.games, p.playing, p.shots, p.stake, m.seer_used, m.g.cash], was)
 	m.sit_pool()
 	ok("the paid game goes on", m.view == "pool" and p.shots == was[2] and m.g.cash == was[5])
 	# --- a win after the run is over must not bring the run back
 	p.playing = true
-	m.in_run = false
 	m.drop_run()
+	m.run_over = true
 	p.keep()
 	ok("a dead run stays dead", not FileAccess.file_exists(m.RUN))
 	m.panels.open_board("goals")

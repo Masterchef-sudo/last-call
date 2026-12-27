@@ -1,6 +1,6 @@
 "Keep the exe small: normal and roughness maps of props at 512 px, colour stays sharp. Run from the project root, then import."
 import json,struct,glob,re,os
-KEEP={'pub','vince','slot5','roulette','pool'}
+KEEP={'me','pub','vince','slot5','roulette','pool'}
 SMALL={'arcade1','arcade3','cityhouse','factory','brickhouse','midwest','streetprops','gramophone','poker','car','houses'}
 n=0
 def setk(t,k,v): return re.sub(r'(?m)^'+re.escape(k)+'=.*$',k+'='+v,t)

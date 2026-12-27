@@ -169,7 +169,7 @@ func new_night() -> void:
 
 ## Written into the save, so that a lost game does not come back when you quit.
 func keep() -> void:
-	if not m.in_run:
+	if not m.in_run or m.picking or m.run_over:
 		return
 	var d: Dictionary = note_book(m.g)
 	d["games"] = games

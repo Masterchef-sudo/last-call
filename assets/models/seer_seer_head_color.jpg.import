@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d35emsmr7b0i6"
-path.s3tc="res://.godot/imported/vslot_Image_0.png-a6bc906f035e848fb5830b785b1b1e4c.s3tc.ctex"
+uid="uid://4ohtstvpw2gg"
+path.s3tc="res://.godot/imported/seer_seer_head_color.jpg-3ed7e36b49c35566995d79822284dc7d.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "35fab13d89ffb0cb8a2cd3b4efe6c5a6"
+"md5": "a9e9f26d93c1aa1aeae6ce3b1e52226d"
 }
 
 [deps]
 
-source_file="res://assets/models/vslot_Image_0.png"
-dest_files=["res://.godot/imported/vslot_Image_0.png-a6bc906f035e848fb5830b785b1b1e4c.s3tc.ctex"]
+source_file="res://assets/models/seer_seer_head_color.jpg"
+dest_files=["res://.godot/imported/seer_seer_head_color.jpg-3ed7e36b49c35566995d79822284dc7d.s3tc.ctex"]
 
 [params]
 

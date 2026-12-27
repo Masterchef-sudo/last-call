@@ -33,7 +33,6 @@ signal stopped
 const T := 10.5
 var glow_pool: Array = []
 var frame: Array = []
-var hops := 0
 var cousin: Node3D
 
 func setup(main) -> void:
@@ -318,7 +317,6 @@ func spin() -> void:
 	spinning = true
 	locked = false
 	outline("")
-	hops = 0
 	m.play("cards", -10)
 	ui.hide()
 	snd.play()
@@ -326,8 +324,6 @@ func spin() -> void:
 	m.chat(["No more bets. No more hope.", "Round and round. Like my nephew.", "Do not blow on the ball. It is a health thing."][randi() % 3])
 	await stopped
 	spinning = false
-	m.play("stop", -8, 1.3)
-	m.heart.stop()
 	await m.wait(1.1)
 	m.set_view("roulette", 1.2)
 	await m.wait(1.1)
@@ -344,7 +340,7 @@ func spin() -> void:
 	for k in bets:
 		if not Rules.bet_wins(k, n):
 			lost += bets[k]
-	var back := floorf(lost * 0.2) if m.g.has("elephant") else 0.0
+	var back := floorf(lost * 0.3) if m.g.has("elephant") else 0.0
 	for k in bets:
 		if Rules.bet_wins(k, n):
 			m.dare_note("red")
@@ -426,15 +422,9 @@ func _process(dt: float) -> void:
 		var drop := smoothstep(0.55, 0.74, u)
 		r = lerpf(0.262, 0.147, drop)
 		var fade := clampf((0.95 - u) / 0.28, 0.0, 1.0)
+		# the knocks are in rwheel.ogg at the moments when hop is 0, see tools/roulette_sound.py
 		var hop := absf(cos((u - 0.67) * 46.0)) * fade * smoothstep(0.62, 0.68, u)
 		y = lerpf(0.083, 0.030, drop) + hop * 0.03 * fade
-		var hn := int((u - 0.67) * 46.0 / PI + 0.5)
-		if u > 0.67 and u < 0.95 and hn != hops:
-			hops = hn
-			m.play("stop", -18 + fade * 6.0, 2.0 + randf() * 0.4)
-		if u > 0.72 and not m.heart.playing:
-			m.heart.play()
-		snd.volume_db = -6.0 - 30.0 * smoothstep(0.6, 0.85, u)
 		if u >= 1.0 and not locked:
 			locked = true
 			stopped.emit()

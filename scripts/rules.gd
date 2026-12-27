@@ -38,7 +38,7 @@ const TRINKETS := {
 	"bull": ["BRASS BULL", "Bent lines x2", 0],
 	"bust": ["MARBLE HEAD", "Middle line x2", 0],
 	"lion": ["LION HEAD", "BAR lines x3", 0],
-	"nag": ["LUCKY HORSE", "3x more sevens", 1],
+	"nag": ["LUCKY HORSE", "4x more sevens", 1],
 	"lens": ["MAGNIFYING GLASS", "2x more wilds", 1],
 	"bread": ["OLD CROISSANT", "2x more ducks", 1],
 	"goblet": ["BIG CUP", "Beer gives 2 spins", 1],
@@ -46,22 +46,22 @@ const TRINKETS := {
 	"cake": ["BIRTHDAY CAKE", "First 2 wins a night: +1x", 0],
 	"ashtray": ["ASHTRAY", "First 3 smokes a night do not hurt", 0],
 	"lighter": ["LUCKY LIGHTER", "Every smoke: next win +1x", 1],
-	"glasses": ["OLD GLASSES", "Once a night: fixes one wrong reel", 0],
+	"glasses": ["OLD GLASSES", "Twice a night: fixes one wrong reel", 0],
 	"bucket": ["TIP BUCKET", "Every lost spin pays $3+", 0],
-	"bulb": ["LIGHT BULB", "First lost spin a night is free", 0],
+	"bulb": ["LIGHT BULB", "First 2 lost spins a night are free", 0],
 	"boombox": ["BOOMBOX", "Wins in a row: +0.5x each, up to +3x", 1],
 	"tape": ["OLD TAPE", "Same picture wins twice in a row: +1.5x", 1],
 	"gnome": ["GARDEN GNOME", "+10% win for every item you own", 1],
-	"alarm": ["ALARM CLOCK", "Last spin of the night: +3x", 0],
+	"alarm": ["ALARM CLOCK", "Last 2 spins of the night: +3x", 0],
 	"watch": ["STOPPED WATCH", "+3 spins every night", 2],
 	"cheat": ["CHEAT CODE", "Every 4th spin wins", 2],
 	"pot": ["SECOND POT", "Moonshine 2x faster, 2 more bottles", 0],
-	"can": ["JERRYCAN", "Moonshine sells x2", 0],
-	"apple": ["AN APPLE", "+3 health every night", 0],
-	"medkit": ["FIRST AID BOX", "Saves you from death once", 0],
+	"can": ["JERRYCAN", "Moonshine sells x2. Now: +1 bottle", 0],
+	"apple": ["AN APPLE", "+3 health every night. Full health: first win +2x", 0],
+	"medkit": ["FIRST AID BOX", "Saves you from death once. Now: health +3", 0],
 	"chest": ["SMALL CHEST", "+35% money every night", 0],
 	"book": ["TAX BOOK", "Debt -20%", 1],
-	"elephant": ["LUCKY ELEPHANT", "Roulette: get back 20% of a loss", 0],
+	"elephant": ["LUCKY ELEPHANT", "Roulette: get back 30% of a loss", 0],
 	"stallion": ["WHITE HORSE", "2 lines in one spin: x2", 1],
 }
 ## Two things that belong together. Combos MULTIPLY the win, everything else only adds.
@@ -184,12 +184,12 @@ var lemon_up := 0
 var last_sym := -1
 var wins_tonight := 0
 var spin_no := 0
-var glasses_used := false
+var glasses_used := 0
 var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight", "blessed"]
+const SAVE := ["night", "cash", "debt", "spins", "health", "drunk", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "health_max", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "blessed"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
 var fed := 0
@@ -208,13 +208,27 @@ var smokes_tonight := 0
 var dry := 0
 var deed_done := false
 var asleep := false
+## Vince lets you go once a game when you can not pay. It costs a lot.
+const DEAL_HIKE := 0.25
+const DEAL_HEALTH := 3
+var deals := 0
+var hike := 0.0
+## What the money was when the night began, and one line for every night that is over.
+var opened := {}
+var ledger: Array = []
 var uncovered: Array = []
 var guest := {}
 var guests_seen: Array = []
 var bet := {}
 var used := 0
-var idea_used := false
+var idea_used := 0
 var free_tonight := 0
+## The night is paid and a free item still waits on the bar. Saved, so Continue goes on from there.
+var gift := false
+var gifts: Array = []
+## The last night you got your reward for. Nobody gets it twice.
+var paid_night := 0
+var drinks_tonight := 0
 var rng := RandomNumberGenerator.new()
 var night := 1
 var cash := 10.0
@@ -436,19 +450,26 @@ func start_night() -> void:
 		if pool.size() > 0:
 			event = pool[rng.randi() % pool.size()]
 			past_events.append(event)
-	debt = debt_for(night)
+	debt = roundf(debt_for(night) * (1.0 + hike))
+	hike = 0.0
+	opened = { "won": total_won, "stolen": stats.stolen, "owed": debt }
 	spins = BASE_SPINS + (3 if has("watch") else 0) + perk("spins") - (1 if asc >= 3 else 0) - (2 if event == "slow" else 0) - (2 if kit == "fisher" else (1 if kit == "gambler" else 0))
 	mash = 3 + (2 if has("pot") else 0)
 	free_smokes = 3 if has("ashtray") else 0
 	if kit == "drunk":
 		drunk = maxi(drunk, 3)
+	if has("apple") and health >= health_max:
+		add_mult(2.0)
 	cigar_used = false
 	lime_used = false
 	spun_once = false
 	dead_spin = false
-	idea_used = false
-	glasses_used = false
+	idea_used = 0
+	glasses_used = 0
 	free_tonight = 0
+	gift = false
+	gifts = []
+	drinks_tonight = 0
 	wins_tonight = 0
 	streak = 0
 	bought = {}
@@ -554,6 +575,10 @@ func gain(t: String) -> void:
 		free_smokes += 3
 	if t == "watch":
 		spins += 3
+	if t == "can":
+		bottles.append([0, 0])
+	if t == "medkit":
+		health = mini(health_max, health + 3)
 
 func sell_item(t: String) -> void:
 	cash += sell_price(t)
@@ -588,7 +613,7 @@ func roll() -> int:
 		if FROM[i] > night:
 			w[i] = 0.0
 	if has("nag"):
-		w[SEVEN] *= 3.0
+		w[SEVEN] *= 4.0
 	if has("lens"):
 		w[HAT] *= 2.0
 	if has("bread"):
@@ -806,7 +831,7 @@ func settle(col := -1) -> Dictionary:
 		res.mult = next_mult + 0.5 * maxi(0, n_lines - 1)
 		if res.watch:
 			res.mult += 1.0
-		if has("alarm") and spins == 0:
+		if has("alarm") and spins <= 1:
 			res.mult += 3.0
 		if has("cake") and wins_tonight <= 2:
 			res.mult += 1.0
@@ -848,12 +873,12 @@ func settle(col := -1) -> Dictionary:
 		dry += 1
 		if has("bucket"):
 			res.extra += roundf((3.0 * pay_scale()))
-		if has("bulb") and not idea_used:
-			idea_used = true
+		if has("bulb") and int(idea_used) < 2:
+			idea_used = int(idea_used) + 1
 			res["idea"] = true
 			spins += 1
-		if has("glasses") and not glasses_used and near_miss() >= 0:
-			glasses_used = true
+		if has("glasses") and int(glasses_used) < 2 and near_miss() >= 0:
+			glasses_used = int(glasses_used) + 1
 			res["again"] = near_miss()
 	if col < 0:
 		var per := (2.0 if has("trap") else 0.0) + (2.0 if kit == "nephew" else 0.0)
@@ -909,7 +934,12 @@ func saved_by_box() -> bool:
 
 ## Reel that would finish a line if it were spun again, or -1.
 func near_miss() -> int:
-	var best := -1
+	var c := near_cell()
+	return -1 if c.is_empty() else int(c[0])
+
+## The one picture that is in the way of the best line: [reel, row], or [].
+func near_cell() -> Array:
+	var best := []
 	var top := 0.0
 	for li in line_count():
 		if run_on(li).size() > 0:
@@ -922,7 +952,7 @@ func near_miss() -> int:
 			grid[c][row] = old
 			if r.size() > 0 and r[1] != RAT and PAY[r[1]] * RUN_X[r[0].size()] > top:
 				top = PAY[r[1]] * RUN_X[r[0].size()]
-				best = c
+				best = [c, row]
 	return best
 
 ## Returns true if the player blacked out.
@@ -944,6 +974,7 @@ func buy(k: String) -> bool:
 	bought[k] = bought.get(k, 0) + 1
 	if k in ["beer", "vodka"]:
 		stats.drinks += 1
+		drinks_tonight += 1
 	match k:
 		"beer":
 			spins += 2 if has("goblet") else 1
@@ -980,6 +1011,7 @@ func oldest() -> int:
 func drink_bottle(i := -1) -> bool:
 	bottles.pop_at(i if i >= 0 else oldest())
 	stats.drinks += 1
+	drinks_tonight += 1
 	add_mult(3.0)
 	return add_drunk(4)
 
@@ -1049,7 +1081,9 @@ func guest_deal() -> Array:
 	var n: float = guest.n
 	match guest.id:
 		"duck": return ["+%s now. Debt +%s." % [_m(n), _m(ceilf((n * 1.4)))], "BORROW %s" % _m(n), debt > 0]
-		"head": return ["Bet %s. Win in 2 spins and get %s." % [_m(n), _m(n * 3)], "BET %s" % _m(n), cash >= n and spins >= 2 and bet.is_empty()]
+		"head":
+			n = bones_bet()
+			return ["Bet %s. Win %s and get %s." % [_m(n), "in 2 spins" if spins > 1 else "your last spin", _m(n * 3)], "BET %s" % _m(n), n >= 1 and spins >= 1 and bet.is_empty()]
 		"horse": return ["A beer for him. You get %s." % { "smokes": "3 smokes", "luck": "+2x on your next win", "spin": "2 spins", "health": "3 health" }[guest.x], "BUY BEER %s" % _m(n), cash >= n]
 		"gnome": return ["A closed box with an item. Often a good one.", "BUY BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and not has(guest.x)]
 		"lion": return ["He pays %s for your %s." % [_m(n), TRINKETS[guest.x][0]], "SELL %s" % _m(n), has(guest.x)]
@@ -1059,8 +1093,57 @@ func guest_deal() -> Array:
 		"elephant": return ["-3 health, +%s." % _m(n), "GIVE BLOOD %s" % _m(n), health > 3]
 	return ["", "", false]
 
+## The Bones takes a small bet too, so a poor player can still play with him.
+func bones_bet() -> float:
+	return minf(guest.n, floorf(cash))
+
+## Why you can not take the deal now, and what helps.
+func guest_no() -> String:
+	match guest.id:
+		"duck": return "You owe nothing tonight. He has no job here."
+		"head":
+			if not bet.is_empty(): return "One bet is already on."
+			return "No spins left. A beer gives you one." if spins < 1 else "You have no money to bet."
+		"lion": return "You sold it already."
+		"bull": return "You have no bottle. The still makes them."
+		"elephant": return "You are too weak." + ("" if lime_used else " A lime gives 3 health.")
+		"gnome":
+			if has(guest.x): return "You already have what is in it."
+			if trinkets.size() >= slots(): return "No space. Sell an item first."
+	return "You need %s more." % _m(guest.n - cash)
+
 func _m(v: float) -> String:
 	return Hud.money(v)
+
+## Enough on the table to talk about it: half of what you owe, something to lose and no key tonight.
+func can_beg() -> bool:
+	return deals == 0 and night < LAST_NIGHT and debt > 0 and cash < debt and cash >= floorf(debt * 0.5) and health > DEAL_HEALTH
+
+## The best thing you own. He knows which one it is.
+func dearest() -> String:
+	var best := ""
+	for t in trinkets:
+		if best == "" or TRINKETS[t][2] > TRINKETS[best][2]:
+			best = t
+	return best
+
+## All your money, your best item, some blood, and a bigger debt tomorrow. Returns the item he took.
+func beg() -> String:
+	var took := dearest()
+	deals += 1
+	hike = DEAL_HIKE
+	cash = 0
+	debt = 0
+	health -= DEAL_HEALTH
+	trinkets.erase(took)
+	return took
+
+## Writes the night down. Called once, when it is over.
+func close_book(paid: bool) -> Dictionary:
+	var d := { "night": night, "owed": opened.get("owed", debt_for(night)), "won": total_won - opened.get("won", 0.0), "stolen": stats.stolen - opened.get("stolen", 0), "left": cash, "paid": paid }
+	if not ledger.any(func(x): return x.night == night):
+		ledger.append(d)
+	return d
 
 ## Returns the text of what happened.
 func take_deal() -> String:
@@ -1072,9 +1155,10 @@ func take_deal() -> String:
 			debt += ceilf((n * 1.4))
 			return "+%s. Now you owe %s." % [_m(n), _m(debt)]
 		"head":
+			n = bones_bet()
 			cash -= n
 			bet = { "n": n, "left": 2 }
-			return "The bet is on. Win in 2 spins."
+			return "The bet is on. Win in 2 spins." if spins > 1 else "The bet is on. Win your last spin."
 		"horse":
 			cash -= n
 			match guest.x:

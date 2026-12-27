@@ -49,7 +49,9 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 		if g.cash < g.debt and shop:
 			for t in g.trinkets.duplicate():
 				if g.cash < g.debt: g.sell_item(t)
-		if g.cash < g.debt: return g
+		if g.cash < g.debt:
+			if not beg or not g.can_beg(): return g
+			begged += 1; g.beg(); g.end_night(); continue
 		g.pay(g.debt); g.cash += g.tip(); g.end_night()
 		if shop and skill > 1 and g.trinkets.size() >= g.slots():
 			# throw out something that is in no combo
@@ -64,6 +66,8 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 			g.gain(ch)
 	return g
 var wins := 0
+var begged := 0
+var beg := true
 var last := 5
 var spun := 0
 func score(N: int, f: Callable) -> Array:
@@ -119,4 +123,4 @@ func _init() -> void:
 			if i % parts != part: continue
 			var c: Array = cf[i]
 			print("level %d perks %d %s  lost n1-5/won: %s" % [c[0], c[1].size(), c[2], score(900, func(s): return run(s, c[0], c[1], c[2])).slice(1).map(func(x): return "%d%%" % (100 * x / 900))])
-	quit()
+	print("deals taken ", begged); quit()

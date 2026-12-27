@@ -7,9 +7,9 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (jaunakais: `Last Call_v1.exe`; LastCall.exe = vecais 0.12.3) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call`. Jaunakais: `Last Call_v2.exe`. Katra versija savs fails |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Jaunakais kods | zars `v0.12` (0.12, 0.12.1, v1); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka 0.12 ir laba |
+| Jaunakais kods | zars `v2` = v1 (rokas, zilniece, Test mode) + 0.14 (maksasana, darijums, nakts gramata). `main` vel ir 0.11 |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 
 Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos nelieto).
@@ -32,7 +32,41 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - balti papira kvadrati, daudz UI, daudz pogu un upgrade
 - Vince runa par daudz; skanas, kas atkartojas; dzezs
 - nudge, milziga gumijas pile, steampunk zurka
-- nepalaid neko vina datora: dod tikai mapes celu Win+R
+- (27.12. pats paludza atvert speli datora; citadi dod mapes celu Win+R)
+
+## 0.13 (27.12., lietotaja saraksts)
+
+- "NPC un kazino nakamaja diena nestrada": pec samaksas spele gaida, kamer panem bezmaksas mantu no bara, un viss cits klusedams bija izslegts. Tagad mantas izgaismotas, zime FREE ITEM, norade ekrana, un klikskis jebkur citur aizved pie bara
+- Saglabasana atceras so posmu (`gift`, `gifts`, `paid_night` faila rules.gd): atslegu, sieru un dzeramnaudu vienu nakti dod tikai reizi
+- Viesi: ja nevar, pasaka kapec. Skelets pienem ari mazaku likmi un pedejo griezienu
+- Kandzas kartite pie aparata (`still_card`), ar pudeli roka saraksts pa kreisi (`bottle_help`)
+- Griezieni: liels skaitlis augsa pa labi un uz SPIN pogas, kamera tuvak rulliem
+- Health un drunk: `_gauge` faila hud.gd, bildes no menu.png. Redzami tikai, kad ir ko teikt
+- Bars divas dalas: ITEMS (paliek) un EVERY DAY (izlieto); tas pats izvelnes cilne Items. Bildes: `tools/goods_icons.gd`
+- Ruletes skana no istiem ierakstiem: `tools/roulette_sound.py` (sitieni sakrit ar bumbinas lecieniem)
+- Zaudejot, mantu izveles kartitem ir bilde un apraksts (`keep_cards`)
+- Testi: `play.sh <projekts> hover` (viss reage uz krustinu, viesi, bezmaksas manta), `gift_save` (iziet un Continue)
+
+## 0.14 (27.12., "uztaisi to par istu indie speli")
+
+- Maksasana: monetas lido uz kasi, parads kust, zimogs PAID, Vince pasaka vienu teikumu par to, ka tu samaksaji (`pay_show`, `paid_line`)
+- Darijums: reizi spele, ja ir vismaz puse no parada (1.-4. nakts). Vince panem visu naudu, labako mantu, 3 health, rit +25% (`can_beg`, `beg` rules.gd; `deal` main.gd)
+- "Last call": pie 2 griezieniem zvans un lampas nomirgo (`last_call`). Ja naudas nepietiek, bars satumst (`gloom`, `trouble`)
+- Starp naktim melns ekrans ar nakts gramatu (`read_book`), klikskis izlaiz
+- Automats: atra rulla bildes ir izpludinatas (`symbols_blur.png`), zaudejusas bildes satumst, BIG WIN / HUGE WIN / NEW BEST, skaitisanu var izlaist ar Space, "SO CLOSE" bilde nomirgo
+- `party()`: lampas, neons, cilveki un klusaka muzika pie liela laimesta
+- Mantas uzlabotas: nag, glasses, bulb, alarm, apple, medkit, can, elephant. Zils = rare, oranzs = legendary. COMBO zimogs
+- Beigu ekrans: naktis, viens padoms (`lose_tip`), "Play again"
+- Iestatijums "Shake, flash" izsledz kratisanu un zibsnus
+- Boti (900 speles, normals): zaude 1. nakti 3% (bija 12%), tiek lidz atslegai 44% (bija 37%)
+- Labota kluda: pec ruletes laimesta automata monetas bira pie ruletes
+- Tests: `play.sh <projekts> night`
+
+## 0.13.1 = 0.13 + 0.12.2 (27.12.)
+
+- 0.12.2 tika taisita citur un nebija GitHub; tas kods atjaunots no 0.12.2 exe (atskiras tikai casino.gd un coins.gd)
+- Vecajiem automatiem zale griezas isti rulli un kustas svira (`cut_slot()` casino.gd: rulli izgriezti no pasa modela). Rulli rada tiesi to, ko samaksa (`Coins.stops`), linija ir pie bultinam uz korpusa
+- Ja pirmie divi rulli sakrit, tresais griezas ilgak. Izmaksa ta pati: 92%. "3 sevens" tagad ir "3 bars", jo septitnieku uz ruliem nav
 
 ## 0.12: kas izdarits
 

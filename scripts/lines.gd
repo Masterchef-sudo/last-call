@@ -74,3 +74,8 @@ const BLACKOUT := ["You fall asleep on the floor. 3 spins are gone. Someone drew
 const CUT := ["That is me. That is my money.", "Three rats. Thank you.", "The rats say thank you.", "I love that picture."]
 const PAID := ["Good. Take one thing.", "Good. I counted it two times.", "Money. From you. Nice.", "Good. Same time tomorrow."]
 const LOST := ["No money? Then we close. Good night.", "You tried. It was not good. But you tried.", "That is fine. I need a new chair."]
+## How you paid: with your last coin, much too early, or with full pockets.
+const PAID_CLOSE := ["That was close. I already picked your chair.", "Your hand is shaking. The money is fine.", "Your last coin. My favourite one."]
+const PAID_EARLY := ["So early? Are you sick?", "Paid already. Now I am bored.", "Early money smells the same."]
+const PAID_RICH := ["You have more in there. I can hear it.", "Big pockets. The debt will like that.", "Rich tonight. We can fix that."]
+const DEAL := ["Do not tell the others. There were others.", "Next time I do not talk. Next time I close.", "That was the nice version."]

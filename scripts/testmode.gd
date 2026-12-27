@@ -44,6 +44,7 @@ func toggle() -> void:
 	if not on or not m.in_run:
 		return
 	visible = not visible
+	m.hud.stats.visible = not visible
 	if visible and page == "":
 		open_page("Money")
 
@@ -53,7 +54,6 @@ func _process(_dt: float) -> void:
 		return
 	if god:
 		m.g.health = m.g.health_max
-	m.hud.stats.visible = not visible
 	if visible:
 		info.text = state()
 
@@ -72,7 +72,7 @@ func add(text: String, act: Callable, keep := true) -> Button:
 		m.hud.bump()
 		m.refresh()
 		if not keep:
-			hide())
+			toggle())
 	b.custom_minimum_size = Vector2(112, 19)
 	b.clip_text = true
 	list.add_child(b)

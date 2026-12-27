@@ -165,7 +165,15 @@ Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
     "Mechanical2" by BMacZero, https://freesound.org/s/94121/
   Reel stops and clicks: "100 CC0 metal and wood SFX", https://opengameart.org/content/100-cc0-metal-and-wood-sfx
     and "100 CC0 SFX", https://opengameart.org/content/100-cc0-sfx, both by rubberduck
+  Roulette: "Casino_RouletteSound_wheel" and "Casino_RouletteSound_ball-damping" by poenia,
+    https://freesound.org/s/709624/ and https://freesound.org/s/709623/
+    "roulette_casino_evian" by f_ilippo, https://freesound.org/s/59194/
   More cards and chips: Kenney Casino Audio, https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+0.14 sounds (all CC0, cut and levelled for the game):
+  Bell: "Ship Bell Single Ring" by Sojan, https://freesound.org/s/353233/
+  Applause: "Small applause" by Breviceps, https://freesound.org/s/462362/
+  Cheer: "smallcrowd.wav" by moxobna, https://freesound.org/s/32260/
+  Stamp: "traditional stamp.wav" by I.fekry, https://freesound.org/s/470710/
 Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14 (SIL OFL)
 Player movement based on GodotPrompter player-controller (MIT)
 Design notes from gamedev-skills/awesome-gamedev-agent-skills (Apache 2.0)

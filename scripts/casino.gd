@@ -121,8 +121,9 @@ func lights() -> void:
 func neon(txt: String, p: Vector3, yaw: float, size: int, c: Color, px := 0.0021) -> Label3D:
 	var l: Label3D = m.text3(txt, p, yaw, size, c * 1.15, px, m.hud.title_font, self)
 	l.shaded = false
-	l.outline_size = 8
-	l.outline_modulate = Color(c.r * 0.3, c.g * 0.3, c.b * 0.3)
+	l.outline_size = 9
+	l.set_meta("c", c)
+	m.light_neon(l, c, 1.0)
 	return l
 
 func things() -> void:

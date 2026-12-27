@@ -4,6 +4,7 @@ extends Node3D
 const TOP := 0.838
 const BOARD := Vector2(1.02, 0.76)
 const BX := 0.31
+const ARM := Vector3(0.42, -0.62, -0.18) # where your shoulder is, seen from the camera
 var m # main scene
 var wheel: Node3D
 var rotor: Node3D
@@ -249,7 +250,11 @@ func repeat() -> void:
 func click() -> void:
 	if not spinning and hover_spot != "":
 		win_mark.visible = false
+		var was := total()
 		add(hover_spot, chip(chip_i))
+		if total() > was: # your hand puts it there
+			var c := center(hover_spot)
+			m.me.tap(to_global(Vector3(c.x, TOP + 0.02, c.y)), "pinch", 0.34, "R", ARM)
 
 func label(spot: String) -> String:
 	if spot == "0":
@@ -320,6 +325,7 @@ func spin() -> void:
 	m.play("cards", -10)
 	ui.hide()
 	snd.play()
+	m.me.tap(wheel.global_position + global_basis * Vector3(0.16, 0.10, 0.16), "flat", 0.5, "R", ARM)
 	m.set_view("wheel", 1.6)
 	m.chat(["No more bets. No more hope.", "Round and round. Like my nephew.", "Do not blow on the ball. It is a health thing."][randi() % 3])
 	await stopped

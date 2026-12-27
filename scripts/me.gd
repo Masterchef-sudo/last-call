@@ -24,6 +24,7 @@ var jobs := { "R": {}, "L": {} }
 var w := { "R": 0.0, "L": 0.0 }
 var last := { "R": [Vector3.ZERO, Basis.IDENTITY], "L": [Vector3.ZERO, Basis.IDENTITY] }
 var lean := Vector3.ZERO
+var table := false
 var big := 1.0 # the arms grow a little when a thing is really far away, so the shoulder never comes into the picture
 const LEAN_MAX := 0.42
 const BIG_MAX := 1.5
@@ -95,21 +96,25 @@ func carry(n: Node3D, mid: Vector3, dir: Vector3, palm: Vector3, fingers: String
 	grab(at, func(): return Limb.hand(cam.global_basis * dir, cam.global_basis * palm), fingers, 6.0, "R", 30.0)
 
 ## A short press or touch with the first finger.
-func tap(p: Vector3, fingers := "point", secs := 0.28, side := "R") -> void:
+func tap(p: Vector3, fingers := "point", secs := 0.28, side := "R", from = null) -> void:
 	var cam: Camera3D = m.cam
 	var d := (p - cam.global_position).normalized()
 	var flat := Vector3(d.x, clampf(d.y, -0.55, 0.25), d.z).normalized()
 	var palm := Vector3.DOWN
 	grab(p - flat * 0.165 + Vector3(0, 0.03, 0), Limb.hand(flat, palm), fingers, secs, side, 15.0)
+	if from != null:
+		jobs[side]["from"] = from
 
 func _process(dt: float) -> void:
 	if m == null:
 		return
 	var v: String = m.view
-	visible = m.in_run and v not in ["title", "pool", "wheel", "roulette"] and not m.panels.visible
+	visible = m.in_run and v not in ["title", "pool"] and not m.panels.visible
 	if not visible:
 		return
 	dt = minf(dt, 0.05)
+	table = v in ["roulette", "wheel"]
+	trunk.visible = not table # from above you only see what the hands do
 	var cam: Camera3D = m.cam
 	var seat: bool = v != "walk"
 	var f := -cam.global_basis.z
@@ -171,6 +176,9 @@ func hands(dt: float, tr: Transform3D) -> void:
 			var over := gap.length() - arm
 			if jobs[s].has("from"): # the shoulder comes from a chosen place outside the picture
 				var far: Vector3 = m.cam.global_transform * jobs[s].from - limb.shoulder()
+				var more := (gap - far).length() - arm * BIG_MAX
+				if more > 0.0: # still too far: you bend over the table
+					far += (gap - far).normalized() * more
 				push += far * w[s]
 				size = maxf(size, lerpf(1.0, clampf((gap - far).length() / arm, 1.0, BIG_MAX), w[s]))
 			elif over > 0.0:
@@ -188,7 +196,7 @@ func hands(dt: float, tr: Transform3D) -> void:
 	# an arm without work does not lean along
 	for s in ["R", "L"]:
 		var limb: Limb = right if s == "R" else left
-		var away: bool = not goals.has(s) and lean.length() > 0.12
+		var away: bool = not goals.has(s) and (table or lean.length() > 0.12)
 		sk_a.set_bone_pose_scale(sk_a.get_bone_parent(limb.up_i), Vector3.ONE * (0.001 if away else 1.0))
 	var cb: Basis = m.cam.global_basis
 	for s in ["R", "L"]:

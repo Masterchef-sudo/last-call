@@ -53,8 +53,8 @@ const TRINKETS := {
 	"tape": ["OLD TAPE", "Same picture wins twice in a row: +1.5x", 1],
 	"gnome": ["GARDEN GNOME", "+10% win for every item you own", 1],
 	"alarm": ["ALARM CLOCK", "Last 2 spins of the night: +3x", 0],
-	"watch": ["STOPPED WATCH", "+3 spins every night", 2],
-	"cheat": ["CHEAT CODE", "Every 4th spin wins", 2],
+	"watch": ["STOPPED WATCH", "+4 spins every night", 2],
+	"cheat": ["CHEAT CODE", "Every 3rd spin wins", 2],
 	"pot": ["SECOND POT", "Moonshine 2x faster, 2 more bottles", 0],
 	"can": ["JERRYCAN", "Moonshine sells x2. Now: +1 bottle", 0],
 	"apple": ["AN APPLE", "+3 health every night. Full health: first win +2x", 0],
@@ -77,7 +77,7 @@ const COMBOS := {
 	"chain": ["CHAIN SMOKER", "lighter", "ashtray", "+1x for every smoke tonight"],
 	"pro": ["PROFESSIONAL DRUNK", "goblet", "duck", "The more drunk, the bigger the win"],
 	"boot": ["MOONSHINER", "pot", "can", "x1.5 for every bottle you have"],
-	"hack": ["CHEATER", "cheat", "glasses", "Every 4th spin x10"],
+	"hack": ["CHEATER", "cheat", "glasses", "Every 3rd spin x10"],
 	"bake": ["BAKERY", "bread", "cake", "x1.6 for every duck you see"],
 	"tax": ["NO TAX", "chest", "book", "+1x for every night you paid"],
 	"eyes": ["BRIGHT EYES", "lens", "bulb", "x1.7 for every wild you see"],
@@ -453,7 +453,7 @@ func start_night() -> void:
 	debt = roundf(debt_for(night) * (1.0 + hike))
 	hike = 0.0
 	opened = { "won": total_won, "stolen": stats.stolen, "owed": debt }
-	spins = BASE_SPINS + (3 if has("watch") else 0) + perk("spins") - (1 if asc >= 3 else 0) - (2 if event == "slow" else 0) - (2 if kit == "fisher" else (1 if kit == "gambler" else 0))
+	spins = BASE_SPINS + (4 if has("watch") else 0) + perk("spins") - (1 if asc >= 3 else 0) - (2 if event == "slow" else 0) - (2 if kit == "fisher" else (1 if kit == "gambler" else 0))
 	mash = 3 + (2 if has("pot") else 0)
 	free_smokes = 3 if has("ashtray") else 0
 	if kit == "drunk":
@@ -574,7 +574,7 @@ func gain(t: String) -> void:
 	if t == "ashtray":
 		free_smokes += 3
 	if t == "watch":
-		spins += 3
+		spins += 4
 	if t == "can":
 		bottles.append([0, 0])
 	if t == "medkit":
@@ -714,7 +714,7 @@ func spin() -> void:
 	spin_no += 1
 	used += 1
 	stats.spins += 1
-	if has("cheat") and spin_no % 4 == 0:
+	if has("cheat") and spin_no % 3 == 0:
 		sure_win = true
 	spun_once = true
 	new_grid()
@@ -1202,3 +1202,48 @@ func offers() -> Array:
 			break
 		out.append(t)
 	return out
+
+# ---- the fortune teller
+
+const DECK := ["fool", "magician", "priestess", "empress", "chariot", "strength", "hermit", "fortune", "justice", "death", "moon", "tower"]
+
+func card_price() -> float:
+	return maxf(1.0, roundf(price("lime") * 1.5))
+
+## Three different cards. The first one lies open.
+func deal_cards() -> Array:
+	var all := DECK.duplicate()
+	if not still_open():
+		all.erase("moon")
+	var out := []
+	for i in 3:
+		out.append(all.pop_at(rng.randi() % all.size()))
+	return out
+
+func take_card(id: String, paid_ := 0.0) -> void:
+	match id:
+		"fool": cash += paid_
+		"magician":
+			cigs += 5
+			free_smokes += 3
+		"priestess": add_mult(3.0)
+		"empress":
+			health = health_max
+			drunk = 0
+		"chariot": spins += 3
+		"strength": blessed = night
+		"hermit": cash += maxf(3.0, floorf(debt_for(night) * 0.2))
+		"fortune":
+			sure_win = true
+			add_mult(2.0)
+		"justice": debt = floorf(debt * 0.8)
+		"death":
+			health = maxi(1, health - 2)
+			add_mult(5.0)
+			sure_win = true
+		"moon":
+			for k in 2:
+				bottles.append([0, 0])
+		"tower":
+			spins += 6
+			debt += ceilf(debt_for(night) * 0.15)

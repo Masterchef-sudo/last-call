@@ -1,5 +1,5 @@
 extends SceneTree
-# Balance bot. args: mode (items | runs) part parts
+# Balance bot. args: mode (items | runs | skill | combos | endless | cards) part parts
 ## skill: 0 = never touches tools, guests or the still. 1 = plays sensibly.
 func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true, skill := 1) -> Rules:
 	var g := Rules.new()
@@ -11,6 +11,7 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 		g.start_night()
 		if g.night >= 2: g.uncovered.append("still")
 		if g.night >= 3: g.uncovered.append("table")
+		if cards != 0 and g.cash > g.card_price() * 2.5: ask_her(g)
 		var guard := 0
 		while g.spins > 0 and guard < 120:
 			guard += 1
@@ -65,6 +66,18 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 					if g.finishes(o).size() > 0: ch = o
 			g.gain(ch)
 	return g
+## cards: 0 = never goes to the fortune teller, 1 = always takes the open card, 2 = takes it only if it is good, 3 = always a closed one
+var cards := 0
+const GOOD := ["justice", "chariot", "tower", "fortune", "strength", "priestess", "fool"]
+func ask_her(g: Rules) -> void:
+	for again in 3:
+		var p := g.card_price()
+		g.cash -= p
+		var d := g.deal_cards()
+		var c: String = only if only != "" else (d[0] if cards == 1 or cards == 2 and GOOD.has(d[0]) else d[1])
+		g.take_card(c, p)
+		if c != "fool" or only != "": return
+var only := ""
 var wins := 0
 var begged := 0
 var beg := true
@@ -98,6 +111,15 @@ func _init() -> void:
 				nights.append(q.night); best.append(q.stats.best)
 			nights.sort(); best.sort()
 			print("skill %d  night reached 50%%:%d 75%%:%d 90%%:%d 99%%:%d max:%d   best win 50%%:%s 75%%:%s 90%%:%s 99%%:%s max:%s  past5 %d%%" % [sk, nights[150], nights[225], nights[270], nights[297], nights[299], Hud.money(best[150]), Hud.money(best[225]), Hud.money(best[270]), Hud.money(best[297]), Hud.money(best[299]), nights.filter(func(n): return n > 5).size() / 3])
+	elif mode == "cards":
+		for c in [0, 1, 2, 3]:
+			cards = c
+			print("cards %d  lost n1-5/won: %s" % [c, score(1500, func(s): return run(s, 0, {}, "regular", "", true, 1)).slice(1).map(func(v): return "%d%%" % (100 * v / 1500))])
+		cards = 1
+		for c in Rules.DECK:
+			only = c
+			var q := score(1200, func(s): return run(s, 0, {}, "regular", "", true, 1))
+			print("only %-10s past n3 %d%%  won %d%%" % [c, 100 * (q[4] + q[5] + q[6]) / 1200, 100 * q[6] / 1200])
 	elif mode == "skill":
 		for sk in [0, 1, 2]:
 			wins = 0; spun = 0

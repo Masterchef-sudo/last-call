@@ -16,6 +16,9 @@ var settle_tw: Tween
 var blur: Array = []
 var syms: Array[int] = []
 var fast := false
+var age := 0.0
+const WIND := 0.09 # seconds it winds back
+const RAMP := 0.13 # seconds till full speed
 
 func setup(m: Array, width: float, smeared: Array) -> void:
 	mats = m
@@ -66,8 +69,10 @@ func rest() -> void:
 		settle_tw.kill()
 		p = round(target)
 
-func start(col: Array, turns: int, spd: float) -> void:
+## `wait` lets the drums start one after another. A drum first gives way a little, then it runs.
+func start(col: Array, turns: int, spd: float, wait := 0.0) -> void:
 	rest()
+	age = -wait
 	want = col
 	target = round(p) + turns
 	speed = spd
@@ -82,7 +87,14 @@ func slow(f: float, extra: int) -> void:
 func _process(dt: float) -> void:
 	if spinning:
 		# slow down smoothly over the last faces instead of stopping dead
+		age += dt
+		if age < 0.0:
+			return
 		var v := minf(speed, 2.2 + maxf(0.0, target - p) * 5.5)
+		if age < WIND:
+			v = -3.2 * sin(age / WIND * PI)
+		else:
+			v *= smoothstep(-0.02, RAMP, age - WIND)
 		smear(v > 17.0)
 		p += v * dt
 		if not placed and p > target - 6.0:

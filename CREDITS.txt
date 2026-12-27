@@ -117,7 +117,8 @@ They were changed for the game: new colours, new signs, new poses, some parts re
 v1:
   "Vintage Slot Machine" was cut into parts, so that the lever and the reels turn.
   "Fortune Teller": the doll was taken out, another woman sits there now.
-  Microsoft Rocketbox Avatars (you, and the fortune teller), MIT licence
+  Microsoft Rocketbox Avatars (you, the fortune teller, and since v2 the seven regulars and all their
+  movements, recorded from real people), MIT licence
     https://github.com/microsoft/Microsoft-Rocketbox
     Copyright (c) Microsoft Corporation.
     Permission is hereby granted, free of charge, to any person obtaining a copy of this software and

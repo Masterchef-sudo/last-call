@@ -29,6 +29,15 @@ func setup(main, n: int, light: OmniLight3D) -> void:
 		reels.append(s.find_child("reel%d" % r, true, false))
 		stop[r] = randi() % 20
 		reels[r].rotation.x = LINE - Coins.angle(r, stop[r])
+		for k in reels[r].mesh.get_surface_count():
+			var pm: BaseMaterial3D = reels[r].mesh.surface_get_material(k).duplicate()
+			pm.emission_enabled = true # a lamp behind the glass
+			pm.emission_texture = pm.albedo_texture
+			pm.emission = Color(1.0, 0.90, 0.72)
+			pm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			pm.emission_energy_multiplier = 0.6
+			pm.metallic = 0.0
+			reels[r].set_surface_override_material(k, pm)
 	for q in s.find_children("*", "MeshInstance3D", true, false):
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q.name == "body" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	win_l = m.text3("", Vector3(-0.036, 0.212, 0.200), 0, 90, Color("f0c558"), 0.00062, m.hud.f40, self)

@@ -1,0 +1,104 @@
+class_name People
+extends Node3D
+## The regulars. They sit, drink, look at you and clap when you win big. Not everybody is here every night.
+## People and motion: Microsoft Rocketbox (MIT), recordings of real people.
+
+const LINES := {
+	"p_wood": ["THE LUMBERJACK", ["Two items that fit together. That is the whole secret.", "I had a house. The machine has it now.", "He puts water in the beer. I put beer in the water."]],
+	"p_fisher": ["THE FISHERMAN", ["Old moonshine sells for more. Wait one night.", "I fish with his cousin. Nine hours. No fish. Good day.", "Quiet here. The fish are louder."]],
+	"p_vest": ["THE HUSBAND", ["Feed the machine first. Then drink.", "One more spin, I said. In March."]],
+	"p_lady": ["THE WIFE", ["We came for one drink. That was in March.", "He says he has a system. He has a problem."]],
+	"p_pilot": ["THE PILOT", ["Have you seen my coat?", "The rats took my money three times. Pay a part early.", "I fly better when I do not look."]],
+	"p_party": ["THE NIGHT GIRL", ["Three ducks, one free spin. I trust ducks.", "She sees the future. I see a man with no money."]],
+	"p_dealer": ["THE DEALER", ["This table is closed. It was never open.", "The wheel does not know you. That is why it is fair."]],
+}
+## where: the point on the floor under the seat, yaw, size, what the body does, table height, what is in the hand
+const SPOTS := {
+	"p_wood": { "at": Vector3(4.70, 1.025, 2.42), "yaw": 132.0, "size": 1.12, "do": "sit", "table": 1.80, "drink": "B4" },
+	"p_fisher": { "at": Vector3(1.98, 0.02, 1.50), "yaw": -90.0, "size": 1.12, "do": "sit", "table": 1.0, "drink": "B4" },
+	"p_vest": { "at": Vector3(3.24, 0.655, 2.42), "yaw": 0.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "" },
+	"p_lady": { "at": Vector3(3.24, 0.655, 4.40), "yaw": 180.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "" },
+	"p_pilot": { "at": Vector3(4.12, 0.09, -5.48), "yaw": 84.0, "size": 1.04, "do": "sit", "table": 0.78, "drink": "" },
+	"p_party": { "at": Vector3(3.02, 0.0, -1.93), "yaw": 172.0, "size": 0.97, "do": "hold", "table": 0.0, "drink": "B4" },
+	"p_dealer": { "at": Vector3(5.92, 0.0, -5.92), "yaw": -56.0, "size": 0.97, "do": "stand", "table": 0.0, "drink": "" },
+}
+var m
+var all := {}
+var moves := { "m": null, "f": null }
+
+func setup(main) -> void:
+	m = main
+	for k in ["p_fisher", "p_lady"]: # these two files carry the motion for everybody
+		var s: Node = load("res://assets/models/%s.glb" % k).instantiate()
+		var ap: AnimationPlayer = s.find_children("*", "AnimationPlayer", true, false)[0]
+		var lib: AnimationLibrary = ap.get_animation_library("").duplicate(true)
+		for a in lib.get_animation_list():
+			lib.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in ["sit", "stand", "drunk", "hold"] else Animation.LOOP_NONE
+		lib.add_animation("sit_clap", upper(lib.get_animation("clap")))
+		moves["m" if k == "p_fisher" else "f"] = lib
+		s.free()
+	for id in SPOTS:
+		var p := Patron.new()
+		add_child(p)
+		p.setup(m, id, SPOTS[id], moves["f" if id in ["p_lady", "p_party"] else "m"])
+		all[id] = p
+		var o: Vector3 = SPOTS[id].at
+		var sits: bool = SPOTS[id]["do"] == "sit"
+		var h: Dictionary = m.hot(p, Vector3(o.x, o.y + (0.95 if sits else 1.0), o.z), Vector3(0.55, 1.05 if sits else 1.8, 0.55), "walk", func(): return LINES[id][0], func(): return "Talk", talk.bind(id))
+		p.set_meta("hot", h)
+		var b := StaticBody3D.new()
+		var c := CollisionShape3D.new()
+		var cs := CylinderShape3D.new()
+		cs.radius = 0.24
+		cs.height = 2.4
+		c.shape = cs
+		b.add_child(c)
+		b.position = Vector3(o.x, o.y + 1.0, o.z)
+		add_child(b)
+		p.set_meta("wall", c)
+	tonight()
+
+## The same clip without the legs, for somebody who sits.
+static func upper(a: Animation) -> Animation:
+	var b: Animation = a.duplicate(true)
+	for i in range(b.get_track_count() - 1, -1, -1):
+		var n := str(b.track_get_path(i)).get_slice(":", 1)
+		if "Pelvis" in n or "Thigh" in n or "Calf" in n or "Foot" in n or "Toe" in n or n == "Bip01 Spine":
+			b.remove_track(i)
+	return b
+
+## Who is here tonight. The title shows everybody.
+func tonight() -> void:
+	var out := []
+	if m.in_run:
+		var r := RandomNumberGenerator.new()
+		r.seed = int(m.g.night) * 7919 + int(m.g.stats.get("face", 0))
+		if r.randf() < 0.30: out.append("p_wood")
+		if r.randf() < 0.30: out.append("p_fisher")
+		if r.randf() < 0.35: out.append_array(["p_vest", "p_lady"])
+		if r.randf() < 0.30: out.append("p_pilot")
+		if r.randf() < 0.30: out.append("p_party")
+	for id in all:
+		var here: bool = not out.has(id)
+		all[id].visible = here
+		all[id].get_meta("hot").area.collision_layer = 1 if here else 0
+		all[id].get_meta("wall").disabled = not here
+
+func talk(id: String) -> void:
+	if m.busy or m.picking:
+		return
+	var p: Patron = all[id]
+	var l: Array = LINES[id][1]
+	p.said = (p.said + 1) % l.size()
+	p.notice = 6.0
+	m.play("click", -14, 0.9)
+	m.hud.note("\"%s\"" % l[p.said], 3.6)
+
+## You won big. Whoever can see it turns around, some of them clap.
+func cheer(at: Vector3, loud: bool) -> void:
+	for id in all:
+		var p: Patron = all[id]
+		if p.visible and p.global_position.distance_to(at) < 9.0:
+			p.look_at_for(at + Vector3(0, 1.3, 0), 5.0)
+			if loud and p.global_position.z < -1.5:
+				p.clap(randf_range(0.1, 0.7))

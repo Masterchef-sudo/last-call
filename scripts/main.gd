@@ -7,6 +7,7 @@ const VIEWS := {
 	"roulette": [Vector3(0.0, 1.86, 0.87), Vector3(0.0, 0.84, 0.05), 56.0],
 	"wheel": [Vector3(-0.53, 1.52, 0.47), Vector3(-0.54, 0.86, 0.01), 48.0],
 	"pool": [Casino.POOL_AT + Vector3(0.0, 2.86, 0.50), Casino.POOL_AT + Vector3(0.0, 0.80, 0.05), 50.0],
+	"payout": [Vector3(0.0, 1.30, 0.34 + DEEP), Vector3(0.0, 0.93, -0.74 + DEEP), 46.0], # the numbers and the tray
 	"spin": [Vector3(0.0, 1.46, 0.20 + DEEP), Vector3(0.0, 1.315, -0.88 + DEEP), 38.0],
 }
 ## Where things stand in the pub.
@@ -20,7 +21,9 @@ const BAR_Y := 1.80
 ## Where the wrist is when the hand lies on the ball of the big lever.
 const LEVER_FROM := Vector3(0.665, -0.46, -0.68) # the shoulder, seen from the camera
 const LEVER_HOLD := Vector3(0.0, 0.082, 0.112)
-static var LEVER_HAND := Limb.hand(Vector3(-0.15, -0.30, -1.0), Vector3(-0.25, -1.0, 0.1))
+const TRAY_HOLD := Vector3(0.235, 0.185, 0.425) # by the edge of the tray, ready for the money
+static var TRAY_HAND := Limb.hand(Vector3(-0.55, -0.42, -0.8), Vector3(-0.35, -0.75, -0.2))
+static var LEVER_HAND := Limb.hand(Vector3(-0.42, 0.02, -1.0), Vector3(-0.30, -1.0, -0.22))
 const VINCE_AT := Vector3(5.12, 2.16, 0.03)
 const VINCE_YAW := -PI / 2
 const BAR_SPOT := Vector3(3.62, 0.62, 0.0)
@@ -80,6 +83,10 @@ var pool: Pool
 var views := VIEWS.duplicate(true)
 var seer_used := false
 var me := Me.new()
+var people := People.new()
+var street := Street.new()
+var tray := Tray.new()
+var paying := false # the camera looks at the tray
 var toss := Toss.new()
 var test := TestMode.new()
 var run_over := false # after "you lost" nothing may write the run back
@@ -116,11 +123,6 @@ var tarp_home: Transform3D
 var still_fx: Array = []
 var till_label: Label3D
 var niche_bulbs: Array = []
-var hotel: OmniLight3D
-var passer: Node3D
-var passer_l: SpotLight3D
-var passer_t := 9.0
-var passer_dir := 1.0
 var juke_hot = null
 var doubles_row := 0
 var till_sign: Label3D
@@ -289,6 +291,8 @@ func _ready() -> void:
 	player.stepped.connect(func(): play("step%d" % randi_range(1, 5), -17, randf_range(0.9, 1.05)))
 	add_child(me)
 	me.setup(self)
+	add_child(people)
+	people.setup(self)
 	set_view("title", 0.0)
 	var pl := CanvasLayer.new()
 	pl.layer = 5
@@ -913,7 +917,8 @@ func build_room() -> void:
 	wall_box(0.98, 7.2, -1.62, -1.40, 0, 4)
 	build_niche()
 	build_back_room()
-	build_street()
+	add_child(street)
+	street.setup(self)
 	wall_box(-2.2, -1.45, -2.0, 6.2, 0, 4)
 	wall_box(-2.2, 7.2, 5.52, 6.4, 0, 4)
 	wall_box(6.55, 7.2, -2.0, 6.2, 0, 4)
@@ -1091,340 +1096,6 @@ func build_back_room() -> void:
 	poster("moulin", Vector3(6.535, 2.14, 2.28), -90, 0.72)
 	omni(Vector3(6.05, 2.75, 1.66), Color(1.0, 0.72, 0.45), 0.7, 1.7)
 
-## The street: real houses, lamps, parked cars, rain, and now and then somebody drives by.
-## A cobbled road runs past the front window (x -11 to -4.6), another one starts at the corner (z 8.9 to 16).
-func build_street() -> void:
-	var noise := NoiseTexture2D.new()
-	noise.width = 256
-	noise.height = 256
-	noise.seamless = true
-	noise.generate_mipmaps = true
-	noise.noise = FastNoiseLite.new()
-	noise.noise.frequency = 0.016
-	var road := wet_stone("patterned_cobblestone", 0.4, Color(0.60, 0.63, 0.72), 0.38, noise)
-	for r in [[-11.0, -4.6, -52.0, 52.0], [-4.6, 45.0, 8.9, 16.0]]:
-		ground(r, -0.30, road)
-	var pave := wet_stone("rectangular_paving", 0.5, Color(0.72, 0.80, 0.95), 0.28, noise)
-	for r in [[-4.6, -2.0, -52.0, 8.9], [-2.0, 45.0, 6.3, 8.9], [-14.5, -11.0, -52.0, 52.0], [-4.6, -2.0, 16.0, 52.0], [-2.0, 45.0, 16.0, 18.7]]:
-		ground(r, -0.12, pave)
-	# kerb stones, one metre each
-	var kerbs: Array[Vector3] = []
-	for k in 104:
-		var z := -51.5 + k
-		kerbs.append(Vector3(-11.0, 0, z))
-		if z < 8.9 or z > 16.1:
-			kerbs.append(Vector3(-4.6, 0, z))
-	for k in 49:
-		kerbs.append(Vector3(-4.02 + k, 1, 8.9))
-		kerbs.append(Vector3(-4.02 + k, 1, 16.0))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var stone := BoxMesh.new()
-	stone.size = Vector3(0.15, 0.24, 0.988)
-	mm.mesh = stone
-	mm.instance_count = kerbs.size()
-	for i in kerbs.size():
-		var turn := Basis(Vector3.UP, kerbs[i].y * PI / 2) * Basis(Vector3.BACK, sin(i * 7.7) * 0.02)
-		mm.set_instance_transform(i, Transform3D(turn, Vector3(kerbs[i].x, -0.225 + sin(i * 3.1) * 0.005, kerbs[i].z)))
-	var kerb := MultiMeshInstance3D.new()
-	kerb.multimesh = mm
-	kerb.material_override = mat(Color(0.62, 0.66, 0.74), 0.6, 0, "plastered_wall_03", 0.9, true)
-	kerb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(kerb)
-	# two scanned fronts, side by side with whole houses from other places
-	var side := mat(Color(0.20, 0.19, 0.19), 0.9, 0, "plastered_wall_03", 0.25, true)
-	for h in [["brno1", Vector3(-13.4, -0.1, 0.6), 90], ["brno2", Vector3(-13.4, -0.1, 15.13), 90], ["brno2", Vector3(-13.4, -0.1, -16.7), 90], ["brno1", Vector3(-13.4, -0.1, 46.2), 90], ["brno2", Vector3(28.1, -0.1, 18.6), 180]]:
-		var n := prop("houses:" + h[0], h[1], 1.0, h[2])
-		for m in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			for i in m.mesh.get_surface_count():
-				var o: BaseMaterial3D = m.mesh.surface_get_material(i)
-				if o:
-					o = o.duplicate()
-					o.albedo_color = Color(0.50, 0.52, 0.60) if o.transparency == 0 else Color(0.02, 0.025, 0.035, 1)
-					o.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-					o.metallic = 0.0
-					o.roughness = 0.8
-					m.set_surface_override_material(i, o)
-		var big: bool = h[0] == "brno1"
-		var q := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(16.309, 16.397) if big else Vector2(15.443, 10.577)
-		q.mesh = qm
-		var lm := StandardMaterial3D.new()
-		lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		lm.albedo_texture = load("res://assets/tex/lit_%s.png" % h[0])
-		lm.albedo_color = Color(0.85, 0.80, 0.75)
-		lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		lm.alpha_scissor_threshold = 0.45
-		q.material_override = lm
-		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var place := Transform3D(Basis(Vector3.UP, deg_to_rad(h[2])), h[1])
-		q.transform = place * Transform3D(Basis.IDENTITY, Vector3(-0.555, 8.023, 0.26) if big else Vector3(-1.938, 5.368, -0.02))
-		add_child(q)
-		# the rest of the house behind the front
-		var body := box(Vector3.ZERO, Vector3(16.0, 14.9, 8.0) if big else Vector3(15.2, 9.5, 8.0), side)
-		body.transform = place * Transform3D(Basis.IDENTITY, Vector3(-0.555, 7.45, -4.75) if big else Vector3(-1.938, 4.75, -5.0))
-		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	house("cityhouse", Vector3(-17.9, -0.22, -31.6), 90, 7)
-	house("midwest", Vector3(-30.8, -0.12, -41.6), 90, 3)
-	house("midwest", Vector3(-30.8, -0.12, 31.7), 90, 5)
-	house("brickhouse", Vector3(3.84, -0.12, 24.5), 0, 0)
-	house("cityhouse", Vector3(13.3, -0.22, 23.0), 180, 2)
-	house("cityhouse", Vector3(2.5, -0.22, 39.5), -90, 4)
-	house("cityhouse", Vector3(42.4, -0.22, 15.3), -90, 9)
-	# both ends of the road
-	house("brickhouse", Vector3(-7.8, -0.32, -57.8), 0, 0)
-	house("factory", Vector3(-4.1, -0.32, 63.1), 0, 0)
-	for l in [[Vector3(-4.35, -0.12, 3.7), 180.0], [Vector3(-4.35, -0.12, -5.0), 180.0], [Vector3(3.3, -0.12, 8.6), -90.0], [Vector3(12.5, -0.12, 8.6), -90.0], [Vector3(-4.35, -0.12, -18.0), 180.0], [Vector3(-4.35, -0.12, 22.0), 180.0]]:
-		var p := prop("streetlamp", l[0], 1.0, l[1])
-		var tip: Vector3 = p.transform * Vector3(1.46, 4.55, 0)
-		for m in p.find_children("*", "MeshInstance3D", true, false):
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if m.name != "body":
-				m.set_surface_override_material(0, glow(Color(1.0, 0.72, 0.40), 5.0))
-		var o := omni(tip, Color(1.0, 0.70, 0.42), 6.5, 14.0)
-		o.omni_attenuation = 1.3
-		o.light_specular = 0.5
-		if absf(l[0].z) > 15.0:
-			continue
-		o.light_specular = 0.2
-		var s := SpotLight3D.new()
-		s.position = tip
-		s.rotation.x = -PI / 2
-		s.light_color = Color(1.0, 0.68, 0.38)
-		s.light_energy = 6.0
-		s.spot_range = 9.0
-		s.spot_angle = 66.0
-		add_child(s)
-	# light from the pizza shop
-	omni(Vector3(13.4, 2.6, 17.4), Color(1.0, 0.62, 0.34), 2.0, 5.5).light_specular = 0.6
-	# what people leave on a street. y is the pavement
-	for d in [
-		["streetprops:dumpster", -12.85, -4.3, 90, 1.0], ["trashbag", -12.75, -2.95, 40, 1.15], ["trashbag", -12.95, -2.45, 200, 0.95], ["trashbag", -12.35, -2.75, 110, 0.85],
-		["streetprops:bin", -12.95, 9.0, 20, 1.0], ["streetprops:bin", -12.9, 9.75, 130, 1.0], ["trashbag", -12.6, 10.35, 300, 1.0],
-		["hydrant", -11.45, 6.3, 90, 0.15], ["hydrant", 9.6, 16.5, 180, 0.15],
-		["streetprops:can", -4.25, 5.6, 0, 1.0], ["streetprops:can", -11.45, -1.2, 0, 1.0], ["streetprops:can", 7.4, 8.45, 0, 1.0],
-		["streetprops:dumpster", 8.6, 17.95, 180, 1.0], ["trashbag", 7.2, 17.95, 20, 1.1], ["trashbag", 6.75, 17.7, 150, 0.9], ["streetprops:bin", 20.9, 17.9, 0, 1.0],
-		["streetprops:light2", -11.4, 8.2, 0, 1.0], ["streetprops:light2", -4.2, 16.5, 90, 1.0]]:
-		shade(prop(d[0], Vector3(d[1], -0.12, d[2]), d[4], d[3]), Color(0.42, 0.43, 0.48), 0.5)
-	# traffic lights where the roads meet
-	stop_mat = null
-	for d in [["streetprops:traffic", -11.35, 16.6, 180], ["streetprops:stop", -4.3, 17.3, 180]]:
-		var n := prop(d[0], Vector3(d[1], -0.12, d[2]), 1.0, d[3])
-		shade(n, Color(0.42, 0.43, 0.48), 0.5)
-		for m in n.find_children("*", "MeshInstance3D", true, false):
-			if stop_mat == null:
-				stop_mat = m.get_surface_override_material(0).duplicate()
-				stop_mat.emission_enabled = true
-				stop_mat.emission = Color.BLACK
-				stop_mat.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
-				stop_mat.emission_energy_multiplier = 3.0
-			m.set_surface_override_material(0, stop_mat)
-	# the hotel sign on the other side
-	var sg := text3("H\nO\nT\nE\nL", Vector3(-11.95, 6.6, 3.2), 84, 200, Color(1.0, 0.13, 0.10), 0.0046, hud.title_font)
-	sg.shaded = false
-	sg.outline_size = 0
-	sg.render_priority = -1
-	sg.line_spacing = -40
-	sg.modulate = Color(2.2, 0.22, 0.16)
-	hotel = omni(Vector3(-11.4, 6.6, 3.2), Color(1.0, 0.12, 0.08), 6.0, 7.0)
-	box(Vector3(-12.08, 6.6, 3.2), Vector3(0.12, 5.4, 1.25), mat(Color(0.03, 0.03, 0.035), 0.5)).rotation.y = deg_to_rad(-6)
-	# parked for the night
-	for c in [[-5.55, 0.55, 0, Color(0.35, 0.36, 0.42)], [-5.62, -6.4, 1, Color(0.42, 0.22, 0.20)], [-5.55, -12.9, 180, Color(0.22, 0.30, 0.38)], [-5.6, 25.4, 0, Color(0.30, 0.34, 0.30)],
-		[7.0, 9.92, 90, Color(0.24, 0.32, 0.30)], [17.4, 9.9, 91, Color(0.40, 0.36, 0.30)], [2.4, 15.02, -90, Color(0.40, 0.21, 0.19)], [19.2, 15.0, -89, Color(0.30, 0.32, 0.40)]]:
-		wet(prop("car", Vector3(c[0], -0.30, c[1]), 1.0, c[2]), c[3])
-	# somebody drives by
-	passer = prop("car", Vector3(-8.9, -0.30, -60), 1.0, 0)
-	wet(passer)
-	for s in [-0.62, 0.62]:
-		var hl := cyl(Vector3(s, 0.78, 2.84), 0.10, 0.03, glow(Color(1.0, 0.95, 0.8), 7.0), passer)
-		hl.rotation.x = PI / 2
-		var tl := cyl(Vector3(s, 0.80, -2.82), 0.06, 0.03, glow(Color(1.0, 0.05, 0.03), 4.0), passer)
-		tl.rotation.x = PI / 2
-	passer_l = SpotLight3D.new()
-	add_child(passer_l)
-	passer_l.light_color = Color(0.95, 0.95, 1.0)
-	passer_l.light_energy = 0.0
-	passer_l.spot_range = 14.0
-	passer_l.spot_angle = 38.0
-	passer_l.shadow_enabled = true
-	# what the wet stones mirror
-	for r in [[Vector3(-7.8, 8.0, 0.0), Vector3(11.2, 16.9, 50.0)], [Vector3(14.0, 8.0, 12.4), Vector3(36.0, 16.9, 12.2)]]:
-		var rp := ReflectionProbe.new()
-		rp.position = r[0]
-		rp.size = r[1]
-		rp.origin_offset = Vector3(0, -5.6, 0)
-		rp.box_projection = true
-		rp.interior = true
-		rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-		rp.update_mode = ReflectionProbe.UPDATE_ONCE
-		rp.max_distance = 60.0
-		add_child(rp)
-	# rain
-	for r in [[Vector3(-6.6, 7.0, 1.5), Vector3(4.2, 0.2, 9.0)], [Vector3(3.5, 7.0, 10.5), Vector3(9.0, 0.2, 3.6)]]:
-		var c := CPUParticles3D.new()
-		c.amount = 420
-		c.lifetime = 0.85
-		c.preprocess = 1.0
-		c.position = r[0]
-		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		c.emission_box_extents = r[1]
-		c.direction = Vector3(0.05, -1, 0)
-		c.spread = 1.0
-		c.initial_velocity_min = 8.0
-		c.initial_velocity_max = 9.5
-		c.gravity = Vector3.ZERO
-		var rm := QuadMesh.new()
-		rm.size = Vector2(0.008, 0.42)
-		var rmat := StandardMaterial3D.new()
-		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		rmat.albedo_color = Color(0.75, 0.80, 0.90, 0.16)
-		rmat.render_priority = -1
-		rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		rm.material = rmat
-		c.mesh = rm
-		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(c)
-
-## Wet cobbles or paving, see wet_ground.gdshader. per_m = how many times the picture fits in a metre.
-func wet_stone(tex: String, per_m: float, tint: Color, water: float, noise: Texture2D) -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/wet_ground.gdshader")
-	for k in [["dif", "Diffuse"], ["nrm", "nor_gl"], ["rgh", "Rough"]]:
-		m.set_shader_parameter(k[0], load("res://assets/tex/%s_%s.jpg" % [tex, k[1]]))
-	m.set_shader_parameter("noise", noise)
-	m.set_shader_parameter("per_m", per_m)
-	m.set_shader_parameter("tint", tint)
-	m.set_shader_parameter("water", water)
-	return m
-
-## r = x0, x1, z0, z1
-func ground(r: Array, y: float, m: Material) -> void:
-	var n := MeshInstance3D.new()
-	var p := PlaneMesh.new()
-	p.size = Vector2(r[1] - r[0], r[3] - r[2])
-	n.mesh = p
-	n.material_override = m
-	n.position = Vector3((r[0] + r[1]) / 2, y, (r[2] + r[3]) / 2)
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(n)
-
-## Night colours for a thing that was made for daylight.
-func shade(n: Node3D, col: Color, rough: float) -> void:
-	for m in n.find_children("*", "MeshInstance3D", true, false):
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i in m.mesh.get_surface_count():
-			var o: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
-			o.albedo_color = col
-			o.roughness = rough
-			o.roughness_texture = null
-			o.metallic = 0.0
-			o.metallic_texture = null
-			o.metallic_specular = 0.35
-			o.emission_enabled = false
-			o.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			m.set_surface_override_material(i, o)
-
-## A whole house. Some of its own windows are lit: the same panes again with a light behind them.
-func house(id: String, at: Vector3, yaw: float, dice: int) -> void:
-	var n := prop(id, at, 1.0, yaw)
-	shade(n, {"brickhouse": Color(0.62, 0.60, 0.68), "cityhouse": Color(0.62, 0.62, 0.70), "midwest": Color(0.62, 0.60, 0.66), "factory": Color(0.50, 0.50, 0.58)}[id], 0.8)
-	for m in n.find_children("*", "MeshInstance3D", true, false):
-		if id == "brickhouse":
-			var o: BaseMaterial3D = m.get_surface_override_material(2)
-			o.emission_enabled = true
-			o.emission = Color.BLACK
-			o.emission_texture = load("res://assets/tex/lit_brick.png")
-			o.emission_energy_multiplier = 1.0
-		elif id == "cityhouse":
-			# its own lawn and yard are not needed here
-			for i in [2, 5]:
-				var o: BaseMaterial3D = m.get_surface_override_material(i)
-				o.albedo_color.a = 0.0
-				o.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			lit_panes(m, 4, "lit_city", Rect2(0.0, 0.38, 0.16, 0.275), 2.0, 2.79, dice)
-			if yaw == 180:
-				lit_panes(m, 4, "lit_city", Rect2(0.0, 0.0, 0.40, 0.27), 0.0, 100.0, -1)
-		elif id == "midwest":
-			lit_panes(m, 0, "lit_midwest", Rect2(0.39, 0.06, 0.30, 0.945), -0.9, 2.9, dice)
-
-## Copies the window panes that the dice picks out of a house and gives them light. floor_y and step = where the floors are.
-func lit_panes(m: MeshInstance3D, surf: int, tex: String, part: Rect2, floor_y: float, step: float, dice: int) -> void:
-	var a := m.mesh.surface_get_arrays(surf)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var some := false
-	for i in range(0, ix.size(), 3):
-		var mid := (uv[ix[i]] + uv[ix[i + 1]] + uv[ix[i + 2]]) / 3.0
-		if not part.has_point(mid.posmod(1.0)):
-			continue
-		var p0 := v[ix[i]]
-		var p1 := v[ix[i + 1]]
-		var p2 := v[ix[i + 2]]
-		if (p1 - p0).cross(p2 - p0).length() < 0.2:
-			continue
-		var c := (p0.min(p1).min(p2) + p0.max(p1).max(p2)) / 2.0
-		var nn := nr[ix[i]].round()
-		if dice >= 0 and hash([dice, int(nn.x), int(nn.z), roundi((c.x * nn.z - c.z * nn.x) * 2.0), floori((c.y - floor_y) / step)]) % 100 > 24:
-			continue
-		some = true
-		for k in 3:
-			st.set_normal(nr[ix[i + k]])
-			st.set_uv(uv[ix[i + k]])
-			st.add_vertex(v[ix[i + k]] + nr[ix[i + k]] * 0.012)
-	if not some:
-		return
-	var n := MeshInstance3D.new()
-	n.mesh = st.commit()
-	var o: BaseMaterial3D = m.get_surface_override_material(surf).duplicate()
-	o.emission_enabled = true
-	o.emission = Color.BLACK
-	o.emission_texture = load("res://assets/tex/%s.png" % tex)
-	o.emission_energy_multiplier = 1.0
-	n.material_override = o
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.add_child(n)
-
-func wet(car: Node3D, col := Color(0.35, 0.36, 0.42)) -> void:
-	for m in car.find_children("*", "MeshInstance3D", true, false):
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i in m.mesh.get_surface_count():
-			var o: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
-			o.albedo_color = col
-			o.roughness = 0.3
-			o.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-			m.set_surface_override_material(i, o)
-
-const STOP_RED := preload("res://assets/tex/stop_red.png")
-const STOP_GREEN := preload("res://assets/tex/stop_green.png")
-var stop_mat: BaseMaterial3D
-
-## One car every half a minute or so. Its light runs over the walls through the blinds.
-func street_life(dt: float) -> void:
-	hotel.light_energy = 6.0 if fmod(t, 11.0) > 0.35 or int(t * 24.0) % 3 == 0 else 1.0
-	stop_mat.emission_texture = STOP_RED if fmod(t, 26.0) < 13.0 else STOP_GREEN
-	passer_t -= dt
-	if passer_t < 0.0:
-		passer_t = randf_range(24.0, 48.0)
-		passer_dir = 1.0 if randf() < 0.5 else -1.0
-		passer.position = Vector3(-8.9 if passer_dir > 0 else -7.4, -0.30, -48.0 * passer_dir)
-		passer.rotation.y = 0.0 if passer_dir > 0 else PI
-	passer.visible = absf(passer.position.z) < 49.0
-	if passer.visible:
-		passer.position.z += passer_dir * 8.5 * dt
-		var z := passer.position.z
-		passer_l.light_energy = 9.0 * smoothstep(11.0, 5.0, absf(z - 1.0))
-		passer_l.visible = passer_l.light_energy > 0.05
-		passer_l.look_at_from_position(Vector3(passer.position.x + 1.4, 1.5, z), Vector3(0.6, 1.5, 1.6 + (z - 1.6) * 0.15))
-	else:
-		passer_l.visible = false
-
 func build_machine() -> void:
 	var root := Node3D.new()
 	root.position = Vector3(0, 0.532, -0.90 + DEEP)
@@ -1567,6 +1238,8 @@ func build_machine() -> void:
 	coins.mesh = cm
 	coins.position = root.position + Vector3(0, 0.24, 0.30)
 	add_child(coins)
+	root.add_child(tray)
+	tray.setup(cm.material)
 	# win lines, cell frames and price pops
 	var fr := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 	for x in 64:
@@ -2385,6 +2058,17 @@ func set_view(v: String, time := 0.55) -> void:
 	cam_tw.tween_property(cam, "quaternion", tr.basis.get_rotation_quaternion(), time)
 	cam_tw.tween_property(cam, "fov", d[2], time)
 
+## Only the camera goes there, everything else stays as it is.
+func glance(v: String, time: float) -> void:
+	var d: Array = views[v]
+	var q := Transform3D(Basis.IDENTITY, d[0]).looking_at(d[1]).basis.get_rotation_quaternion()
+	if cam_tw:
+		cam_tw.kill()
+	cam_tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	cam_tw.tween_property(cam, "position", d[0], time)
+	cam_tw.tween_property(cam, "quaternion", q, time)
+	cam_tw.tween_property(cam, "fov", d[2], time)
+
 func sit_down() -> void:
 	if busy or picking or not in_run or view != "walk":
 		return
@@ -2416,7 +2100,7 @@ func start_test() -> void:
 	hud.note("Test mode. Nothing is saved.  F1: panel", 5.0)
 
 func seer_price() -> float:
-	return maxf(1.0, roundf(g.price("lime") * 1.5))
+	return g.card_price()
 
 func stand_up() -> void:
 	if busy or not view in SEATS:
@@ -2523,6 +2207,10 @@ func reset_night_things() -> void:
 	seer_used = false
 	pool.new_night()
 	hall.teller.reset()
+	if not g.stats.has("face"):
+		g.stats["face"] = randi() % 100000 # this game has its own regulars
+	people.tonight()
+	tray.empty()
 	toss.clear()
 	for d in darts:
 		d.queue_free()
@@ -2886,20 +2574,24 @@ func pull() -> void:
 	clear_lines()
 	play("lever", -3)
 	var tw := create_tween()
-	tw.tween_property(lever, "rotation:x", 1.35, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	fast = Input.is_physical_key_pressed(KEY_SPACE) and held > 0.35
+	var down := 0.12 if fast else 0.26
+	tw.tween_property(lever, "rotation:x", 1.35, down).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func(): shake = 0.35)
 	tw.tween_property(lever, "rotation:x", 0.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	set_view("spin", 0.9)
-	fast = Input.is_physical_key_pressed(KEY_SPACE) and held > 0.35
 	last_told = false
 	if g.bet_lost():
 		hud.note("Bet lost.")
 	g.spin()
 	led_t = "..."
 	bulb_mode = 1
+	# the drums let go when the lever hits the bottom, one after another
+	await wait(down)
+	play("knock", -20, 1.5)
 	spin_snd.play()
 	for c in Rules.COLS:
-		reels[c].start(g.grid[c], (9 + c * 3) if fast else (15 + c * 6), 38.0 if fast else 34.0)
+		reels[c].start(g.grid[c], (9 + c * 3) if fast else (11 + c * 5), 38.0 if fast else 34.0, c * (0.015 if fast else 0.045))
 	for c in Rules.COLS:
 		if c >= 2 and tease(c):
 			if not heart.playing:
@@ -2980,10 +2672,11 @@ func near_flash() -> void:
 			return
 
 ## Lamps, signs and people join in.
-func party(secs: float, people := "") -> void:
+func party(secs: float, crowd := "") -> void:
 	party_t = maxf(party_t, secs)
-	if people != "":
-		play(people, -13)
+	if crowd != "":
+		play(crowd, -13)
+	people.cheer(cam.global_position, crowd != "")
 	duck(-9.0, secs)
 
 ## The music steps back for a moment.
@@ -3040,7 +2733,7 @@ func resolve(col: int) -> void:
 		win_run += 1
 		var size: float = res.total / maxf(1.0, g.debt_for(g.night))
 		# later the debts are so big that only your own record counts
-		var record: bool = g.night > 1 and best0 > 0.0 and res.total > best0
+		var record: bool = g.night > 1 and best0 > 0.0 and res.total > best0 and (size >= 0.15 or g.night > 5)
 		var big: bool = size >= 0.5 or res.jackpot > 0.0 or record
 		var huge: bool = size >= 1.5 or res.jackpot > 0.0
 		if res.jackpot > 0.0:
@@ -3049,13 +2742,21 @@ func resolve(col: int) -> void:
 			pop(5, "HUGE WIN" if huge else ("NEW BEST" if record else "BIG WIN"), Vector3(0, WINDOW_Y + 0.185, 0.09), Color("ffd24a") if huge else Color("ffe9b0"), 1.5 if huge else 1.15)
 			party(4.0 if huge else 1.8, "cheer" if huge else ("clap" if size >= 1.0 or record else ""))
 		g.cash = before
+		if big: # first the pictures, then the money: look down where the coins come out
+			await wait(0.45)
+			paying = true
+			glance("payout", 0.55)
+			await wait(0.25)
+			play("payout", -1) # the coins are heard while they fall, not after
+			if huge:
+				play("coins", -3, 1.05)
 		await count_up(res.total, clampf(0.35 + size * 1.6, 0.35, 2.6 if huge else 1.9))
 		g.cash = after
 		hud.bump()
 		if g.limited:
 			hud.note("Max win tonight: %s." % Hud.money(g.limit()))
 		if big:
-			play("payout", -5)
+			play("coin9", -4, 1.35)
 			chat(Lines.BIG[randi() % Lines.BIG.size()].replace("%d", str(g.night)))
 			shake = 0.8
 			flash(0.8)
@@ -3111,6 +2812,7 @@ func resolve(col: int) -> void:
 	bulb_mode = 0
 	idle_t = t + 2.2
 	refresh()
+	paying = false
 	set_view("machine", 0.6)
 	if res.bet > 0:
 		play("coin9", -4, 1.3)
@@ -3152,9 +2854,7 @@ func count_up(total: float, secs: float) -> void:
 	bulb_mode = 3
 	counting = true
 	count_skip = false
-	coins.position = machine_root.position + Vector3(0, 0.24, 0.30) # the roulette borrows them
-	coins.amount = 6 + int(70.0 * clampf(secs / 1.9, 0.05, 1.0))
-	coins.restart()
+	tray.pour(int(lerpf(85.0, 210.0, clampf((secs - 0.8) / 1.8, 0.0, 1.0))) if paying else 2 + int(16.0 * secs), secs * (0.45 if fast else 1.0))
 	var start := g.cash
 	var dur := secs * (0.45 if fast else 1.0) * (0.3 if auto else 1.0)
 	var e := 0.0
@@ -3809,6 +3509,7 @@ func pay_show(amount: float) -> void:
 	var cash1 := g.cash
 	var debt1 := g.debt
 	open_drawer()
+	me.grab(func(): return cam.global_transform * Vector3(0.13, -0.27, -0.24), func(): return Limb.hand(cam.global_basis * Vector3(-0.12, 0.25, -1.0), cam.global_basis * Vector3(-0.25, 1.0, 0.25)), "rest", 1.3, "R", 12.0)
 	var n := clampi(int(10.0 * (debt0 - debt1) / maxf(1.0, debt0)) + 3, 4, 13)
 	for i in n:
 		throw_coin(i)
@@ -3819,7 +3520,7 @@ func pay_show(amount: float) -> void:
 	g.cash = cash1
 	g.debt = debt1
 	await wait(0.32)
-	play("register", -3)
+	play("register", -7)
 	hud.bump()
 	if g.debt <= 0:
 		await wait(0.12)
@@ -3835,7 +3536,7 @@ func throw_coin(i: int) -> void:
 	var c := MeshInstance3D.new()
 	c.mesh = coins.mesh
 	add_child(c)
-	var a := cam.global_transform * Vector3(0.10, -0.24, -0.35)
+	var a := cam.global_transform * Vector3(0.10, -0.19, -0.40) # out of your palm
 	var b := TILL_AT + Vector3(-0.22 + randf() * 0.1, -0.15, randf_range(-0.06, 0.10))
 	var spin := Vector3(randf_range(6, 14), randf_range(-8, 8), 0)
 	var tw := create_tween()
@@ -4075,7 +3776,7 @@ func lose(died: bool) -> void:
 	var tipline := lose_tip(died)
 	g.close_book(false)
 	if died:
-		play("cough", -2)
+		play("cough", -6)
 		heart.play()
 		await wait(1.2)
 		heart.stop()
@@ -4202,6 +3903,7 @@ func finish(a: String, b: String, tipline := "") -> void:
 	if again == 1:
 		start_run()
 		return
+	people.tonight()
 	set_view("title", 0.0)
 	title_refresh()
 	title_ui.show()
@@ -4437,9 +4139,19 @@ func use() -> void:
 		else:
 			hud.note("Not with a bottle in your hand.", 1.6)
 	elif hovered != null:
+		reach(hovered)
 		hovered.act.call()
 	elif hover_reel >= 0:
 		smoke(hover_reel)
+
+## Your hand goes to the thing you use, when it is near enough and not a person or a seat.
+func reach(h: Dictionary) -> void:
+	if view != "walk" or h.node == null or h in [vince_hot, guest_hot, sit] or h.node is Patron or h.node is OldSlot or h.node == rou or h.node == hall.seer:
+		return
+	var r := ray_hot(cam.global_position, -cam.global_basis.z)
+	if r.is_empty() or r.position.distance_to(cam.global_position) > 1.8:
+		return
+	me.tap(r.position, "pinch", 0.36)
 
 ## What the mouse points at.
 func ray_hot(from: Vector3, dir: Vector3) -> Dictionary:
@@ -4544,6 +4256,10 @@ func _process(dt: float) -> void:
 	hud.tip_x = 95.0 if view.begins_with("old") else 0.0
 	hands_idle()
 	hud.set_hint(objective())
+	hud.bark_low = view in ["machine", "spin"]
+	hud.quiet = view == "spin" or panels.visible or pause_ui.visible
+	if hud.toast_box:
+		hud.toast_box.visible = not panels.visible and not pause_ui.visible
 	hud.bottle_help(carry != null and view == "walk" and not sp, Hud.money(g.bottle_value(g.bottles[g.oldest()][0])) if g.bottles.size() > 0 else "")
 	update_hover()
 	life(dt)
@@ -4634,7 +4350,9 @@ func _process(dt: float) -> void:
 func hands_idle() -> void:
 	if not in_run or me.taken():
 		return
-	if view in ["machine", "spin"]:
+	if paying:
+		me.rest_on(func(): return machine_root.position + TRAY_HOLD, TRAY_HAND)
+	elif view in ["machine", "spin"]:
 		var ball: MeshInstance3D = lever.get_node("LevBall")
 		me.rest_on(func(): return ball.global_transform * ball.get_aabb().get_center() + LEVER_HOLD, LEVER_HAND, LEVER_FROM)
 	elif view.begins_with("old"):
@@ -4708,7 +4426,7 @@ func objective() -> String:
 
 ## Small things that move so the bar feels alive.
 func life(dt: float) -> void:
-	street_life(dt)
+	street.live(dt, t)
 	hall.live(t)
 	for i in niche_bulbs.size():
 		niche_bulbs[i].emission_energy_multiplier = 1.5 if bulb_mode < 2 and party_t <= 0.0 or cfg.calm else (2.6 if (i + int(t * 9.0)) % 3 == 0 else 0.5)

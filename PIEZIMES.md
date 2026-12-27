@@ -106,6 +106,22 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Izmests: apakstitrs, siers, lielakais laimests, "opens". Palika atslegas un "Best: night N". Atslegu paskaidrojums redzams jaunam speletajam vai uzbraucot ar peli
 - Bultinas un Enter strada izvelne. Tests: `play.sh <projekts> menu_test`
 
+## v2 (27.12. vakars, "deep development pass")
+
+- v1 un 0.14 sapludinati viena spele (zars `v2`). Turpmak: **viens cats = viena spele**, pirms darba skaties, vai GitHub nav jaunu zaru
+- Pastavigie viesi (`people.gd`, `patron.gd`): 7 cilveki no Microsoft Rocketbox ar istam cilveku kustibam. Dzer, skatas uz tevi, plauks pie liela laimesta. Katru nakti citi (`tonight()`), izvelne visi. Klikskis = viens teikums, bieze padoms. Jaunus taisa `tools/blender/people.py`
+- Kustibas ir tikai `p_fisher.glb` (virieti) un `p_lady.glb` (sievietes), parejie tas aiznemas
+- Rokas uz galda: musu mebeles ir augstakas par ieraksta galdu, `hands()` pacel plaukstas. Augstumus skaties `SPOTS`
+- Monetu tekne (`tray.gd`): katrs laimests iekrit teknee zem automata un paliek lidz rita. Lielam laimestam kamera noliecas uz tekni (`glance("payout")`)
+- Svira un rulli: rulli sak griezties, kad svira ir leja, viens pec otra, ar mazu ievilkumu atpakal
+- Skanas: liels laimests bija klusaks par kases aparatu (merits), tagad ir skalakais. Monetu skana sakas ar monetam, ne pec tam
+- Pazinojumi par sasniegumiem gaida, kamer rulli griezas vai ir atverta izvelne. Pie automata zinas ir apaksa, ne virsu tabulai
+- Rokas ari pie ruletes (zetons, rats), makso no plaukstas, sniedzas pec mantam (`reach()`)
+- Zilnieces kartis tagad ir `rules.gd` (`deal_cards`, `take_card`), tapec boti tas parbauda: `sim.gd -- cards 0 1`. Bez vinas 44% tiek lidz atslegai, ar vinu 49%
+- Balanss: STOPPED WATCH +4 griezieni, CHEAT CODE katrs 3. (bija vajaki par RARE mantam). Kartis MAGICIAN, WHEEL, DEATH stiprakas
+- Iela ir atseviska faila `street.gd` (main.gd par 330 rindam isaks). Izmests nelietots modelis blackjack
+- Testi: `regulars` (cilveki, tekne), `pace` (cik sekundes ilgst grieziens)
+
 ## v1 (26.12. vakars, lietotaja saraksts)
 
 - **Vecos failus neparrakstit.** Katra jauna versija ir jauns fails: `Last Call_v1.exe`, `Last Call_v2.exe` utt.
@@ -143,4 +159,4 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 ## Idejas pec 0.12
 
 - Pika galds un arkades zale ir tikai dekoracija
-- Pie ruletes un biljarda roku vel nav (kermenis tur paslepts)
+- Pie biljarda roku vel nav (kermenis tur paslepts)

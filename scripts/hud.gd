@@ -28,6 +28,7 @@ var cross_hot := false
 var hint_l: Label
 var bark_l: Label
 var bark_t := 0.0
+var bark_low := false # at the machine the news stand under the pictures, not on them
 var cash_l: Label
 var debt_l: Label
 var night_l: Label
@@ -610,10 +611,19 @@ func toast(id: String) -> void:
 	if toast_box == null:
 		next_toast()
 
+## Not while the drums turn or the money is counted: that moment belongs to the machine.
+var quiet := false
+var toast_waits := false
 func next_toast() -> void:
 	if toasts.is_empty():
 		toast_box = null
 		return
+	if toast_waits:
+		return
+	toast_waits = true
+	while quiet:
+		await get_tree().process_frame
+	toast_waits = false
 	var d: Array = Goals.LIST[toasts[0]]
 	toast_box = Control.new()
 	toast_box.size = Vector2(230, 60)
@@ -676,6 +686,7 @@ func _process(dt: float) -> void:
 		cross.queue_redraw()
 		bark_t -= dt
 		bark_l.visible = bark_t > 0 and not speech.visible
+		bark_l.position.y = 316.0 if bark_low else 14.0
 	# soft fades instead of popping in
 	var k := 1.0 - exp(-14.0 * dt)
 	if speech.visible:

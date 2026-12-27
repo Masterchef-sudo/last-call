@@ -2,24 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjqp3sp1kcwgv"
-path.s3tc="res://.godot/imported/blackjack_Image_0.png-6fd2fc31564e7a79d5829882e1a7ad87.s3tc.ctex"
+uid="uid://dx15y25dhymli"
+path="res://.godot/imported/p_pilot_p_pilot_head_color.jpg-a1b04d6cdd965bff3e916a58dfa4c891.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "d64616291932e41df7f557574403c078"
+"md5": "9da846d2051345a93aa0f90e43478c87"
 }
 
 [deps]
 
-source_file="res://assets/models/blackjack_Image_0.png"
-dest_files=["res://.godot/imported/blackjack_Image_0.png-6fd2fc31564e7a79d5829882e1a7ad87.s3tc.ctex"]
+source_file="res://assets/models/p_pilot_p_pilot_head_color.jpg"
+dest_files=["res://.godot/imported/p_pilot_p_pilot_head_color.jpg-a1b04d6cdd965bff3e916a58dfa4c891.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

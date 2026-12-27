@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dgtf8tfrhs8wa"
-path="res://.godot/imported/blackjack.glb-bb2b09873d4fb8f1b9dde28da796378b.scn"
+uid="uid://cv6ip26fah8us"
+path="res://.godot/imported/p_party.glb-6a076d7b33ba0bae59ce5a42e1afe560.scn"
 
 [deps]
 
-source_file="res://assets/models/blackjack.glb"
-dest_files=["res://.godot/imported/blackjack.glb-bb2b09873d4fb8f1b9dde28da796378b.scn"]
+source_file="res://assets/models/p_party.glb"
+dest_files=["res://.godot/imported/p_party.glb-6a076d7b33ba0bae59ce5a42e1afe560.scn"]
 
 [params]
 

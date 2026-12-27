@@ -59,6 +59,9 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | `scripts/casino.gd`, `scripts/pool.gd`, `scripts/coins.gd` | the casino hall, the pool table, the rules of the old slots |
 | `scripts/oldslot.gd`, `scripts/seer.gd`, `scripts/toss.gd` | an old slot you sit at, the fortune teller, throwing a coin |
 | `scripts/me.gd`, `scripts/limb.gd` | your body and hands, the arm solver |
+| `scripts/people.gd`, `scripts/patron.gd` | the regulars: who is here tonight, how they sit, drink, look and clap |
+| `scripts/tray.gd` | the coin tray under the machine |
+| `scripts/street.gd` | everything outside the windows |
 | `scripts/testmode.gd` | test mode (F1) |
 | `scripts/player.gd` | walking and looking |
 | `scripts/hud.gd`, `scripts/panels.gd` | text on screen, shop and menus |

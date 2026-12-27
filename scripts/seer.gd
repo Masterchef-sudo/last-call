@@ -11,15 +11,15 @@ const BALL := Vector3(0.012, 1.262, 0.10)
 ## picture, name, what you get
 const CARDS := {
 	"fool": ["THE FOOL", "Your money back. Ask me again."],
-	"magician": ["THE MAGICIAN", "+5 smokes"],
+	"magician": ["THE MAGICIAN", "+5 smokes. The first 3 do not hurt."],
 	"priestess": ["THE HIGH PRIESTESS", "Next win +3x"],
 	"empress": ["THE EMPRESS", "Full health. You are not drunk."],
 	"chariot": ["THE CHARIOT", "+3 spins"],
 	"strength": ["STRENGTH", "All wins +25% tonight"],
 	"hermit": ["THE HERMIT", "He gives you money"],
-	"fortune": ["WHEEL OF FORTUNE", "Your next spin wins"],
+	"fortune": ["WHEEL OF FORTUNE", "Your next spin wins, +2x"],
 	"justice": ["JUSTICE", "Debt -20%"],
-	"death": ["DEATH", "Health -2.  Next win +5x"],
+	"death": ["DEATH", "Health -2.  Next spin wins, +5x"],
 	"moon": ["THE MOON", "+2 moonshine"],
 	"tower": ["THE TOWER", "+6 spins.  Debt +15%"],
 }
@@ -190,11 +190,7 @@ func ask() -> void:
 		return
 	m.goal("fortune")
 	var d := Pool.note_book(g)
-	var all: Array = CARDS.keys()
-	if not g.still_open():
-		all.erase("moon")
-	all.shuffle()
-	d["deal"] = all.slice(0, 3)
+	d["deal"] = g.deal_cards()
 	d["paid"] = cost
 	m.pool.keep()
 	show_deal(d.deal)
@@ -297,28 +293,7 @@ func put_away() -> void:
 		tw.tween_callback(func(): n.visible = false)
 
 func give(id: String) -> void:
-	var g = m.g
-	match id:
-		"fool": g.cash += float(Pool.note_book(g).get("paid", 0.0))
-		"magician": g.cigs += 5
-		"priestess": g.add_mult(3.0)
-		"empress":
-			g.health = g.health_max
-			g.drunk = 0
-		"chariot": g.spins += 3
-		"strength": g.blessed = g.night
-		"hermit": g.cash += maxf(3.0, floorf(g.debt_for(g.night) * 0.2))
-		"fortune": g.sure_win = true
-		"justice": g.debt = floorf(g.debt * 0.8)
-		"death":
-			g.health = maxi(1, g.health - 2)
-			g.add_mult(5.0)
-		"moon":
-			for k in 2:
-				g.bottles.append([0, 0])
-		"tower":
-			g.spins += 6
-			g.debt += ceilf(g.debt_for(g.night) * 0.15)
+	m.g.take_card(id, float(Pool.note_book(m.g).get("paid", 0.0)))
 
 ## A new night or a loaded game.
 func reset() -> void:

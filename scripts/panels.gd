@@ -80,6 +80,7 @@ func open_board(t: String) -> void:
 	tab = t
 	pick_kit = m.save.kit
 	show()
+	m.hud.fade_in(self)
 	m.title_ui.hide()
 	m.play("cards", -12)
 	draw_board()
@@ -199,7 +200,9 @@ func _things() -> void:
 		var z: Button = m.hud.card_button(r, body, func(): pass)
 		icon(k, Rect2(r.position + Vector2(3, 7), Vector2(42, 42)), not seen)
 		var t: Array = Rules.TRINKETS[k]
-		z.mouse_entered.connect(func(): info.text = "%s:  %s\nBest with: %s" % [t[0].capitalize(), t[1], partners(k)] if seen else "Not found yet")
+		z.mouse_entered.connect(func(): 
+			info.add_theme_color_override("font_color", Hud.RARE[t[2]] if seen else Hud.INK)
+			info.text = "%s%s:  %s\nBest with: %s" % [t[0].capitalize(), ["", " (rare)", " (legendary)"][t[2]], t[1], partners(k)] if seen else "Not found yet")
 		i += 1
 	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(400, 54, 200, 18), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_RIGHT)
 

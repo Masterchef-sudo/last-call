@@ -122,8 +122,9 @@ func lights() -> void:
 func neon(txt: String, p: Vector3, yaw: float, size: int, c: Color, px := 0.0021) -> Label3D:
 	var l: Label3D = m.text3(txt, p, yaw, size, c * 1.15, px, m.hud.title_font, self)
 	l.shaded = false
-	l.outline_size = 8
-	l.outline_modulate = Color(c.r * 0.3, c.g * 0.3, c.b * 0.3)
+	l.outline_size = 9
+	l.set_meta("c", c)
+	m.light_neon(l, c, 1.0)
 	return l
 
 func things() -> void:
@@ -408,4 +409,6 @@ func live(t: float) -> void:
 		screens[i].light_energy = 0.45 + 0.12 * sin(t * (3.1 + i)) + (0.10 if fmod(t + i * 1.7, 4.0) < 0.12 else 0.0)
 	# while you play the lamp is out of the way and all of its light falls on the cloth
 	pool_l.light_energy = lerpf(pool_l.light_energy, 3.2 if m.view == "pool" else 7.0, 0.1)
+	for i in signs.size():
+		m.light_neon(signs[i], signs[i].get_meta("c"), 1.0 + (0.6 * float(int(t * 5.0 + i) % 2) if m.party_t > 0.0 and not m.cfg.calm else 0.0))
 	seer_l.light_energy = 0.55 + 0.25 * sin(t * 1.3)

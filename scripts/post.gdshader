@@ -3,6 +3,7 @@ uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform float drunk = 0.0; // 0..1
 uniform float flash = 0.0;
 uniform float dark = 0.0;
+uniform float gloom = 0.0; // the bar closes in on you
 uniform sampler2D mask : filter_linear, repeat_disable;
 uniform float line = 0.0; // the orange line around the thing under the mouse
 void fragment() {
@@ -32,7 +33,8 @@ void fragment() {
 		c += vec3(0.05, 0.025, 0.006) * mk.r * line;
 	}
 	vec2 q = SCREEN_UV - 0.5;
-	c *= 1.0 - dot(q, q) * 0.7;
+	c *= 1.0 - dot(q, q) * (0.7 + 1.1 * gloom);
+	c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 0.95, 0.92), 0.35 * gloom);
 	c = c * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), 0.6);
 	c += flash * vec3(0.35, 0.25, 0.08);
 	c *= 1.0 - dark;

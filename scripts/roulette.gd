@@ -340,7 +340,7 @@ func spin() -> void:
 	for k in bets:
 		if not Rules.bet_wins(k, n):
 			lost += bets[k]
-	var back := floorf(lost * 0.2) if m.g.has("elephant") else 0.0
+	var back := floorf(lost * 0.3) if m.g.has("elephant") else 0.0
 	for k in bets:
 		if Rules.bet_wins(k, n):
 			m.dare_note("red")

@@ -10,6 +10,7 @@ const RED := Color("e4553f")
 const DIM := Color("b3a283")
 const INK := Color("efe3c6")
 const BLACK := Color("14100f")
+const RARE := [INK, Color("8fd0ff"), Color("ff9d4d")]
 const FADED := Color("b9a98a")
 const CARD: Texture2D = preload("res://assets/tex/card.png")
 const SHADE: Texture2D = preload("res://assets/tex/shade.png")
@@ -54,6 +55,9 @@ var waiting := false
 var full := ""
 var shown := 0.0
 var blip: Callable
+var sfx: Callable
+var book_on := false
+var book_skip := false
 var g: Rules
 var shown_cash := 0.0
 var tip_side := false
@@ -197,6 +201,7 @@ func card_button(r: Rect2, parent: Control, act: Callable, picked := false) -> B
 		s.bg_color = { "normal": Color(INK, 0.16 if picked else 0.05), "hover": Color(INK, 0.24), "pressed": Color(INK, 0.32), "disabled": Color(0, 0, 0, 0.16) }[st]
 		b.add_theme_stylebox_override(st, s)
 	b.pressed.connect(act)
+	alive(b, 1.0)
 	put(b, r, parent)
 	return b
 
@@ -223,7 +228,97 @@ func button(text: String, act: Callable) -> Button:
 	b.add_theme_color_override("font_hover_pressed_color", BLACK)
 	b.add_theme_color_override("font_disabled_color", Color("7a6d58"))
 	b.pressed.connect(act)
+	alive(b)
 	return b
+
+## Every button answers: a small tick and a small step when the mouse comes, a click when you press.
+func alive(b: Button, grow := 1.03) -> void:
+	b.mouse_entered.connect(func():
+		if b.disabled:
+			return
+		if sfx.is_valid():
+			sfx.call("click", -24.0, 1.5)
+		b.pivot_offset = Vector2(0 if b.alignment == HORIZONTAL_ALIGNMENT_LEFT else b.size.x / 2, b.size.y / 2)
+		b.create_tween().tween_property(b, "scale", Vector2.ONE * grow, 0.08))
+	b.mouse_exited.connect(func(): b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.10))
+	b.pressed.connect(func():
+		if sfx.is_valid():
+			sfx.call("click", -13.0, 0.9))
+
+func fade_in(c: Control, secs := 0.18) -> void:
+	c.modulate.a = 0.0
+	c.create_tween().tween_property(c, "modulate:a", 1.0, secs)
+
+## Ink on the middle of the screen: hits hard, stays a moment, dries out.
+func stamp(txt: String, col: Color) -> void:
+	var l := stamp_label(txt, col, 54)
+	put(l, Rect2(120, 118, 400, 76), root)
+	hit(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.0)
+	tw.tween_property(l, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(l.queue_free)
+
+func stamp_label(txt: String, col: Color, size: int) -> Label:
+	var l := float_label(size, col, f40)
+	l.text = txt
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.rotation = -0.10
+	return l
+
+func hit(l: Label) -> void:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.pivot_offset = l.size / 2
+	l.scale = Vector2.ONE * 2.3
+	l.create_tween().tween_property(l, "scale", Vector2.ONE, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+## The night in Vince's book, written line by line on the dark screen. A click finishes it.
+func read_book(title: String, rows: Array, mark: String, quick := false) -> void:
+	book_on = true
+	book_skip = false
+	var u := Control.new()
+	u.size = Vector2(640, 360)
+	u.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(u)
+	var a := label(26, INK, f40)
+	a.text = title
+	put(a, Rect2(170, 74, 300, 34), u, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := 118.0
+	for r in rows:
+		var last: bool = r == rows[-1]
+		if last:
+			y += 12.0
+			rule(Rect2(200, y - 5, 240, 1), u, Color(INK, 0.35))
+		var ls := []
+		for i in 2:
+			var l := label(17 if last else 16, r[2] if i == 1 or last else FADED, hand)
+			l.text = r[i]
+			put(l, Rect2(200, y, 240, 24), u, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+			fade_in(l, 0.12)
+		if sfx.is_valid():
+			sfx.call("coin1", -15.0, 0.9)
+		y += 24.0
+		await hold(0.30 * (0.3 if quick else 1.0))
+	var s := stamp_label(mark, Color("a9c777") if mark == "PAID" else RED, 34)
+	put(s, Rect2(398, 66, 170, 50), u)
+	hit(s)
+	if sfx.is_valid():
+		sfx.call("stamp", -5.0, 1.0)
+	book_skip = false
+	await hold(2.4 * (0.1 if quick else 1.0))
+	book_on = false
+	var tw := u.create_tween()
+	tw.tween_property(u, "modulate:a", 0.0, 0.25)
+	await tw.finished
+	u.queue_free()
+
+## Waits, but a click ends it.
+func hold(secs: float) -> void:
+	var e := 0.0
+	while e < secs and not book_skip:
+		await get_tree().process_frame
+		e += get_process_delta_time()
 
 ## Moonshine in your hand: what each thing in the bar does with it.
 func bottle_help(on: bool, price: String) -> void:
@@ -356,7 +451,8 @@ static func times(x: float) -> String:
 	return "X%s" % (String.num(x, 1) if x < 1000 else money(x).right(-1))
 
 ## A small paper tag with what you are looking at.
-func tip(t: String, d: String, price := "", ok := true) -> void:
+func tip(t: String, d: String, price := "", ok := true, col := INK) -> void:
+	tip_t.add_theme_color_override("font_color", col)
 	tip_t.text = t
 	tip_d.text = d
 	tip_p.text = price

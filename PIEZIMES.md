@@ -9,7 +9,7 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 |---|---|
 | Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (`0.13` apaksmape; galvenaja mape 0.12.2) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Jaunaka versija 0.13.1 | zars `v0.13` (no `v0.12`); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka versija ir laba |
+| Jaunaka versija 0.14 | zars `v0.14` (no `v0.13`); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka versija ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 
 Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos nelieto).
@@ -32,7 +32,7 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - balti papira kvadrati, daudz UI, daudz pogu un upgrade
 - Vince runa par daudz; skanas, kas atkartojas; dzezs
 - nudge, milziga gumijas pile, steampunk zurka
-- nepalaid neko vina datora: dod tikai mapes celu Win+R
+- (27.12. pats paludza atvert speli datora; citadi dod mapes celu Win+R)
 
 ## 0.13 (27.12., lietotaja saraksts)
 
@@ -46,6 +46,21 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Ruletes skana no istiem ierakstiem: `tools/roulette_sound.py` (sitieni sakrit ar bumbinas lecieniem)
 - Zaudejot, mantu izveles kartitem ir bilde un apraksts (`keep_cards`)
 - Testi: `play.sh <projekts> hover` (viss reage uz krustinu, viesi, bezmaksas manta), `gift_save` (iziet un Continue)
+
+## 0.14 (27.12., "uztaisi to par istu indie speli")
+
+- Maksasana: monetas lido uz kasi, parads kust, zimogs PAID, Vince pasaka vienu teikumu par to, ka tu samaksaji (`pay_show`, `paid_line`)
+- Darijums: reizi spele, ja ir vismaz puse no parada (1.-4. nakts). Vince panem visu naudu, labako mantu, 3 health, rit +25% (`can_beg`, `beg` rules.gd; `deal` main.gd)
+- "Last call": pie 2 griezieniem zvans un lampas nomirgo (`last_call`). Ja naudas nepietiek, bars satumst (`gloom`, `trouble`)
+- Starp naktim melns ekrans ar nakts gramatu (`read_book`), klikskis izlaiz
+- Automats: atra rulla bildes ir izpludinatas (`symbols_blur.png`), zaudejusas bildes satumst, BIG WIN / HUGE WIN / NEW BEST, skaitisanu var izlaist ar Space, "SO CLOSE" bilde nomirgo
+- `party()`: lampas, neons, cilveki un klusaka muzika pie liela laimesta
+- Mantas uzlabotas: nag, glasses, bulb, alarm, apple, medkit, can, elephant. Zils = rare, oranzs = legendary. COMBO zimogs
+- Beigu ekrans: naktis, viens padoms (`lose_tip`), "Play again"
+- Iestatijums "Shake, flash" izsledz kratisanu un zibsnus
+- Boti (900 speles, normals): zaude 1. nakti 3% (bija 12%), tiek lidz atslegai 44% (bija 37%)
+- Labota kluda: pec ruletes laimesta automata monetas bira pie ruletes
+- Tests: `play.sh <projekts> night`
 
 ## 0.13.1 = 0.13 + 0.12.2 (27.12.)
 

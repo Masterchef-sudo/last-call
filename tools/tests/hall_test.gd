@@ -146,7 +146,7 @@ func _ready() -> void:
 			"hermit": good = g.cash > 100.0
 			"fortune": good = g.sure_win
 			"justice": good = g.debt == 400.0
-			"death": good = g.health == 1 and g.next_mult == 6.0
+			"death": good = g.health == 2 and g.next_mult == 6.0
 			"moon": good = g.bottles.size() == was[2] + 2
 			"tower": good = g.spins == was[0] + 6 and g.debt > 500.0
 		ok("card " + id, good)

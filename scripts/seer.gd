@@ -19,7 +19,7 @@ const CARDS := {
 	"hermit": ["THE HERMIT", "He gives you money"],
 	"fortune": ["WHEEL OF FORTUNE", "Your next spin wins, +2x"],
 	"justice": ["JUSTICE", "Debt -20%"],
-	"death": ["DEATH", "Health -2.  Next spin wins, +5x"],
+	"death": ["DEATH", "Health -1.  Next spin wins, +5x"],
 	"moon": ["THE MOON", "+2 moonshine"],
 	"tower": ["THE TOWER", "+6 spins.  Debt +15%"],
 }

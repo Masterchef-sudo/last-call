@@ -21,15 +21,22 @@ func setup(mat: Material) -> void:
 	cm.radial_segments = 20
 	cm.rings = 0
 	var gold: StandardMaterial3D = mat.duplicate() # there is not much to mirror down there, so less mirror and more gold
-	gold.albedo_color = Color(1.0, 0.74, 0.26)
-	gold.metallic = 0.55
-	gold.roughness = 0.32
+	gold.albedo_color = Color(1.0, 0.70, 0.27)
+	gold.metallic = 0.72
+	gold.roughness = 0.30
+	gold.vertex_color_use_as_albedo = true
 	cm.material = gold
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
 	multimesh.mesh = cm
 	multimesh.instance_count = MOST
 	multimesh.visible_instance_count = 0
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for i in MOST: # old money: every coin has its own shade
+		var k := r.randf_range(0.42, 1.0)
+		multimesh.set_instance_color(i, Color(k, k * r.randf_range(0.86, 1.0), k * r.randf_range(0.72, 1.0)))
 	custom_aabb = AABB(Vector3(-0.4, 0, 0), Vector3(0.8, 0.5, 0.5))
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	show_l = OmniLight3D.new()
@@ -91,6 +98,12 @@ func pour(n: int, secs: float) -> void:
 	left += minf(n, MOST)
 	rate = maxf(rate, left / maxf(0.15, secs))
 
+## Between two spins, when nobody looks: you took most of them.
+func tidy() -> void:
+	if there > 130 and left <= 0.0 and fly.is_empty():
+		there = 45
+		multimesh.visible_instance_count = there
+
 func empty() -> void:
 	there = 0
 	left = 0.0
@@ -98,7 +111,7 @@ func empty() -> void:
 	multimesh.visible_instance_count = 0
 
 func _process(dt: float) -> void:
-	show_l.light_energy = lerpf(show_l.light_energy, 1.5 if left > 0.0 or fly.size() > 0 else (0.40 if there > 0 else 0.08), 1.0 - exp(-5.0 * dt))
+	show_l.light_energy = lerpf(show_l.light_energy, 1.0 if left > 0.0 or fly.size() > 0 else (0.40 if there > 0 else 0.08), 1.0 - exp(-5.0 * dt))
 	if left <= 0.0 and fly.is_empty():
 		rate = 0.0
 		return

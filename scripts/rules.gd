@@ -1238,7 +1238,7 @@ func take_card(id: String, paid_ := 0.0) -> void:
 			add_mult(2.0)
 		"justice": debt = floorf(debt * 0.8)
 		"death":
-			health = maxi(1, health - 2)
+			health = maxi(1, health - 1)
 			add_mult(5.0)
 			sure_win = true
 		"moon":

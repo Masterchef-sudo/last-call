@@ -1,7 +1,9 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
-// Flat white copy of a guest. Parts that the table hides from the eye get no line.
-uniform vec2 table = vec2(1.56, 1.0);
+// Flat white copy of a person. Parts that the table hides from the eye get no line.
+uniform vec4 area = vec4(0.23, 4.04, 1.56, 5.40); // the table top: x0, z0, x1, z1
+uniform float top = 1.0; // how high it is
+uniform bool disc = false; // a round table
 varying vec3 w;
 
 void vertex() {
@@ -9,10 +11,11 @@ void vertex() {
 }
 
 void fragment() {
-	if (w.y < table.y) {
+	if (w.y < top) {
 		vec3 c = CAMERA_POSITION_WORLD;
-		vec2 at = mix(c.xz, w.xz, (c.y - table.y) / max(c.y - w.y, 0.001));
-		if (at.x > 0.23 && at.x < table.x && at.y > 4.04 && at.y < 5.40) {
+		vec2 at = mix(c.xz, w.xz, (c.y - top) / max(c.y - w.y, 0.001));
+		vec2 k = (at - (area.xy + area.zw) * 0.5) / ((area.zw - area.xy) * 0.5);
+		if (disc ? dot(k, k) < 1.0 : max(abs(k.x), abs(k.y)) < 1.0) {
 			discard;
 		}
 	}

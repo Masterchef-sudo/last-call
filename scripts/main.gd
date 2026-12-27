@@ -662,10 +662,16 @@ func outline(n) -> void:
 		var q := MeshInstance3D.new()
 		q.mesh = s.mesh
 		var gm: Material
-		if n == guest_node:
+		if n == guest_node or (n is Patron and n.spot.has("hide")):
 			gm = ShaderMaterial.new() # no line through the table
 			gm.shader = load("res://scripts/ghost.gdshader")
-			gm.set_shader_parameter("table", TABLE)
+			if n is Patron:
+				gm.set_shader_parameter("area", n.spot.hide)
+				gm.set_shader_parameter("top", n.spot.hide_y)
+				gm.set_shader_parameter("disc", n.spot.has("disc"))
+			else:
+				gm.set_shader_parameter("area", Vector4(0.23, 4.04, TABLE.x, 5.40))
+				gm.set_shader_parameter("top", TABLE.y)
 		else:
 			gm = StandardMaterial3D.new()
 			gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1975,11 +1981,13 @@ func build_pause() -> void:
 	hud.put(calm_btn, Rect2(358, 236, 112, 24), pause_ui)
 	hud.put(hud.button("Back", toggle_pause), Rect2(170, 266, 300, 24), pause_ui)
 	menu_btn = hud.button("Main menu", func():
+		await spin_end(menu_btn)
 		if in_run and not busy and not picking:
 			save_run()
 		get_tree().reload_current_scene())
 	hud.put(menu_btn, Rect2(170, 292, 300, 24), pause_ui)
 	quit_btn = hud.button("Quit game", func():
+		await spin_end(quit_btn)
 		keep_run()
 		get_tree().quit())
 	hud.put(quit_btn, Rect2(170, 318, 300, 24), pause_ui)
@@ -2022,6 +2030,15 @@ func watch_fps(dt: float) -> void:
 			apply_cfg()
 			store_save()
 			fps_wait = 2.0
+
+## A spin that turns counts, also when you leave. So the button waits for it (never longer than 20 seconds).
+func spin_end(b: Button) -> void:
+	var was := b.text
+	var stop := t + 20.0
+	while in_run and busy and not picking and (view == "spin" or rou.spinning) and t < stop:
+		b.text = "After this spin..."
+		await get_tree().process_frame
+	b.text = was
 
 func toggle_pause() -> void:
 	pause_ui.visible = not pause_ui.visible
@@ -2209,7 +2226,7 @@ func reset_night_things() -> void:
 	hall.teller.reset()
 	if not g.stats.has("face"):
 		g.stats["face"] = randi() % 100000 # this game has its own regulars
-	people.tonight()
+	people.tonight(view != "title")
 	tray.empty()
 	toss.clear()
 	for d in darts:
@@ -2676,7 +2693,7 @@ func party(secs: float, crowd := "") -> void:
 	party_t = maxf(party_t, secs)
 	if crowd != "":
 		play(crowd, -13)
-	people.cheer(cam.global_position, crowd != "")
+	people.cheer(cam.global_position - Vector3(0, 0.1, 0), crowd != "")
 	duck(-9.0, secs)
 
 ## The music steps back for a moment.
@@ -2709,6 +2726,7 @@ func last_call() -> void:
 func resolve(col: int) -> void:
 	var before := g.cash
 	var best0: float = g.stats.best
+	tray.tidy()
 	var res := g.settle(col)
 	var after := g.cash
 	if res.total > 0:
@@ -2743,7 +2761,7 @@ func resolve(col: int) -> void:
 			party(4.0 if huge else 1.8, "cheer" if huge else ("clap" if size >= 1.0 or record else ""))
 		g.cash = before
 		if big: # first the pictures, then the money: look down where the coins come out
-			await wait(0.45)
+			await wait(0.85)
 			paying = true
 			glance("payout", 0.55)
 			await wait(0.25)
@@ -2786,6 +2804,17 @@ func resolve(col: int) -> void:
 		elif led_t == "SO CLOSE":
 			near_flash()
 		await wait(0.1)
+	if res.dare:
+		dare_win()
+	if res.has("idea"):
+		play("click", -4, 1.4)
+		hud.note("Light Bulb: free spin.")
+	if res.get("duck_stop", false):
+		hud.note("The ducks are tired. No more free spins tonight.", 3.5)
+	if res.spins > 0:
+		play("coin9", -5, 1.2)
+		pop(4, "+%d SPIN%s" % [res.spins, "" if res.spins == 1 else "S"], Vector3(0, 0.0, 0.09), Color("8fd0ff"), 0.8)
+		await wait(0.7)
 	if res.has("again"):
 		var c2: int = res.again
 		hud.note("Old Glasses: reel %d again." % (c2 + 1))
@@ -2798,17 +2827,6 @@ func resolve(col: int) -> void:
 		await wait(0.15)
 		await resolve(c2)
 		return
-	if res.dare:
-		dare_win()
-	if res.has("idea"):
-		play("click", -4, 1.4)
-		hud.note("Light Bulb: free spin.")
-	if res.get("duck_stop", false):
-		hud.note("The ducks are tired. No more free spins tonight.", 3.5)
-	if res.spins > 0:
-		play("coin9", -5, 1.2)
-		pop(4, "+%d SPIN%s" % [res.spins, "" if res.spins == 1 else "S"], Vector3(0, 0.0, 0.09), Color("8fd0ff"), 0.8)
-		await wait(0.7)
 	bulb_mode = 0
 	idle_t = t + 2.2
 	refresh()
@@ -2824,7 +2842,7 @@ func resolve(col: int) -> void:
 	elif res.total == 0 and g.near_miss() >= 0 and not tried_smoke_hint and not auto:
 		tried_smoke_hint = true
 		hud.note("So close! Click a reel: 1 smoke, spin it again.", 7.0)
-	if col < 0 and g.guest_due():
+	if g.guest_due():
 		show_guest()
 	if res.total == 0 and g.drunk >= 5 and col < 0 and g.rng.randf() < 0.45:
 		await machine_talks()
@@ -3444,6 +3462,7 @@ func pay() -> void:
 	if busy or picking:
 		return
 	busy = true
+	hud.held = 0.0 # you walked away from the slot, so the money is counted now
 	var last := ""
 	if view == "walk":
 		player.face(TILL_AT, 0.35)
@@ -4259,7 +4278,7 @@ func _process(dt: float) -> void:
 	hud.bark_low = view in ["machine", "spin"]
 	hud.quiet = view == "spin" or panels.visible or pause_ui.visible
 	if hud.toast_box:
-		hud.toast_box.visible = not panels.visible and not pause_ui.visible
+		hud.toast_hold(panels.visible or pause_ui.visible)
 	hud.bottle_help(carry != null and view == "walk" and not sp, Hud.money(g.bottle_value(g.bottles[g.oldest()][0])) if g.bottles.size() > 0 else "")
 	update_hover()
 	life(dt)
@@ -4359,10 +4378,14 @@ func hands_idle() -> void:
 		hall.seat_of(view).hold(0.2)
 
 ## 0 = all is fine, 1 = the bar closes on you.
+## The money you know about. A prize of an old slot that still turns is not told yet.
+func purse() -> float:
+	return g.cash - hud.held
+
 func trouble() -> float:
 	if doom:
 		return 1.0
-	if not in_run or picking or g.debt <= 0 or g.cash >= g.debt:
+	if not in_run or picking or g.debt <= 0 or purse() >= g.debt:
 		return 0.0
 	return 0.75 if g.spins <= 0 else (0.4 if g.spins <= 2 else 0.0)
 
@@ -4416,7 +4439,7 @@ func objective() -> String:
 		return "Esc: stand up"
 	if g.debt <= 0:
 		return "Q: go home"
-	if g.cash >= g.debt:
+	if purse() >= g.debt:
 		return "Q: pay Vince"
 	if g.spins <= 0:
 		return "Q: pay"
@@ -4434,7 +4457,7 @@ func life(dt: float) -> void:
 	tv_light.light_energy = (0.7 + 0.3 * sin(t * 13.0) * sin(t * 5.1)) if tv_on else 0.0
 	if new_sym >= 0:
 		pay_icons[new_sym].scale = Vector3.ONE * (1.0 + 0.12 * sin(t * 5.0))
-	var ready_pay: bool = in_run and g.cash >= g.debt
+	var ready_pay: bool = in_run and purse() >= g.debt
 	if gift_l:
 		gift_l.light_energy = 2.0 + 0.7 * sin(t * 3.0)
 	var pulse := 0.5 + 0.5 * sin(t * (5.0 if ready_pay else 1.8))

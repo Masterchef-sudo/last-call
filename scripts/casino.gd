@@ -306,6 +306,8 @@ func live(t: float) -> void:
 		screens[i].light_energy = 0.45 + 0.12 * sin(t * (3.1 + i)) + (0.10 if fmod(t + i * 1.7, 4.0) < 0.12 else 0.0)
 	# while you play the lamp is out of the way and all of its light falls on the cloth
 	pool_l.light_energy = lerpf(pool_l.light_energy, 3.2 if m.view == "pool" else 7.0, 0.1)
+	for i in signs.size():
+		m.light_neon(signs[i], signs[i].get_meta("c"), 1.0 + (0.6 * float(int(t * 5.0 + i) % 2) if m.party_t > 0.0 and not m.cfg.calm else 0.0))
 	seer_l.light_energy = 0.55 + 0.25 * sin(t * 1.3)
 	teller.live(t)
 	for s in slots:

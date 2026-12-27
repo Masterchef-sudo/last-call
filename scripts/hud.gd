@@ -614,6 +614,17 @@ func toast(id: String) -> void:
 ## Not while the drums turn or the money is counted: that moment belongs to the machine.
 var quiet := false
 var toast_waits := false
+var toast_tw: Tween
+
+## A menu is open: the note hides and its time stands still.
+func toast_hold(on: bool) -> void:
+	toast_box.visible = not on
+	if toast_tw and toast_tw.is_valid():
+		if on:
+			toast_tw.pause()
+		elif not toast_tw.is_running():
+			toast_tw.play()
+
 func next_toast() -> void:
 	if toasts.is_empty():
 		toast_box = null
@@ -639,6 +650,7 @@ func next_toast() -> void:
 	var at := root.position.x
 	toast_box.position = Vector2(-at - 260, 92)
 	var tw := create_tween()
+	toast_tw = tw
 	tw.tween_property(toast_box, "position:x", 8.0 - at, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(3.6)
 	tw.tween_property(toast_box, "position:x", -at - 260.0, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -659,7 +671,7 @@ func _process(dt: float) -> void:
 			shown_cash = (g.cash - held)
 		else:
 			shown_cash = lerpf(shown_cash, (g.cash - held), 1.0 - pow(0.002, dt))
-		cash_l.text = money(shown_cash)
+		cash_l.text = money(maxf(0.0, shown_cash))
 		debt_l.text = ("debt %s" % money(g.debt)) if g.debt > 0 else "paid"
 		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash - held >= g.debt else DIM)
 		spins_l.text = str(g.spins)
@@ -686,7 +698,7 @@ func _process(dt: float) -> void:
 		cross.queue_redraw()
 		bark_t -= dt
 		bark_l.visible = bark_t > 0 and not speech.visible
-		bark_l.position.y = 316.0 if bark_low else 14.0
+		bark_l.position.y = (298.0 if g.drunk >= g.blackout_at() - 3 else 316.0) if bark_low else 14.0
 	# soft fades instead of popping in
 	var k := 1.0 - exp(-14.0 * dt)
 	if speech.visible:

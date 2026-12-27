@@ -4,6 +4,7 @@ extends Node3D
 ## the head turns to you, and now and then the bottle goes up.
 const GRIP := 0.105 # how high up the bottle is held
 const NECK := 0.245
+const WALL_Z := -1.5
 var m
 var id := ""
 var spot := {}
@@ -87,17 +88,32 @@ func clap(wait: float) -> void:
 func _process(dt: float) -> void:
 	if bottle:
 		bottle.visible = visible
+	focus_t = maxf(0.0, focus_t - dt)
+	notice = maxf(0.0, notice - dt)
 	var cam: Camera3D = m.cam
-	var to := global_position + Vector3(0, 1.0, 0) - cam.global_position
-	var seen: bool = visible and to.length() < 11.0 and (to.length() < 2.0 or to.normalized().dot(-cam.global_basis.z) > 0.2)
+	var seen: bool = visible and in_picture()
 	if ap.active != seen:
 		ap.active = seen
 	if not seen:
+		if clap_in >= 0.0: # he claps on time, also when you do not look
+			clap_in -= dt
 		return
 	dt = minf(dt, 0.05)
 	play_on(dt)
 	hands(dt)
 	head(dt, cam)
+
+## Could you see him from here? The wall to the hall is open only on the left.
+func in_picture() -> bool:
+	var c: Vector3 = m.cam.global_position
+	var to := global_position + Vector3(0, 1.0, 0) - c
+	if to.length() < 2.0:
+		return true
+	if to.length() > 11.0 or to.normalized().dot(-m.cam.global_basis.z) < 0.2:
+		return false
+	if (c.z - WALL_Z) * (global_position.z - WALL_Z) < 0.0:
+		return c.x + to.x * (WALL_Z - c.z) / to.z < 1.6
+	return true
 
 func play_on(dt: float) -> void:
 	if clap_in >= 0.0:
@@ -178,8 +194,6 @@ func held(w: Vector3, f: Basis) -> Transform3D:
 	return Transform3D(Basis(Quaternion(Vector3.UP, u)), grip - u * GRIP)
 
 func head(dt: float, cam: Camera3D) -> void:
-	focus_t = maxf(0.0, focus_t - dt)
-	notice = maxf(0.0, notice - dt)
 	var eye := sk.global_transform * sk.get_bone_global_pose(head_i).origin
 	var at := focus if focus_t > 0.0 else cam.global_position
 	var near: bool = focus_t > 0.0 or notice > 0.0 or (m.view == "walk" and eye.distance_to(at) < 1.9)

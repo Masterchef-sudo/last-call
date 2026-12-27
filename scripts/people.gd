@@ -15,15 +15,16 @@ const LINES := {
 ## where: the point on the floor under the seat, yaw, size, what the body does, table height, what is in the hand
 const SPOTS := {
 	"p_wood": { "at": Vector3(4.70, 1.025, 2.42), "yaw": 132.0, "size": 1.12, "do": "sit", "table": 1.80, "drink": "B4" },
-	"p_fisher": { "at": Vector3(1.98, 0.02, 1.50), "yaw": -90.0, "size": 1.12, "do": "sit", "table": 1.0, "drink": "B4" },
-	"p_vest": { "at": Vector3(3.24, 0.655, 2.42), "yaw": 0.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "" },
-	"p_lady": { "at": Vector3(3.24, 0.655, 4.40), "yaw": 180.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "" },
-	"p_pilot": { "at": Vector3(4.12, 0.09, -5.48), "yaw": 84.0, "size": 1.04, "do": "sit", "table": 0.78, "drink": "" },
+	"p_fisher": { "at": Vector3(1.98, 0.02, 1.50), "yaw": -90.0, "size": 1.12, "do": "sit", "table": 1.0, "drink": "B4", "hide": Vector4(0.23, 1.08, 1.57, 2.02), "hide_y": 1.0 },
+	"p_vest": { "at": Vector3(3.24, 0.655, 2.42), "yaw": 0.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "", "hide": Vector4(2.88, 2.82, 3.70, 4.0), "hide_y": 1.6 },
+	"p_lady": { "at": Vector3(3.24, 0.655, 4.40), "yaw": 180.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "", "hide": Vector4(2.88, 2.82, 3.70, 4.0), "hide_y": 1.6 },
+	"p_pilot": { "at": Vector3(4.12, 0.09, -5.48), "yaw": 84.0, "size": 1.04, "do": "sit", "table": 0.78, "drink": "", "hide": Vector4(4.15, -6.33, 6.05, -4.43), "hide_y": 0.78, "disc": true },
 	"p_party": { "at": Vector3(3.02, 0.0, -1.93), "yaw": 172.0, "size": 0.97, "do": "hold", "table": 0.0, "drink": "B4" },
-	"p_dealer": { "at": Vector3(5.92, 0.0, -5.92), "yaw": -56.0, "size": 0.97, "do": "stand", "table": 0.0, "drink": "" },
+	"p_dealer": { "at": Vector3(5.92, 0.0, -5.92), "yaw": -56.0, "size": 0.97, "do": "stand", "table": 0.0, "drink": "", "hide": Vector4(4.15, -6.33, 6.05, -4.43), "hide_y": 0.78, "disc": true },
 }
 var m
 var all := {}
+var later := {} # who still has to come or go
 var moves := { "m": null, "f": null }
 
 func setup(main) -> void:
@@ -67,8 +68,8 @@ static func upper(a: Animation) -> Animation:
 			b.remove_track(i)
 	return b
 
-## Who is here tonight. The title shows everybody.
-func tonight() -> void:
+## Who is here tonight. The title shows everybody. While you can see them nobody appears or disappears, so `now` = false waits.
+func tonight(now := true) -> void:
 	var out := []
 	if m.in_run:
 		var r := RandomNumberGenerator.new()
@@ -78,11 +79,25 @@ func tonight() -> void:
 		if r.randf() < 0.35: out.append_array(["p_vest", "p_lady"])
 		if r.randf() < 0.30: out.append("p_pilot")
 		if r.randf() < 0.30: out.append("p_party")
+	later.clear()
 	for id in all:
-		var here: bool = not out.has(id)
-		all[id].visible = here
-		all[id].get_meta("hot").area.collision_layer = 1 if here else 0
-		all[id].get_meta("wall").disabled = not here
+		later[id] = not out.has(id)
+	come_and_go(now)
+
+func come_and_go(now: bool) -> void:
+	for id in later.keys():
+		var p: Patron = all[id]
+		var here: bool = later[id]
+		if p.visible != here and not now and p.in_picture():
+			continue
+		p.visible = here
+		p.get_meta("hot").area.collision_layer = 1 if here else 0
+		p.get_meta("wall").disabled = not here
+		later.erase(id)
+
+func _process(_dt: float) -> void:
+	if later.size() > 0:
+		come_and_go(false)
 
 func talk(id: String) -> void:
 	if m.busy or m.picking:
@@ -94,11 +109,11 @@ func talk(id: String) -> void:
 	m.play("click", -14, 0.9)
 	m.hud.note("\"%s\"" % l[p.said], 3.6)
 
-## You won big. Whoever can see it turns around, some of them clap.
+## You won big. Whoever is near turns to your face, some of them clap.
 func cheer(at: Vector3, loud: bool) -> void:
 	for id in all:
 		var p: Patron = all[id]
 		if p.visible and p.global_position.distance_to(at) < 9.0:
-			p.look_at_for(at + Vector3(0, 1.3, 0), 5.0)
+			p.look_at_for(at, 5.0)
 			if loud and p.global_position.z < -1.5:
 				p.clap(randf_range(0.1, 0.7))

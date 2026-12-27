@@ -111,6 +111,9 @@ func _process(dt: float) -> void:
 	var v: String = m.view
 	visible = m.in_run and v not in ["title", "pool"] and not m.panels.visible
 	if not visible:
+		for s in jobs: # nothing waits for you behind your back
+			jobs[s] = {}
+			w[s] = 0.0
 		return
 	dt = minf(dt, 0.05)
 	table = v in ["roulette", "wheel"]

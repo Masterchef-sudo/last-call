@@ -32,6 +32,13 @@ var debt_l: Label
 var night_l: Label
 var spins_l: Label
 var extra_l: Label
+var bonus_l: Label
+var spins_t: Label
+var last_spins := -1
+var bottle_box := Control.new()
+var bottle_sell: Label
+var vis_health := 10.0
+var vis_drunk := 0.0
 var tip_bg: NinePatchRect
 var tip_t: Label
 var tip_d: Label
@@ -106,9 +113,24 @@ func _ready() -> void:
 	root.add_child(stats)
 	cash_l = float_label(26, CREAM, f40); put(cash_l, Rect2(14, 6, 300, 32), stats)
 	debt_l = float_label(13, DIM); put(debt_l, Rect2(15, 38, 260, 18), stats)
-	spins_l = float_label(13, CREAM); put(spins_l, Rect2(426, 10, 200, 18), stats, HORIZONTAL_ALIGNMENT_RIGHT)
-	night_l = float_label(11, DIM); put(night_l, Rect2(426, 26, 200, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
-	extra_l = float_label(11, GOLD); put(extra_l, Rect2(326, 41, 300, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	bonus_l = float_label(12, GOLD); put(bonus_l, Rect2(15, 55, 180, 32), stats)
+	bonus_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	spins_l = float_label(38, CREAM, f40); put(spins_l, Rect2(426, 2, 200, 44), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	spins_l.pivot_offset = Vector2(190, 24)
+	spins_t = float_label(14, CREAM); put(spins_t, Rect2(426, 44, 200, 18), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	night_l = float_label(11, DIM); put(night_l, Rect2(426, 61, 200, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	extra_l = float_label(11, GOLD); put(extra_l, Rect2(326, 76, 300, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	bottle_box.size = Vector2(640, 360)
+	bottle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats.add_child(bottle_box)
+	paper(Rect2(12, 146, 196, 92), bottle_box)
+	for i in 5:
+		var a := float_label(12, GOLD if i == 0 else CREAM); put(a, Rect2(16, 148 + i * 17, 64, 16), bottle_box)
+		var b := float_label(12, FADED); put(b, Rect2(84, 148 + i * 17, 130, 16), bottle_box)
+		a.text = ["Moonshine", "Right click", "Machine", "Vince", "Till"][i]
+		b.text = ["", "next win +3x, drunk +4", "5 lucky spins", "sleeps, no stealing", ""][i]
+		bottle_sell = b
+	bottle_box.hide()
 	stats.add_child(pips)
 	pips.draw.connect(_draw_pips)
 	tip_bg = paper(Rect2(0, 0, 10, 10), stats)
@@ -203,21 +225,23 @@ func button(text: String, act: Callable) -> Button:
 	b.pressed.connect(act)
 	return b
 
+## Moonshine in your hand: what each thing in the bar does with it.
+func bottle_help(on: bool, price: String) -> void:
+	bottle_box.visible = on
+	bottle_sell.text = "sell it for %s" % price
+
 ## Health and drunk show up only when there is something to say about them.
 func _draw_pips() -> void:
 	if g == null:
 		return
-	var y := 346.0
+	var y := 326.0
 	if g.drunk > 0:
 		var m := g.blackout_at()
-		_word("drunk", Vector2(14, y))
-		for i in m:
-			pips.draw_rect(Rect2(50 + i * 5, y - 7, 3, 7), (Color("d99a2b") if i < m * 0.6 else RED) if i < g.drunk else Color(0, 0, 0, 0.45))
-		y -= 14
+		var near := g.drunk >= m - 3
+		_gauge(12, y, "Drunk", "%d / %d" % [g.drunk, m] + ("   almost asleep" if near and not speech.visible else ""), vis_drunk / m, m, Color("d98a1f"), near)
+		y -= 34.0
 	if g.health < g.health_max:
-		_word("health", Vector2(14, y))
-		for i in g.health_max:
-			pips.draw_rect(Rect2(50 + i * 5, y - 7, 3, 7), (CREAM if g.health > 3 or fmod(Time.get_ticks_msec() / 300.0, 2.0) < 1.0 else RED) if i < g.health else Color(0, 0, 0, 0.45))
+		_gauge(2, y, "Health", "%d / %d" % [g.health, g.health_max], vis_health / g.health_max, g.health_max, Color("b8322a"), g.health <= 3)
 	# every smoke you own, as a real cigarette
 	var n := mini(g.cigs, 14)
 	for i in n:
@@ -227,9 +251,36 @@ func _draw_pips() -> void:
 		pips.draw_rect(Rect2(x + 2.2, top, 1.0, 10), Color("c9bfa8"))
 		pips.draw_rect(Rect2(x, top + 10, 3.2, 5), Color("c98a45"))
 
-func _word(s: String, at: Vector2) -> void:
-	pips.draw_string(f20, at + Vector2(1, 1), s, 0, -1, 11, Color(0, 0, 0, 0.8))
-	pips.draw_string(f20, at, s, 0, -1, 11, DIM)
+## A picture, a word and a glass tube that fills up.
+func _gauge(icon: int, y: float, word: String, num: String, k: float, parts: int, col: Color, alarm: bool) -> void:
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008) if alarm else 0.0
+	var s := 30.0 + beat * 2.0
+	pips.draw_texture_rect_region(MENU, Rect2(26 - s / 2, y + 11 - s / 2, s, s), Rect2((icon % 6) * 192, (icon / 6) * 192, 192, 192))
+	_word(word, Vector2(46, y + 6), CREAM, 12)
+	_word(num, Vector2(46 + f20.get_string_size(word, 0, -1, 12).x + 7, y + 6), RED.lightened(0.25 * beat) if alarm else DIM, 12)
+	var r := Rect2(46, y + 11, 124, 11)
+	pips.draw_style_box(_tube(Color(0.05, 0.03, 0.025, 0.85), Color("8a6a35"), 5), r)
+	var w := (r.size.x - 4) * clampf(k, 0.0, 1.0)
+	if w > 1.0:
+		pips.draw_style_box(_tube(col.lightened(0.18 * beat), Color(0, 0, 0, 0), 3), Rect2(r.position + Vector2(2, 2), Vector2(w, 7)))
+		if w > 5.0:
+			pips.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(w - 4, 1.5)), Color(1, 1, 1, 0.30))
+			pips.draw_rect(Rect2(r.position + Vector2(4, 7), Vector2(w - 4, 1.5)), Color(0, 0, 0, 0.22))
+	for i in range(1, parts):
+		pips.draw_rect(Rect2(r.position.x + 2 + (r.size.x - 4) * i / parts, r.position.y + 2, 0.7, 7), Color(0, 0, 0, 0.55))
+
+func _tube(col: Color, edge: Color, r: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = col
+	s.border_color = edge
+	s.set_border_width_all(1 if edge.a > 0 else 0)
+	s.set_corner_radius_all(r)
+	s.anti_aliasing_size = 0.5
+	return s
+
+func _word(s: String, at: Vector2, col := DIM, size := 11) -> void:
+	pips.draw_string(f20, at + Vector2(1, 1), s, 0, -1, size, Color(0, 0, 0, 0.85))
+	pips.draw_string(f20, at, s, 0, -1, size, col)
 
 func longest(d: String, size := 12) -> float:
 	var m := 0.0
@@ -240,7 +291,7 @@ func longest(d: String, size := 12) -> float:
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tip_side else HORIZONTAL_ALIGNMENT_CENTER
-	hint_l.position = Vector2(14, 300 if g and g.drunk > 0 and g.health < g.health_max else 314) if tip_side else Vector2(120, 340)
+	hint_l.position = Vector2(14, 334 - 34 * (int(g != null and g.drunk > 0) + int(g != null and g.health < g.health_max))) if tip_side else Vector2(120, 340)
 
 func bark(s: String, who := "VINCE") -> void:
 	note("\"%s\"" % s if who == "VINCE" else s, 3.6)
@@ -364,6 +415,7 @@ func ask(who: String, text: String, opts: Array, esc := 0) -> int:
 	typing = true
 	waiting = false
 	for c in btns.get_children():
+		btns.remove_child(c)
 		c.queue_free()
 	for i in opts.size():
 		btns.add_child(button("%d  %s" % [i + 1, opts[i]], func(): chosen.emit(i)))
@@ -386,9 +438,9 @@ func spent(v: float) -> void:
 		return
 	var l := float_label(18, RED, f40)
 	l.text = "-%s" % money(v)
-	put(l, Rect2(16, 56, 200, 24), stats)
+	put(l, Rect2(16, 72, 200, 24), stats)
 	var tw := create_tween()
-	tw.tween_property(l, "position:y", 74.0, 1.5)
+	tw.tween_property(l, "position:y", 90.0, 1.5)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.6).set_delay(0.9)
 	tw.tween_callback(l.queue_free)
 
@@ -450,7 +502,16 @@ func _process(dt: float) -> void:
 		cash_l.text = money(shown_cash)
 		debt_l.text = ("debt %s" % money(g.debt)) if g.debt > 0 else "paid"
 		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash >= g.debt else DIM)
-		spins_l.text = "%d spin%s" % [g.spins, "" if g.spins == 1 else "s"]
+		spins_l.text = str(g.spins)
+		spins_t.text = "spin left" if g.spins == 1 else "spins left"
+		if g.spins != last_spins:
+			if last_spins >= 0:
+				spins_l.scale = Vector2.ONE * (1.35 if g.spins > last_spins else 1.15)
+				create_tween().tween_property(spins_l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			last_spins = g.spins
+		bonus_l.text = "Bonus %s:\n%s" % [money(g.dare_prize()), Rules.DARES[g.dare][0].to_lower()] if g.dare != "" and not g.dare_done else ""
+		vis_health = lerpf(vis_health, g.health, 1.0 - exp(-6.0 * dt))
+		vis_drunk = lerpf(vis_drunk, g.drunk, 1.0 - exp(-6.0 * dt))
 		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)
 		night_l.text = "night %d%s" % [g.night, " / 5" if g.night <= 5 else ""]
 		var bits := []

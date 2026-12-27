@@ -1034,7 +1034,9 @@ func guest_deal() -> Array:
 	var n: float = guest.n
 	match guest.id:
 		"duck": return ["+%s now. Debt +%s." % [_m(n), _m(ceilf((n * 1.4)))], "BORROW %s" % _m(n), debt > 0]
-		"head": return ["Bet %s. Win in 2 spins and get %s." % [_m(n), _m(n * 3)], "BET %s" % _m(n), cash >= n and spins >= 2 and bet.is_empty()]
+		"head":
+			n = bones_bet()
+			return ["Bet %s. Win in 2 spins and get %s." % [_m(n), _m(n * 3)], "BET %s" % _m(n), n >= 1 and spins >= 1 and bet.is_empty()]
 		"horse": return ["A beer for him. You get %s." % { "smokes": "3 smokes", "luck": "+2x on your next win", "spin": "2 spins", "health": "3 health" }[guest.x], "BUY BEER %s" % _m(n), cash >= n]
 		"gnome": return ["A closed box with an item. Often a good one.", "BUY BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and not has(guest.x)]
 		"lion": return ["He pays %s for your %s." % [_m(n), TRINKETS[guest.x][0]], "SELL %s" % _m(n), has(guest.x)]
@@ -1043,6 +1045,25 @@ func guest_deal() -> Array:
 			return ["He pays x3 for moonshine.", "GIVE BOTTLE %s" % _m(v) if v > 0 else "NO BOTTLE", v > 0]
 		"elephant": return ["-3 health, +%s." % _m(n), "GIVE BLOOD %s" % _m(n), health > 3]
 	return ["", "", false]
+
+## The Bones takes a small bet too, so a poor player can still play with him.
+func bones_bet() -> float:
+	return minf(guest.n, floorf(cash))
+
+## Why you can not take the deal now, and what helps.
+func guest_no() -> String:
+	match guest.id:
+		"duck": return "You owe nothing tonight. He has no job here."
+		"head":
+			if not bet.is_empty(): return "One bet is already on."
+			return "No spins left. A beer gives you one." if spins < 1 else "You have no money to bet."
+		"lion": return "You sold it already."
+		"bull": return "You have no bottle. The still makes them."
+		"elephant": return "You are too weak. A lime gives 3 health."
+		"gnome":
+			if has(guest.x): return "You already have what is in it."
+			if trinkets.size() >= slots(): return "No space. Sell an item first."
+	return "You need %s more." % _m(guest.n - cash)
 
 func _m(v: float) -> String:
 	return Hud.money(v)
@@ -1057,6 +1078,7 @@ func take_deal() -> String:
 			debt += ceilf((n * 1.4))
 			return "+%s. Now you owe %s." % [_m(n), _m(debt)]
 		"head":
+			n = bones_bet()
 			cash -= n
 			bet = { "n": n, "left": 2 }
 			return "The bet is on. Win in 2 spins."

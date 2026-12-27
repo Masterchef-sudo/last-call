@@ -7,6 +7,7 @@ const LOCK := 11
 const ICONS := { "cash": 0, "smokes": 1, "health": 2, "spins": 3, "slots": 4, "offers": 5, "haggle": 6, "reroll": 7, "limit": 8, "mercy": 9, "regular": 12, "fisher": 13, "smoker": 14, "drunk": 15, "gambler": 16, "nephew": 17 }
 var m
 var tab := ""
+var daily := false
 var body := Control.new()
 var pick_kit := "regular"
 
@@ -177,18 +178,53 @@ func _up() -> void:
 		i += 1
 	text("Forever yours. You get cheese every night you pay.", Rect2(40, 316, 560, 18), Hud.FADED, 12)
 
+## Two kinds of things: items that stay with you, and what you buy again every day and use up.
 func _things() -> void:
-	var info := text("Dark = not found yet", Rect2(40, 286, 560, 36), Hud.INK, 13, HORIZONTAL_ALIGNMENT_CENTER, true)
+	for i in 2:
+		var on := daily == (i == 1)
+		var b := btn(["Items: yours to keep", "Every day: used at once"][i], Rect2(40 + i * 166, 52, 160, 22), func():
+			daily = i == 1
+			m.play("click", -12)
+			draw_board())
+		if on:
+			b.add_theme_color_override("font_color", Hud.GOLD)
+	if daily:
+		_daily()
+		return
+	var info := text("Dark = not found yet", Rect2(40, 274, 560, 48), Hud.INK, 13, HORIZONTAL_ALIGNMENT_CENTER, true)
 	var i := 0
 	for k in Rules.TRINKETS:
-		var r := Rect2(40 + (i % 11) * 51.2, 58 + (i / 11) * 68, 48, 62)
+		var r := Rect2(40 + (i % 11) * 51.2, 80 + (i / 11) * 62, 48, 57)
 		var seen: bool = m.save.seen.has(k)
 		var z: Button = m.hud.card_button(r, body, func(): pass)
-		icon(k, Rect2(r.position + Vector2(3, 10), Vector2(42, 42)), not seen)
+		icon(k, Rect2(r.position + Vector2(3, 7), Vector2(42, 42)), not seen)
 		var t: Array = Rules.TRINKETS[k]
 		z.mouse_entered.connect(func(): info.text = "%s:  %s\nBest with: %s" % [t[0].capitalize(), t[1], partners(k)] if seen else "Not found yet")
 		i += 1
-	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(40, 264, 560, 18), Hud.FADED, 12)
+	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(400, 54, 200, 18), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_RIGHT)
+
+const GOODS_TEX: Texture2D = preload("res://assets/tex/goods.png")
+const DAILY := [["Beer", "+1 spin.  Drunk +1"], ["Vodka", "Next win +1x.  Drunk +2"], ["Smokes", "3 smokes. Click a reel: 1 smoke spins it again.  Health -1"], ["Cigar", "Next spin wins.  Health -3.  One a night"], ["Lime", "Health +3.  Drunk -3.  One a night"],
+	["Moonshine", "From your still, night 2.  Drink it: next win +3x.  Machine: 5 lucky spins.  Vince: sleeps, no stealing.  Till: sell it"]]
+
+func _daily() -> void:
+	for i in DAILY.size():
+		var at := Vector2(40 + (i % 2) * 284, 84 + (i / 2) * 76)
+		var bg := ColorRect.new()
+		bg.color = Color(Hud.INK, 0.06)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.hud.put(bg, Rect2(at, Vector2(276, 70)), body)
+		var pic := TextureRect.new()
+		var a := AtlasTexture.new()
+		a.atlas = GOODS_TEX
+		a.region = Rect2(i * 192, 0, 192, 192)
+		pic.texture = a
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.hud.put(pic, Rect2(at + Vector2(6, 7), Vector2(56, 56)), body)
+		text(DAILY[i][0], Rect2(at + Vector2(70, 5), Vector2(200, 16)), Hud.GOLD, 12, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
+		text(DAILY[i][1], Rect2(at + Vector2(70, 20), Vector2(202, 50)), Hud.INK, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 func _goals() -> void:
 	var i := 0

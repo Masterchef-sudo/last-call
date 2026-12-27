@@ -49,13 +49,23 @@ func _ready() -> void:
 	g.cash = 1000.0
 	sl.act.call(); sl.act.call()
 	ok("slot is busy while it turns", Coins.left(g) == 9)
-	await w(1.3)
+	await w(3.2)
 	for i in 12:
-		sl.act.call(); await w(1.1)
+		sl.act.call(); await w(3.2)
 	ok("ten coins a night", Coins.left(g) == 0, sl.desc.call())
 	var back := 0.0
 	for i in 400000: back += Coins.roll(randf())[0]
 	ok("slots pay back 90-95%", absf(back / 400000 - 0.925) < 0.02, back / 400000)
+	var shows := true
+	for words in ["3 bars", "3 bells", "3 plums", "2 cherries", ""]:
+		for t in 300:
+			var see := ""
+			for x in Coins.stops(words): see += Coins.STRIP[x]
+			var says := "2 cherries" if see.begins_with("CC") and see != "CCC" else ""
+			for x in [["SSS", "3 bars"], ["BBB", "3 bells"], ["PPP", "3 plums"]]:
+				if see == x[0]: says = x[1]
+			if says != words: shows = false
+	ok("drums show what was paid", shows)
 	# --- she
 	g.cash = 0.0
 	m.ask_seer()

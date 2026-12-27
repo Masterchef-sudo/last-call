@@ -7,9 +7,9 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (LastCall.exe = 0.13) |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call` (`0.13` apaksmape; galvenaja mape 0.12.2) |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Jaunaka versija 0.13 | zars `v0.13` (no `v0.12`); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka versija ir laba |
+| Jaunaka versija 0.13.1 | zars `v0.13` (no `v0.12`); `main` vel ir 0.11, sapludinat, kad lietotajs saka, ka versija ir laba |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 
 Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos nelieto).
@@ -46,6 +46,12 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Ruletes skana no istiem ierakstiem: `tools/roulette_sound.py` (sitieni sakrit ar bumbinas lecieniem)
 - Zaudejot, mantu izveles kartitem ir bilde un apraksts (`keep_cards`)
 - Testi: `play.sh <projekts> hover` (viss reage uz krustinu, viesi, bezmaksas manta), `gift_save` (iziet un Continue)
+
+## 0.13.1 = 0.13 + 0.12.2 (27.12.)
+
+- 0.12.2 tika taisita citur un nebija GitHub; tas kods atjaunots no 0.12.2 exe (atskiras tikai casino.gd un coins.gd)
+- Vecajiem automatiem zale griezas isti rulli un kustas svira (`cut_slot()` casino.gd: rulli izgriezti no pasa modela). Rulli rada tiesi to, ko samaksa (`Coins.stops`), linija ir pie bultinam uz korpusa
+- Ja pirmie divi rulli sakrit, tresais griezas ilgak. Izmaksa ta pati: 92%. "3 sevens" tagad ir "3 bars", jo septitnieku uz ruliem nav
 
 ## 0.12: kas izdarits
 
@@ -97,4 +103,3 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 ## Idejas pec 0.12
 
 - Pika galds un arkades zale ir tikai dekoracija
-- Vecajiem automatiem zale rulli negriezas, tikai nodreb

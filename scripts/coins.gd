@@ -2,7 +2,7 @@ class_name Coins
 ## The old slots. One press, one small coin, one quick answer. Loses a little on average.
 const PULLS := 10 # a night, on all three together
 ## [chance, pays x times, what you see]. Together they give back 92% of the coins.
-const TABLE := [[0.005, 20, "3 sevens"], [0.02, 10, "3 bells"], [0.06, 5, "3 plums"], [0.16, 2, "2 cherries"]]
+const TABLE := [[0.005, 20, "3 bars"], [0.02, 10, "3 bells"], [0.06, 5, "3 plums"], [0.16, 2, "2 cherries"]]
 
 static func price(g) -> float:
 	return maxf(1.0, floorf(g.debt_for(g.night) * 0.02))
@@ -24,3 +24,26 @@ static func roll(r: float) -> Array:
 		if r < 0.0:
 			return [x[1], x[2]]
 	return [0, ""]
+
+## The pictures on a drum, in order: Orange, Bell, Plum, Lemon, Cherry, bar (S).
+const STRIP := "OBOPLOBPLBOCCBOCBCOS"
+
+## Where the three drums stop, so that they show exactly what was paid.
+static func stops(words: String) -> Array:
+	var need: String = {"3 bars": "SSS", "3 bells": "BBB", "3 plums": "PPP", "2 cherries": "CC-"}.get(words, "---")
+	while true:
+		var out := []
+		var seen := ""
+		for c in 3:
+			var k := randi() % STRIP.length()
+			while need[c] != "-" and STRIP[k] != need[c]:
+				k = randi() % STRIP.length()
+			out.append(k)
+			seen += STRIP[k]
+		var three := seen[0] == seen[1] and seen[1] == seen[2]
+		if need == "CC-" and three:
+			continue
+		if need == "---" and (three or seen.count("C") > 1):
+			continue
+		return out
+	return []

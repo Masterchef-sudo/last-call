@@ -44,7 +44,6 @@ var spins_t: Label
 var last_spins := -1
 var bottle_box := Control.new()
 var bottle_sell: Label
-var vis_health := 10.0
 var vis_drunk := 0.0
 var tip_bg: NinePatchRect
 var tip_bg2: NinePatchRect
@@ -131,8 +130,8 @@ func _ready() -> void:
 	shade_l = paper(Rect2(4, 0, 170, 88), stats)
 	shade_r = paper(Rect2(536, 0, 100, 78), stats)
 	bark_bg = paper(Rect2(140, 14, 360, 22), stats)
-	for i in 2: # health and drunk hang in front of the price tags, that needs two
-		shade_b.append(paper(Rect2(6, 322, 176, 34), stats))
+	for i in 2: # the glass hangs in front of the price tags, that needs two
+		shade_b.append(paper(Rect2(-10, 280, 80, 96), stats))
 	for s in [shade_l, shade_r]:
 		s.self_modulate.a = 0.62
 	cash_l = float_label(26, CREAM, f40); put(cash_l, Rect2(14, 6, 300, 32), stats)
@@ -159,7 +158,7 @@ func _ready() -> void:
 		var a := float_label(12, GOLD if i == 0 else CREAM); put(a, Rect2(16, 148 + i * 17, 64, 16), bottle_box)
 		var b := float_label(12, FADED); put(b, Rect2(84, 148 + i * 17, 130, 16), bottle_box)
 		a.text = ["Moonshine", "Right click", "Machine", "Vince", "Till"][i]
-		b.text = ["", "next win +3x, drunk +4", "5 lucky spins", "sleeps, no stealing", ""][i]
+		b.text = ["", "next win +3x, glass +4", "5 lucky spins", "sleeps, no stealing", ""][i]
 		bottle_sell = b
 	bottle_box.hide()
 	stats.add_child(pips)
@@ -408,21 +407,27 @@ func bottle_help(on: bool, price: String) -> void:
 	bottle_box.visible = on
 	bottle_sell.text = "sell it for %s" % price
 
-## Health and drunk show up only when there is something to say about them.
+## The glass: everything you drink, smoke and bleed goes into it. Full, and you pass out.
+## It shows up only when there is something in it.
+const GLASS: Texture2D = preload("res://assets/tex/glass_fill.png") # 21 pictures, empty to full
+const GLASS_AT := Rect2(10, 286, 35, 68)
+
+func glass_shown() -> bool:
+	return g != null and g.drunk > 0 and not speech.visible
+
 func _draw_pips() -> void:
 	if g == null:
 		return
-	var y := 326.0
 	pips.draw_set_transform(root.position * Vector2(-1, 1))
-	if speech.visible:
-		pass # the talk box needs this corner
-	elif g.drunk > 0:
-		var m := g.blackout_at()
-		var near := g.drunk >= m - 3
-		_gauge(12, y, "Drunk", "%d / %d" % [g.drunk, m] + ("   almost asleep" if near and not speech.visible else ""), vis_drunk / m, m, Color("d98a1f"), near)
-		y -= 34.0
-	if g.health < g.health_max and not speech.visible:
-		_gauge(2, y, "Health", "%d / %d" % [g.health, g.health_max], vis_health / g.health_max, g.health_max, Color("b8322a"), g.health <= 3)
+	if glass_shown():
+		var full := g.blackout_at()
+		var near := g.drunk >= full - 3
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008) if near and not g.passed else 0.0
+		var frame := clampi(int(round(vis_drunk / full * 20.0)), 0, 20)
+		pips.draw_texture_rect_region(GLASS, GLASS_AT.grow(beat * 1.5), Rect2(frame * 96, 0, 96, 187))
+		_word("%d / %d" % [g.drunk, full], Vector2(50, 351), RED.lightened(0.25 * beat) if near else DIM, 11)
+		if near:
+			_word("out cold" if g.passed else "almost out", Vector2(50, 338), RED.lightened(0.25 * beat), 12)
 	# every smoke you own, as a real cigarette
 	pips.draw_set_transform(root.position)
 	var n := mini(g.cigs, 14)
@@ -432,33 +437,6 @@ func _draw_pips() -> void:
 		pips.draw_rect(Rect2(x, top, 3.2, 10), Color("f3ecdc"))
 		pips.draw_rect(Rect2(x + 2.2, top, 1.0, 10), Color("c9bfa8"))
 		pips.draw_rect(Rect2(x, top + 10, 3.2, 5), Color("c98a45"))
-
-## A picture, a word and a glass tube that fills up.
-func _gauge(icon: int, y: float, word: String, num: String, k: float, parts: int, col: Color, alarm: bool) -> void:
-	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008) if alarm else 0.0
-	var s := 30.0 + beat * 2.0
-	pips.draw_texture_rect_region(MENU, Rect2(26 - s / 2, y + 11 - s / 2, s, s), Rect2((icon % 6) * 192, (icon / 6) * 192, 192, 192))
-	_word(word, Vector2(46, y + 6), CREAM, 12)
-	_word(num, Vector2(46 + f20.get_string_size(word, 0, -1, 12).x + 7, y + 6), RED.lightened(0.25 * beat) if alarm else DIM, 12)
-	var r := Rect2(46, y + 11, 124, 11)
-	pips.draw_style_box(_tube(Color(0.05, 0.03, 0.025, 0.85), Color("8a6a35"), 5), r)
-	var w := (r.size.x - 4) * clampf(k, 0.0, 1.0)
-	if w > 1.0:
-		pips.draw_style_box(_tube(col.lightened(0.18 * beat), Color(0, 0, 0, 0), 3), Rect2(r.position + Vector2(2, 2), Vector2(w, 7)))
-		if w > 5.0:
-			pips.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(w - 4, 1.5)), Color(1, 1, 1, 0.30))
-			pips.draw_rect(Rect2(r.position + Vector2(4, 7), Vector2(w - 4, 1.5)), Color(0, 0, 0, 0.22))
-	for i in range(1, parts):
-		pips.draw_rect(Rect2(r.position.x + 2 + (r.size.x - 4) * i / parts, r.position.y + 2, 0.7, 7), Color(0, 0, 0, 0.55))
-
-func _tube(col: Color, edge: Color, r: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = col
-	s.border_color = edge
-	s.set_border_width_all(1 if edge.a > 0 else 0)
-	s.set_corner_radius_all(r)
-	s.anti_aliasing_size = 0.5
-	return s
 
 func _word(s: String, at: Vector2, col := DIM, size := 11) -> void:
 	pips.draw_string(f20, at + Vector2(1, 1), s, 0, -1, size, Color(0, 0, 0, 0.85))
@@ -473,7 +451,7 @@ func longest(d: String, size := 12) -> float:
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tip_side else HORIZONTAL_ALIGNMENT_CENTER
-	hint_l.position = Vector2(14, 334 - 34 * (int(g != null and g.drunk > 0) + int(g != null and g.health < g.health_max))) + root.position * Vector2(-1, 1) if tip_side else Vector2(120, 340 + root.position.y)
+	hint_l.position = Vector2(110 if glass_shown() else 14, 334) + root.position * Vector2(-1, 1) if tip_side else Vector2(120, 340 + root.position.y)
 
 func bark(s: String, who := "VINCE") -> void:
 	note("\"%s\"" % s if who == "VINCE" else s, 3.6)
@@ -721,7 +699,6 @@ func _process(dt: float) -> void:
 				create_tween().tween_property(spins_l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			last_spins = g.spins
 		bonus_l.text = "Bonus %s:\n%s" % [money(g.dare_prize()), Rules.DARES[g.dare][0].to_lower()] if g.dare != "" and not g.dare_done else ""
-		vis_health = lerpf(vis_health, g.health, 1.0 - exp(-6.0 * dt))
 		vis_drunk = lerpf(vis_drunk, g.drunk, 1.0 - exp(-6.0 * dt))
 		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)
 		night_l.text = "night %d%s" % [g.night, " / 5" if g.night <= 5 else ""]
@@ -740,10 +717,9 @@ func _process(dt: float) -> void:
 		var fs := 12 if bark_low and bark_l.text.length() > 46 else 15 # one line, or it covers the buttons
 		if bark_l.get_theme_font_size("font_size") != fs:
 			bark_l.add_theme_font_size_override("font_size", fs)
-		if bark_low: # on the dark shelf under the buttons, next to the health and drunk bars
-			var bars := g.drunk > 0 or g.health < g.health_max
+		if bark_low: # on the dark shelf under the buttons, next to the glass
 			bark_l.size.x = 344.0
-			bark_l.position = Vector2(204.0 if bars else 148.0, 352.0 - 19.0 * maxi(1, bark_l.get_line_count()) + root.position.y)
+			bark_l.position = Vector2(148.0, 352.0 - 19.0 * maxi(1, bark_l.get_line_count()) + root.position.y)
 		else:
 			bark_l.size.x = 360.0
 			bark_l.position = Vector2(maxf(140.0, cash_l.position.x + cash_l.get_minimum_size().x + 10.0), 14 - root.position.y) # not into the money
@@ -755,11 +731,9 @@ func _process(dt: float) -> void:
 			bark_bg.position = bark_l.position + Vector2((bark_l.size.x - bw) / 2.0 - 24.0, -16.0)
 			bark_bg.size = Vector2(bw + 48.0, 19.0 * maxi(1, bark_l.get_line_count()) + 34.0)
 			bark_bg.modulate.a = bark_l.modulate.a * 0.80
-		var rows := 0 if speech.visible else int(g.drunk > 0) + int(g.health < g.health_max)
 		for s in shade_b:
-			s.visible = rows > 0
-			s.position = Vector2(-10.0, 340.0 - 34.0 * rows) + root.position * Vector2(-1, 1)
-			s.size.y = 34.0 * rows + 32.0
+			s.visible = glass_shown()
+			s.position = Vector2(-10.0, 280.0) + root.position * Vector2(-1, 1)
 		shade_l.size.y = (88.0 if bonus_l.text != "" else 56.0) + 32.0
 	# soft fades instead of popping in
 	var k := 1.0 - exp(-14.0 * dt)

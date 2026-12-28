@@ -45,10 +45,10 @@ func _ready():
 	m.stand_up(); g.debt = 1000; g.cash = 400; g.spins = 2; m.pay(); await speech("PAY"); pick_btn("PAY HALF"); await w(0.2); await idle()
 	ok(g.cash == 200 and g.debt == 800, "half paid: cash %s debt %s" % [g.cash, g.debt])
 	# deal
-	g.night = 2; g.debt = 100; g.cash = 10; g.spins = 0; g.trinkets = ["trap", "watch", "wedge"]; g.health = 10; m.refresh()
+	g.night = 2; g.debt = 100; g.cash = 10; g.spins = 0; g.trinkets = ["trap", "watch", "wedge"]; g.drunk = 0; m.refresh()
 	m.pay(); await speech("PAY"); ok(m.hud.btns.get_child_count() == 2 and "$50" in m.hud.full, "too little for a deal: " + m.hud.full); pick_btn("NOT NOW"); await idle()
 	g.cash = 60; m.pay(); await speech("PAY"); pick_btn("DEAL"); await speech("VINCE"); print("     ", m.hud.full); pick_btn("DEAL"); await w(0.3); await idle()
-	ok(g.night == 3 and g.cash == 0 and g.trinkets == ["trap", "wedge"] and g.health == 9, "deal: night %d cash %s items %s health %d" % [g.night, g.cash, g.trinkets, g.health])
+	ok(g.night == 3 and g.cash == 0 and g.trinkets == ["trap", "wedge"] and g.drunk == 0, "deal: night %d cash %s items %s glass %d" % [g.night, g.cash, g.trinkets, g.drunk])
 	ok(g.debt == roundf(g.debt_for(3) * 1.25), "debt +25%%: %s" % g.debt)
 	ok(m.hud.stats.visible and m.post.get_shader_parameter("dark") < 0.9 or true, "lights are back")
 	await w(2); ok(m.post.get_shader_parameter("dark") < 0.01, "screen is clear")

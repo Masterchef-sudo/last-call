@@ -27,13 +27,13 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 				if skill > 0 and g.bottles.size() > 1 and g.slosh == 0 and g.spins >= 4: g.pour_bottle()
 				elif g.bottles.size() > 0 and g.drunk + 4 < g.blackout_at(): g.drink_bottle(); go = true
 				elif g.can_buy("vodka") and g.drunk + 2 < g.blackout_at() and g.cash > g.price("vodka") * 4: g.buy("vodka"); go = true
-			if g.can_buy("cigar") and g.health > 5 and g.next_mult >= 3.0: g.buy("cigar")
+			if g.can_buy("cigar") and g.drunk + 3 < g.blackout_at() and g.next_mult >= 3.0: g.buy("cigar")
 			while g.can_buy("beer") and g.drunk + 1 < g.blackout_at() and g.cash > g.price("beer") * 3.0 and g.rng.randf() < 0.4: g.buy("beer")
-			if g.can_buy("lime") and g.cash > g.price("lime") * 2 and (g.health < 6 or g.drunk > 6): g.buy("lime")
-			if g.cigs == 0 and g.health > 5 and g.cash > g.price("smokes") * 2: g.buy("smokes")
+			if g.can_buy("lime") and g.cash > g.price("lime") * 2 and g.drunk > g.blackout_at() - 5: g.buy("lime")
+			if g.cigs == 0 and g.drunk < g.blackout_at() - 5 and g.cash > g.price("smokes") * 2: g.buy("smokes")
 			if skill > 0 and g.guest.size() > 0 and not g.guest.done:
 				var d := g.guest_deal()
-				var want: bool = { "duck": g.spins >= 3 and g.fed < 3, "head": true, "horse": true, "gnome": g.cash > g.guest.n * 1.5, "lion": g.trinkets.size() >= 3, "bull": true, "elephant": g.health >= 7 }[g.guest.id]
+				var want: bool = { "duck": g.spins >= 3 and g.fed < 3, "head": true, "horse": true, "gnome": g.cash > g.guest.n * 1.5, "lion": g.trinkets.size() >= 3, "bull": true, "elephant": g.drunk <= 3 }[g.guest.id]
 				if d[2] and want: g.take_deal()
 			g.bet_lost()
 			g.spin()
@@ -41,7 +41,7 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 			if r.has("again"): g.free_reel(r.again); r = g.settle(r.again)
 			g.guest_due()
 			for i in 12: g.tick(1.0)
-			while r.total == 0 and g.cigs > 0 and (g.health > 3 or g.free_smokes > 0) and g.near_miss() >= 0:
+			while r.total == 0 and g.cigs > 0 and (g.drunk < g.blackout_at() - 3 or g.free_smokes > 0) and g.near_miss() >= 0:
 				var c := g.near_miss()
 				g.smoke_reel(c); g.note("smoke"); r = g.settle(c)
 			if r.total > 0: wins += 1

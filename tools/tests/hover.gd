@@ -30,7 +30,7 @@ func _ready():
 		await hall()
 		for id in Rules.GUESTS:
 			for rich in [false, true]:
-				m.g.cash = 1e6 if rich else 2.0; m.g.trinkets = ["trap"]; m.g.bet = {}; m.g.bottles = [[1, 0]] if rich else []; m.g.health = 10
+				m.g.cash = 1e6 if rich else 2.0; m.g.trinkets = ["trap"]; m.g.bet = {}; m.g.bottles = [[1, 0]] if rich else []; m.g.drunk = 0
 				m.g.guest = { "id": id, "at": 2, "line": 0, "done": false, "n": 30.0, "x": { "horse": "smokes", "lion": "trap", "gnome": "bull" }.get(id, "") }; m.show_guest(false); m.refresh()
 				var seen: String = await look(Vector3(0.9, 0.02, 5.2), Vector3(1.9, 1.25, 4.45))
 				hold = true; m.use(); await w(0.6)

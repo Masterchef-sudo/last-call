@@ -28,12 +28,11 @@ func _ready() -> void:
 		if not await idle(): stuck += 1
 		if game == 0: await look("start")
 		for night in 5:
-			m.g.health = 10
+			m.g.drunk = 0
 			m.g.cash = maxf(m.g.cash, 500.0)
 			m.g.spins = 14
 			m.set_view("machine", 0.0)
 			while m.g.spins > 0 and m.in_run:
-				m.g.health = 10
 				m.g.drunk = 0
 				if m.view != "machine": m.set_view("machine", 0.0)
 				var was: int = m.g.used

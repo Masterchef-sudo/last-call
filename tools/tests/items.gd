@@ -16,7 +16,7 @@ func _ready():
 		n.free()
 	print("items ", m.PROP.size(), " bad ", bad)
 	# one line pays once, a longer one pays the rest
-	var g = Rules.new(); g.setup(0, {}); g.night = 5; g.health = 10; g.cigs = 99
+	var g = Rules.new(); g.setup(0, {}); g.night = 5; g.cigs = 99
 	var S = Rules.SEVEN; var L = Rules.LEMON; var B = Rules.BOTTLE; var K = Rules.SMOKES; var D = Rules.DUCK
 	var sum := func(r): return snappedf(r.total - r.jackpot, 1)
 	g.paid = {}; g.paid_jackpot = false; g.paid_ducks = 0

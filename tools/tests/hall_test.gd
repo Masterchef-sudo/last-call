@@ -75,7 +75,7 @@ func _ready() -> void:
 		Casino.note_book(g)["deal"] = [id, "hermit", "fool"]
 		she.reset()
 		await w(0.4)
-		g.debt = 500.0; g.health = 3; g.drunk = 4; g.next_mult = 1.0; g.sure_win = false; g.cash = 100.0
+		g.debt = 500.0; g.drunk = 4; g.next_mult = 1.0; g.sure_win = false; g.cash = 100.0
 		Casino.note_book(g)["paid"] = 7.0
 		var was := [g.spins, g.cigs, g.bottles.size()]
 		she.take(0)
@@ -84,13 +84,13 @@ func _ready() -> void:
 			"fool": good = g.cash == 107.0 and not m.seer_used
 			"magician": good = g.cigs == was[1] + 5
 			"priestess": good = g.next_mult == 4.0
-			"empress": good = g.health == g.health_max and g.drunk == 0
+			"empress": good = g.drunk == 0
 			"chariot": good = g.spins == was[0] + 3
 			"strength": good = g.blessed == g.night
 			"hermit": good = g.cash > 100.0
 			"fortune": good = g.sure_win
 			"justice": good = g.debt == 400.0
-			"death": good = g.health == 2 and g.next_mult == 6.0
+			"death": good = g.drunk == 5 and g.next_mult == 6.0
 			"moon": good = g.bottles.size() == was[2] + 2
 			"tower": good = g.spins == was[0] + 6 and g.debt > 500.0
 		ok("card " + id, good)

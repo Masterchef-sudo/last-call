@@ -54,5 +54,5 @@ func _ready() -> void:
 	print("PACE held: %d spins a minute, the camera travels %.1f m" % [g.stats.spins - n0, path])
 	get_tree().quit()
 func reset(g) -> void:
-	g.spins = 8; g.cash = 50.0; g.debt = 300.0; g.used = 0; g.health = 10; g.drunk = 0; g.cigs = 2; g.night = 2; g.jackpot = 5.0; g.dare = ""
+	g.spins = 8; g.cash = 50.0; g.debt = 300.0; g.used = 0; g.drunk = 0; g.cigs = 2; g.night = 2; g.jackpot = 5.0; g.dare = ""
 	m.bell_rang = true

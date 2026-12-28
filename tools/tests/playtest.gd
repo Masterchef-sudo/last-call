@@ -45,7 +45,7 @@ func _ready():
 			if g.bottles.size() > 0:
 				step = 'bottle'; m.leave_seat(); m.take_bottle(); await m.use_bottle(["drink", "pour", "vince", "sell"][g.spins % 4]); m.sit_down(); await idle()
 			if g.guest.size() > 0 and not g.guest.done: step = 'guest'; m.leave_seat(); m.meet_guest(); await idle(); g.guest.done = true; m.sit_down(); await idle()
-			g.health = 10; g.drunk = 2
+			g.drunk = 2; g.passed = false
 		print("night ", g.night, " cash ", Hud.money(g.cash), " debt ", Hud.money(g.debt), " best ", Hud.money(g.stats.best), " fed ", g.fed, " jackpot ", Hud.money(g.jackpot), " items ", g.trinkets.size(), " vince popups ", says, " combos ", g.combos())
 		g.cash += g.debt
 		var n = g.night

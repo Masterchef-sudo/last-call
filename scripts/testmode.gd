@@ -56,15 +56,16 @@ func _process(_dt: float) -> void:
 	if not on or not m.in_run:
 		return
 	if god:
-		m.g.health = m.g.health_max
+		m.g.drunk = 0
+		m.g.passed = false
 	if visible:
 		info.text = state()
 
 func state() -> String:
 	var g = m.g
 	var p: Vector3 = m.player.global_position
-	return "%d FPS   night %d   cash %s   debt %s   spins %d   next win %s   health %d/%d   drunk %d/%d   smokes %d\nview %s   busy %s   event %s   guest %s   at %.1f %.1f %.1f   fortune %s" % [
-		Engine.get_frames_per_second(), g.night, Hud.money(g.cash), Hud.money(g.debt), g.spins, Hud.times(g.next_mult), g.health, g.health_max, g.drunk, g.blackout_at(), g.cigs,
+	return "%d FPS   night %d   cash %s   debt %s   spins %d   next win %s   glass %d/%d   smokes %d\nview %s   busy %s   event %s   guest %s   at %.1f %.1f %.1f   fortune %s" % [
+		Engine.get_frames_per_second(), g.night, Hud.money(g.cash), Hud.money(g.debt), g.spins, Hud.times(g.next_mult), g.drunk, g.blackout_at(), g.cigs,
 		m.view, "yes" if m.busy else "no", g.event if g.event != "" else "-", g.guest.get("id", "-"), p.x, p.y, p.z, "used" if m.seer_used else "free"]
 
 func add(text: String, act: Callable, keep := true) -> Button:
@@ -106,11 +107,12 @@ func open_page(p: String) -> void:
 			god_btn = add(god_text(), func():
 				god = not god
 				god_btn.text = god_text())
-			add("Health full", func(): g.health = g.health_max)
-			add("Health = 1", func(): g.health = 1)
-			add("Drunk + 1", func(): g.drunk = mini(g.blackout_at() - 1, g.drunk + 1))
-			add("Drunk max", func(): g.drunk = g.blackout_at() - 1)
-			add("Not drunk", func(): g.drunk = 0)
+			add("Glass empty", func():
+				g.drunk = 0
+				g.passed = false)
+			add("Glass + 1", func(): g.drunk = mini(g.blackout_at() - 1, g.drunk + 1))
+			add("Glass almost full", func(): g.drunk = g.blackout_at() - 1)
+			add("Pass out", func(): g.add_drunk(g.blackout_at()))
 			add("+ 3 moonshine", func():
 				for i in 3: g.bottles.append([i, 0]))
 		"Night":

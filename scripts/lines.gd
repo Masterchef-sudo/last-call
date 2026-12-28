@@ -54,7 +54,7 @@ const HELLO := [
 ## What he says depends on what is going on. The first true one that he did not say yet wins.
 static func about(g: Rules) -> Array:
 	var o := []
-	if g.health <= 3: o.append("You look bad. Like old cheese.")
+	if g.drunk >= g.blackout_at() - 2: o.append("You look bad. Like old cheese.")
 	if g.drunk >= 7: o.append("You are talking to the jukebox. I am here.")
 	elif g.drunk >= 4: o.append("How many of me do you see? Pay all of them.")
 	if g.cash >= g.debt * 2 and g.debt > 0: o.append("You have enough. Pay me, then play.")
@@ -78,7 +78,7 @@ const BUY := {
 	"lime": ["That is a fruit. Be careful.", "It was in a drink. Now it is medicine."],
 }
 const BIG := ["HEY. Who fixed that machine?!", "I am happy for you. This is my happy face.", "Nephew! Hide the money!", "Lucky. Only lucky."]
-const BLACKOUT := ["You fall asleep on the floor. 3 spins are gone. Someone drew a rat on your face.", "You wake up next to the barrel. 3 spins are gone.", "You wake up. 3 spins are gone. These are not your shoes."]
+const BLACKOUT := ["You wake up on the floor. The night is over. Someone drew a rat on your face.", "You wake up next to the barrel. The night is over.", "You wake up. The night is over. These are not your shoes."]
 const CUT := ["That is me. That is my money.", "Three rats. Thank you.", "The rats say thank you.", "I love that picture."]
 const PAID := ["Good. Take one thing.", "Good. I counted it two times.", "Money. From you. Nice.", "Good. Same time tomorrow."]
 const LOST := ["No money? Then we close. Good night.", "You tried. It was not good. But you tried.", "That is fine. I need a new chair."]

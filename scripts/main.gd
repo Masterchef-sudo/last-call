@@ -39,11 +39,11 @@ const CW := 0.1345
 const WINDOW_Y := 0.054
 const LINE_COL := [Color("ffd23a"), Color("4fd1ff"), Color("7dff6a"), Color("ff7ad0"), Color("ff8a3a"), Color("b48cff"), Color("ff5a4a"), Color("5affd0"), Color("d8ff4a"), Color("6a9bff"), Color("ffb0b0")]
 const GOODS := {
-	"beer": ["BEER", "+1 spin.  Drunk +1"],
-	"vodka": ["VODKA", "Next win +1x.  Drunk +2"],
+	"beer": ["BEER", "+1 spin.  Glass +1"],
+	"vodka": ["VODKA", "Next win +1x.  Glass +2"],
 	"smokes": ["SMOKES", "+3 smokes.  1 smoke = 1 reel again"],
-	"cigar": ["CIGAR", "Next spin wins.  Health -3"],
-	"lime": ["LIME", "Health +3.  Drunk -3"],
+	"cigar": ["CIGAR", "Next spin wins.  Glass +3"],
+	"lime": ["LIME", "Glass -4"],
 }
 const PROP := {
 	"wedge": ["lemon", 1.7], "poison": ["drain_cleaner", 0.95], "bull": ["bull_head", 0.42], "nag": ["horse_head", 0.45],
@@ -88,6 +88,7 @@ var street := Street.new()
 var stains := Dirt.new()
 var tray := Tray.new()
 var paying := false # the camera looks at the tray
+var woke := false # you have already come round from tonight's full glass
 var toss := Toss.new()
 var test := TestMode.new()
 var run_over := false # after "you lost" nothing may write the run back
@@ -1698,7 +1699,7 @@ func build_still() -> void:
 	card.queue_free()
 	var y := 0.365
 	for r in [["MOONSHINE", 104, Hud.GOLD, hud.f40, 0.105], ["Take a bottle, then click:", 60, Hud.CREAM, hud.f20, 0.095],
-		["Drink it", 62, Hud.GOLD, hud.f40, 0.066], ["next win +3x, drunk +4", 64, Hud.INK, hud.f20, 0.088],
+		["Drink it", 62, Hud.GOLD, hud.f40, 0.066], ["next win +3x, glass +4", 64, Hud.INK, hud.f20, 0.088],
 		["Slot machine", 62, Hud.GOLD, hud.f40, 0.066], ["5 lucky spins: more wins", 64, Hud.INK, hud.f20, 0.088],
 		["Vince", 62, Hud.GOLD, hud.f40, 0.066], ["he sleeps: no stealing, items -40%", 64, Hud.INK, hud.f20, 0.088],
 		["Till", 62, Hud.GOLD, hud.f40, 0.066], ["sell it, older = more money", 64, Hud.INK, hud.f20, 0.0]]:
@@ -2950,16 +2951,9 @@ func resolve(col: int) -> void:
 		show_guest()
 	if res.total == 0 and g.drunk >= 5 and col < 0 and g.rng.randf() < 0.45:
 		await machine_talks()
-	if g.saved_by_box():
-		play("pop", -4)
-		refresh()
-		hud.note("The first aid box saved you.", 5.0)
-	if g.health <= 0:
-		await lose(true)
-		return
-	if g.spins in [1, 2] and g.debt > 0 and not bell_rang:
+	if g.spins in [1, 2] and g.debt > 0 and not bell_rang and not g.passed:
 		last_call()
-	if g.spins == 0 and not last_told:
+	if g.spins == 0 and not last_told and not g.passed:
 		last_told = true
 		led_t = "CLOSED"
 		if g.debt <= 0:
@@ -3124,8 +3118,8 @@ func dare_note(what: String, n := 1) -> void:
 func smoke(c: int) -> void:
 	if busy or not g.spun_once or g.cigs <= 0:
 		return
-	if g.health <= 1 and g.free_smokes <= 0:
-		if await_guard("That would kill you."):
+	if g.passed or (g.drunk + 1 >= g.blackout_at() and g.free_smokes <= 0):
+		if await_guard("You would pass out."):
 			return
 	busy = true
 	clear_lines()
@@ -3170,7 +3164,7 @@ func smoke(c: int) -> void:
 	rolling = c
 	unsaved = true
 	dare_note("smoke")
-	if g.health <= 4:
+	if g.drunk >= g.blackout_at() - 3:
 		play("cough", -6)
 	spin_snd.play()
 	bulb_mode = 1
@@ -3190,7 +3184,7 @@ func await_guard(msg: String) -> bool:
 func machine_talks() -> void:
 	var cash_deal := roundf(g.debt_for(g.night) * 0.2)
 	var deals := [
-		["-2 health. Next win +2x.", "TAKE IT", func(): g.health -= 2; g.add_mult(2.0)],
+		["Glass +2. Next win +2x.", "TAKE IT", func(): g.add_drunk(2); g.add_mult(2.0)],
 		["+3 spins. Debt +25%.", "3 SPINS", func(): g.spins += 3; g.debt += ceilf(g.debt_for(g.night) * 0.25)],
 		["+%s now. Your next spin loses." % Hud.money(cash_deal), "TAKE IT", func(): g.cash += cash_deal; g.dead_spin = true],
 		["Coin flip. Heads: money x2. Tails: you lose half.", "FLIP", flip],
@@ -3258,17 +3252,17 @@ func good_desc(k: String) -> String:
 	if k == "beer" and g.has("goblet"):
 		d = "+2 spins.  You get a bit drunk."
 	if k in ["beer", "vodka"] and g.drunk + (1 if k == "beer" else 2) >= g.blackout_at():
-		d += "   YOU WILL FALL ASLEEP"
+		d += "   YOU WILL PASS OUT"
 	return d
 
 func buy(k: String) -> void:
 	if busy:
 		return
 	if not g.can_buy(k):
-		await_guard("Not enough money." if g.cash < g.price(k) else "Only one a night.")
+		await_guard("You passed out. Pay Vince." if g.passed else ("Not enough money." if g.cash < g.price(k) else "Only one a night."))
 		return
-	if k == "cigar" and g.health <= 3:
-		await_guard("That would kill you.")
+	if k == "cigar" and g.drunk + 3 >= g.blackout_at():
+		await_guard("You would pass out.")
 		return
 	busy = true
 	play("register", -12)
@@ -3287,9 +3281,7 @@ func buy(k: String) -> void:
 	refresh()
 	respawn(goods[k])
 	chat(Lines.BUY[k][randi() % Lines.BUY[k].size()], 0.35)
-	if out:
-		await blackout()
-	elif k in ["beer", "vodka"]:
+	if k in ["beer", "vodka"] and not out:
 		dare_note("drunk", g.drunk)
 	busy = false
 
@@ -3330,6 +3322,15 @@ func gulp(node: Node3D, liquid := true) -> void:
 	me.let_go()
 	c.queue_free()
 
+func wake() -> void:
+	woke = true
+	busy = true
+	to_vince()
+	await blackout()
+	busy = false
+	pay()
+
+## The glass is full: the night is over. You go down, come round at the bar and settle with Vince.
 func blackout() -> void:
 	goal("drunk")
 	play("fall", -2)
@@ -3384,6 +3385,9 @@ func bottle_tip(what: String) -> Array:
 func use_bottle(what: String) -> void:
 	if busy or carry == null or g.bottles.is_empty():
 		return
+	if what == "drink" and g.passed:
+		await_guard("You passed out. Pay Vince.")
+		return
 	busy = true
 	goal("shine")
 	var b := carry
@@ -3402,9 +3406,7 @@ func use_bottle(what: String) -> void:
 			b.queue_free()
 			var out := g.drink_bottle()
 			refresh()
-			if out:
-				await blackout()
-			else:
+			if not out:
 				hud.note("Next win +3x.")
 				dare_note("drunk", g.drunk)
 		"sell":
@@ -3584,7 +3586,7 @@ func pay() -> void:
 	var last := ""
 	if view == "walk":
 		player.face(TILL_AT, 0.35)
-	if g.debt > 0 and g.spins <= 0 and g.cash < g.debt and g.perk("mercy") > 0 and not g.mercy_used:
+	if g.debt > 0 and g.spins <= 0 and g.cash < g.debt and g.perk("mercy") > 0 and not g.mercy_used and not g.passed:
 		g.mercy_used = true
 		g.spins += 3
 		await vince("No money? 3 more spins. Tell nobody.")
@@ -3605,7 +3607,7 @@ func pay() -> void:
 		var txt := "Pay %s?" % Hud.money(g.debt)
 		if broke:
 			txt = "You need %s more. Sell an item, or buy a beer (+1 spin)." % Hud.money(g.debt - g.cash)
-			if g.deals == 0 and g.night < Rules.LAST_NIGHT and g.cash < floorf(g.debt * 0.5) and g.health > Rules.DEAL_HEALTH:
+			if g.deals == 0 and g.night < Rules.LAST_NIGHT and g.cash < floorf(g.debt * 0.5) and g.can_give_blood():
 				txt += " With %s Vince would make a deal." % Hud.money(floorf(g.debt * 0.5))
 		elif g.cash < g.debt:
 			txt = "You can pay a part now. Rats can not steal it from here."
@@ -3617,7 +3619,7 @@ func pay() -> void:
 			if opts[r] == "ASK FOR A DEAL":
 				await deal()
 			else:
-				await lose(false)
+				await lose()
 			return
 		await pay_show(g.debt if g.cash >= g.debt else (g.cash if r == 2 else floorf(g.cash / 2.0)))
 		if g.debt == 0 and g.spins >= 3:
@@ -3909,22 +3911,16 @@ func show_deed(pop_last := false) -> void:
 		deed[k].scale = s * 2.4
 		create_tween().tween_property(deed[k], "scale", s, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-func lose(died: bool) -> void:
+func lose() -> void:
 	save.best = maxi(int(save.best), g.night - 1)
 	doom = true
-	var tipline := lose_tip(died)
+	var tipline := lose_tip()
 	g.close_book(false)
-	if died:
-		play("cough", -6)
-		heart.play()
-		await wait(1.2)
-		heart.stop()
-	else:
-		play("bell", -9, 0.8)
-		duck(-30.0, 6.0)
-		to_vince()
-		await wait(1.4)
-		await vince(Lines.LOST[randi() % Lines.LOST.size()])
+	play("bell", -9, 0.8)
+	duck(-30.0, 6.0)
+	to_vince()
+	await wait(1.4)
+	await vince(Lines.LOST[randi() % Lines.LOST.size()])
 	drop_run()
 	run_over = true
 	if g.trinkets.size() > 0:
@@ -3938,7 +3934,7 @@ func lose(died: bool) -> void:
 		cards.queue_free()
 		save.keep = pick[r]
 	store_save()
-	await finish("YOU DIED" if died else "YOU COULD NOT PAY", "Night %d.  Won %s.  Debt %s." % [g.night, Hud.money(g.total_won), Hud.money(maxf(0, g.debt - g.cash))], tipline)
+	await finish("YOU COULD NOT PAY", "Night %d.  Won %s.  Debt %s." % [g.night, Hud.money(g.total_won), Hud.money(maxf(0, g.debt - g.cash))], tipline)
 
 ## Picture, name and what it does, for every item you can keep. The whole card is a button.
 func keep_cards(ids: Array) -> Control:
@@ -3972,9 +3968,9 @@ func keep_cards(ids: Array) -> Control:
 	return u
 
 ## The one thing that would have helped most.
-func lose_tip(died: bool) -> String:
-	if died:
-		return "A lime gives 3 health. Smokes, cigars and blood take it."
+func lose_tip() -> String:
+	if g.passed:
+		return "A full glass ends the night. A lime empties it a bit."
 	if g.fed == 0:
 		return "Press UPGRADE on the machine early. Every win gets bigger."
 	if g.trinkets.size() < 2:
@@ -4375,6 +4371,15 @@ func update_hover() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hovered or hover_reel >= 0 else Input.CURSOR_ARROW)
 
 func _process(dt: float) -> void:
+	if g.box_used:
+		g.box_used = false
+		play("pop", -4)
+		hud.note("The first aid box woke you up.", 5.0)
+		refresh()
+	if not g.passed:
+		woke = false
+	elif in_run and not woke and not busy and not picking and not hud.speech.visible and not panels.visible and view != "title":
+		wake()
 	t += dt
 	var sp: bool = hud.speech.visible or panels.visible or test.visible
 	var want_mouse := Input.MOUSE_MODE_CAPTURED if view == "walk" and in_run and not pause_ui.visible and not panels.visible and not (sp and not hud.waiting) and not test.visible else Input.MOUSE_MODE_VISIBLE
@@ -4422,7 +4427,7 @@ func _process(dt: float) -> void:
 			bub.pitch_scale = randf_range(0.55, 0.8)
 			bub.play()
 	# drunk look
-	drunk_vis = lerpf(drunk_vis, minf(1.0, g.drunk / 10.0), dt * 1.5)
+	drunk_vis = lerpf(drunk_vis, minf(1.0, g.drunk / float(g.blackout_at())), dt * 1.5)
 	post.set_shader_parameter("drunk", drunk_vis)
 	music.pitch_scale = 1.0 - drunk_vis * 0.08 + sin(t * 0.8) * 0.015 * drunk_vis
 	radio(dt)
@@ -4552,6 +4557,8 @@ func objective() -> String:
 		if hall.teller.showing:
 			return "Click to put the cards away"
 		return "Take one card" if not hall.teller.deal.is_empty() else ("Space: coin in     Esc: leave" if not seer_used else "Esc: leave")
+	if g.passed:
+		return "You passed out.  Q: %s" % ("go home" if g.debt <= 0 else "pay Vince")
 	if view == "machine":
 		if g.night == 1 and g.used < 2:
 			return "Space: spin     Esc: stand up"

@@ -13,7 +13,7 @@ const CARDS := {
 	"fool": ["THE FOOL", "Your money back. Ask me again."],
 	"magician": ["THE MAGICIAN", "+5 smokes. The first 3 do not hurt."],
 	"priestess": ["THE HIGH PRIESTESS", "Next win +3x"],
-	"empress": ["THE EMPRESS", "Full health. You are not drunk."],
+	"empress": ["THE EMPRESS", "Your glass is empty again."],
 	"chariot": ["THE CHARIOT", "+3 spins"],
 	"strength": ["STRENGTH", "All wins +25% tonight"],
 	"hermit": ["THE HERMIT", "He gives you money"],
@@ -165,6 +165,9 @@ func card_text(i: int) -> String:
 ## Coin in. If it falls on the floor she waits.
 func ask() -> void:
 	if busy or m.busy:
+		return
+	if m.g.passed:
+		m.await_guard("She does not read for a man who sleeps.")
 		return
 	if m.seer_used:
 		m.await_guard("She sleeps. Come back tomorrow.")

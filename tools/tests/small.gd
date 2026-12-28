@@ -101,7 +101,7 @@ func _ready() -> void:
 			if not m.busy: break
 			await w(0.05)
 		m.set_view("machine", 0.0)
-		m.g.spins = 6; m.g.health = 10; m.g.cash = 100.0; m.g.debt = 1e6
+		m.g.spins = 6; m.g.drunk = 0; m.g.cash = 100.0; m.g.debt = 1e6
 		m.g.forced = [0, 5]
 		await w(0.3)
 		m.pull()

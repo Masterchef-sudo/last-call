@@ -14,7 +14,7 @@ const LIST := {
 	"double": ["BRAVE", "Win DOUBLE 3 in a row", 15, 3],
 	"feed": ["HUNGRY", "Upgrade machine 8 times", "bread", 3],
 	"robbed": ["ROBBED", "Rats steal your money", 17, 1],
-	"drunk": ["GOOD NIGHT", "Get too drunk", 12, 1],
+	"drunk": ["GOOD NIGHT", "Pass out", 12, 1],
 	"smoke": ["CHIMNEY", "Smoke 10 in one game", 1, 2],
 	"shine": ["HOME MADE", "Use a bottle of moonshine", 13, 1],
 	"number": ["ONE NUMBER", "Roulette: win on 1 number", "elephant", 3],

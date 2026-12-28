@@ -92,5 +92,28 @@ func _ready() -> void:
 	m.people.later = { "p_fisher": true }
 	await w(0.2)
 	ok("and back", p.visible)
+	# closing the window in a spin: the spin counts and the money is right
+	m.auto = false
+	for at in [0.3, 2.0]: # drums turn; money is counted
+		for i in 100:
+			if not m.busy: break
+			await w(0.05)
+		m.set_view("machine", 0.0)
+		m.g.spins = 6; m.g.health = 10; m.g.cash = 100.0; m.g.debt = 1e6
+		m.g.forced = [0, 5]
+		await w(0.3)
+		m.pull()
+		await w(at)
+		var used: int = m.g.spins
+		var mid: bool = m.busy
+		m.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		var f := FileAccess.open("user://run.dat", FileAccess.READ)
+		var d = f.get_var()
+		f.close()
+		ok("closed after %.1f s: spin used, win kept" % at, mid and used == 5 and d.g.spins == 5 and d.g.cash > 100.0)
+		m.busy = false
+		m.rolling = -2
+		m.true_cash = -1.0
+		await w(3.0)
 	print("DONE, failed: ", bad)
 	get_tree().quit()

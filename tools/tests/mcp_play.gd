@@ -13,6 +13,16 @@ extends Node
 		RenderingServer.render_loop_enabled = v
 @export var loaded := 0.0 # seconds it took
 
+## Any expression on the game, for example "player.place(Vector3(0, 0, -4), 0.0)" or "[g.cash, g.spins, busy]". The answer is in `got`.
+@export var run := "":
+	set(v):
+		run = v
+		var e := Expression.new()
+		var bad := e.parse(v, ["Rules", "Goals", "RS"])
+		var r = null if bad != OK else e.execute([Rules, Goals, RenderingServer], get_node("Main"))
+		got = "ERROR " + e.get_error_text() if bad != OK or e.has_execute_failed() else var_to_str(r) if not r is Object else str(r)
+@export var got := ""
+
 func _ready() -> void:
 	draw = false
 

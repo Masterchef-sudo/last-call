@@ -85,6 +85,12 @@ func open_board(t: String) -> void:
 	m.play("cards", -12)
 	draw_board()
 
+func play() -> void:
+	if m.in_run:
+		return
+	hide()
+	m.start_run()
+
 func is_open(night: int) -> bool:
 	return int(m.save.best) >= night
 
@@ -140,9 +146,7 @@ func _who() -> void:
 		for j in range(1, lv + 1):
 			parts.append(Rules.LEVELS[j])
 		text("%d / 5 keys. Harder now:\n%s" % [mini(int(m.save.asc), 5), ".  ".join(parts)], Rect2(40, 291, 400, 34), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
-	var go := btn("PLAY", Rect2(464, 298, 136, 34), func():
-		hide()
-		m.start_run())
+	var go := btn("PLAY", Rect2(464, 298, 136, 34), play)
 	go.add_theme_font_override("font", m.hud.f40)
 	go.add_theme_font_size_override("font_size", 20)
 	var st: StyleBoxFlat = go.get_theme_stylebox("normal").duplicate()

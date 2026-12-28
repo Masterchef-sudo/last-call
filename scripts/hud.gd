@@ -28,7 +28,7 @@ var cross_hot := false
 var hint_l: Label
 var bark_l: Label
 var bark_t := 0.0
-var bark_low := false # at the machine the news stand under the pictures, not on them
+var bark_low := false # at the machine the news stand under the buttons, not on them
 var cash_l: Label
 var debt_l: Label
 var night_l: Label
@@ -42,6 +42,8 @@ var bottle_sell: Label
 var vis_health := 10.0
 var vis_drunk := 0.0
 var tip_bg: NinePatchRect
+var tip_bg2: NinePatchRect
+var tip_up := false # over the bar: Vince stands behind the price tags
 var tip_t: Label
 var tip_d: Label
 var tip_p: Label
@@ -107,6 +109,8 @@ func rule(r: Rect2, parent: Control, col := INK) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	put(c, r, parent)
 
+var corner := {} # label: [place on 640x360, which corner]
+
 func _ready() -> void:
 	layer = 10
 	add_child(root)
@@ -127,6 +131,11 @@ func _ready() -> void:
 	spins_t = float_label(14, CREAM); put(spins_t, Rect2(426, 44, 200, 18), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	night_l = float_label(11, DIM); put(night_l, Rect2(426, 61, 200, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	extra_l = float_label(11, GOLD); put(extra_l, Rect2(326, 76, 300, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
+	for l in [cash_l, debt_l, bonus_l]:
+		corner[l] = [l.position, Vector2(-1, -1)]
+	for l in [spins_l, spins_t, night_l, extra_l]:
+		corner[l] = [l.position, Vector2(1, -1)]
+	center()
 	bottle_box.size = Vector2(640, 360)
 	bottle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats.add_child(bottle_box)
@@ -141,6 +150,7 @@ func _ready() -> void:
 	stats.add_child(pips)
 	pips.draw.connect(_draw_pips)
 	tip_bg = paper(Rect2(0, 0, 10, 10), stats)
+	tip_bg2 = paper(Rect2(0, 0, 10, 10), stats) # twice, so the price tags behind it do not mix with the words
 	tip_t = label(15, INK); put(tip_t, Rect2(120, 274, 400, 18), stats, HORIZONTAL_ALIGNMENT_CENTER)
 	tip_d = label(12, INK); put(tip_d, Rect2(100, 293, 440, 44), stats, HORIZONTAL_ALIGNMENT_CENTER)
 	tip_p = label(19, GOLD, f40); put(tip_p, Rect2(120, 290, 400, 24), stats, HORIZONTAL_ALIGNMENT_CENTER)
@@ -152,7 +162,8 @@ func _ready() -> void:
 		cross.draw_circle(Vector2(320, 180), 1.7 if cross_hot else 0.9, CREAM if cross_hot else Color(CREAM, 0.7), true, -1, true))
 	root.add_child(card)
 	root.add_child(speech)
-	paper(Rect2(96, 240, 448, 108), speech)
+	for i in 2:
+		paper(Rect2(96, 240, 448, 108), speech)
 	speech_n = label(11, RED, f40); put(speech_n, Rect2(134, 257, 300, 16), speech)
 	speech_t = label(14, INK); put(speech_t, Rect2(134, 273, 372, 46), speech)
 	speech_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -164,6 +175,10 @@ func _ready() -> void:
 ## Menus are drawn for 640x360 and stay in the middle of any screen shape.
 func center() -> void:
 	root.position = ((get_viewport().get_visible_rect().size - Vector2(640, 360)) / 2).round()
+	# only the numbers go to the real corners of the screen
+	for l in corner:
+		var c: Array = corner[l]
+		l.position = c[0] + root.position * c[1]
 
 const MENU: Texture2D = preload("res://assets/tex/menu.png")
 func menu_icon(i: int, r: Rect2, parent: Control) -> TextureRect:
@@ -383,6 +398,7 @@ func _draw_pips() -> void:
 	if g == null:
 		return
 	var y := 326.0
+	pips.draw_set_transform(root.position * Vector2(-1, 1))
 	if speech.visible:
 		pass # the talk box needs this corner
 	elif g.drunk > 0:
@@ -393,6 +409,7 @@ func _draw_pips() -> void:
 	if g.health < g.health_max and not speech.visible:
 		_gauge(2, y, "Health", "%d / %d" % [g.health, g.health_max], vis_health / g.health_max, g.health_max, Color("b8322a"), g.health <= 3)
 	# every smoke you own, as a real cigarette
+	pips.draw_set_transform(root.position)
 	var n := mini(g.cigs, 14)
 	for i in n:
 		var x := 622.0 - i * 5.5
@@ -441,7 +458,7 @@ func longest(d: String, size := 12) -> float:
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tip_side else HORIZONTAL_ALIGNMENT_CENTER
-	hint_l.position = Vector2(14, 334 - 34 * (int(g != null and g.drunk > 0) + int(g != null and g.health < g.health_max))) if tip_side else Vector2(120, 340)
+	hint_l.position = Vector2(14, 334 - 34 * (int(g != null and g.drunk > 0) + int(g != null and g.health < g.health_max))) + root.position * Vector2(-1, 1) if tip_side else Vector2(120, 340 + root.position.y)
 
 func bark(s: String, who := "VINCE") -> void:
 	note("\"%s\"" % s if who == "VINCE" else s, 3.6)
@@ -471,6 +488,8 @@ func night_card(title: String, rows: Array) -> void:
 		put(l, Rect2(6, y, 260, 18), card, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 17
 	card_t = 3.6 + rows.size() * 0.9
+	if toast_box: # it came first, so it steps down
+		toast_box.position.y = 70.0 + h + 14.0 - root.position.y
 
 func bump() -> void:
 	cash_l.pivot_offset = Vector2(20, 16)
@@ -511,6 +530,7 @@ func tip(t: String, d: String, price := "", ok := true, col := INK) -> void:
 	tip_p.text = price
 	tip_p.add_theme_color_override("font_color", GOLD if ok else RED)
 	tip_bg.visible = t != ""
+	tip_bg2.visible = tip_bg.visible
 	if t != "":
 		# at the machine the tag hangs on the right, so it never covers the buttons
 		if tip_side:
@@ -521,9 +541,11 @@ func tip(t: String, d: String, price := "", ok := true, col := INK) -> void:
 		var ph := 22 if price != "" else 0
 		var h := 27 + ph + 15 * lines
 		var cx := (tip_x if tip_x > 0.0 else 545.0) if tip_side else 320.0
-		var y := 190.0 if tip_side else 330.0 - h
+		var y := 190.0 if tip_side else (252.0 if tip_up else 330.0) - h
 		tip_bg.size = Vector2(w + 70, h + 44)
 		tip_bg.position = Vector2(cx - w / 2 - 35, y - 22)
+		tip_bg2.size = tip_bg.size
+		tip_bg2.position = tip_bg.position
 		tip_t.position = Vector2(cx - 200, y + 3)
 		tip_p.position = Vector2(cx - 200, y + 20)
 		tip_d.position = Vector2(cx - 220, y + 21 + ph + (2 if ph > 0 else 0))
@@ -589,9 +611,9 @@ func spent(v: float) -> void:
 		return
 	var l := float_label(18, RED, f40)
 	l.text = "-%s" % money(v)
-	put(l, Rect2(16, 88, 200, 24), stats)
+	put(l, Rect2(Vector2(16, 88) - root.position, Vector2(200, 24)), stats)
 	var tw := create_tween()
-	tw.tween_property(l, "position:y", 106.0, 1.5)
+	tw.tween_property(l, "position:y", 106.0 - root.position.y, 1.5)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.6).set_delay(0.9)
 	tw.tween_callback(l.queue_free)
 
@@ -648,7 +670,7 @@ func next_toast() -> void:
 		put(l, Rect2(60, x[3], 170, 18), toast_box)
 	toasts.pop_front()
 	var at := root.position.x
-	toast_box.position = Vector2(-at - 260, 92)
+	toast_box.position = Vector2(-at - 260, 92 - root.position.y)
 	var tw := create_tween()
 	toast_tw = tw
 	tw.tween_property(toast_box, "position:x", 8.0 - at, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -698,7 +720,17 @@ func _process(dt: float) -> void:
 		cross.queue_redraw()
 		bark_t -= dt
 		bark_l.visible = bark_t > 0 and not speech.visible
-		bark_l.position.y = (298.0 if g.drunk >= g.blackout_at() - 3 else 316.0) if bark_low else 14.0
+		var fs := 12 if bark_low and bark_l.text.length() > 46 else 15 # one line, or it covers the buttons
+		if bark_l.get_theme_font_size("font_size") != fs:
+			bark_l.add_theme_font_size_override("font_size", fs)
+		if bark_low: # on the dark shelf under the buttons, next to the health and drunk bars
+			var bars := g.drunk > 0 or g.health < g.health_max
+			bark_l.size.x = 344.0
+			bark_l.position = Vector2(204.0 if bars else 148.0, 352.0 - 19.0 * maxi(1, bark_l.get_line_count()) + root.position.y)
+		else:
+			bark_l.size.x = 360.0
+			bark_l.position = Vector2(maxf(140.0, cash_l.position.x + cash_l.get_minimum_size().x + 10.0), 14 - root.position.y) # not into the money
+		hint_l.visible = not (bark_low and bark_l.visible)
 	# soft fades instead of popping in
 	var k := 1.0 - exp(-14.0 * dt)
 	if speech.visible:

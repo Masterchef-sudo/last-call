@@ -520,6 +520,12 @@ func prop(id: String, pos: Vector3, s := 1.0, yaw := 0.0, parent: Node3D = self)
 		sc.free()
 	else:
 		holder.add_child(sc)
+	if parts[0] == "horse_statue_01": # snow white burns out under the bar lamp
+		for q in holder.find_children("*", "MeshInstance3D", true, false):
+			for k in q.mesh.get_surface_count():
+				var mt: BaseMaterial3D = q.mesh.surface_get_material(k).duplicate()
+				mt.albedo_color = Color(0.46, 0.44, 0.41)
+				q.set_surface_override_material(k, mt)
 	holder.transform = local(pos, parent, deg_to_rad(yaw))
 	holder.scale = Vector3.ONE * s
 	parent.add_child(holder)
@@ -2029,13 +2035,26 @@ func build_pause() -> void:
 		await spin_end(menu_btn)
 		if in_run and not busy and not picking:
 			save_run()
-		get_tree().reload_current_scene())
+		get_tree().reload_current_scene.call_deferred())
 	hud.put(menu_btn, Rect2(170, 292, 300, 24), pause_ui)
 	quit_btn = hud.button("Quit game", func():
 		await spin_end(quit_btn)
 		keep_run()
 		get_tree().quit())
 	hud.put(quit_btn, Rect2(170, 318, 300, 24), pause_ui)
+	# the keys, so nobody has to look for a manual
+	var ky := 88
+	for o in [["WASD", "walk"], ["Mouse", "look"], ["Click", "use"], ["Space", "spin"], ["F", "upgrade"], ["Q", "pay Vince"], ["M", "next song"], ["Right click", "stand up"], ["Esc", "back"]]:
+		var kl := hud.label(11, Hud.GOLD)
+		kl.text = o[0]
+		hud.put(kl, Rect2(512, ky, 56, 16), pause_ui)
+		var kt := hud.label(11, Hud.FADED)
+		kt.text = o[1]
+		hud.put(kt, Rect2(572, ky, 66, 16), pause_ui)
+		ky += 17
+	var ver := hud.label(10, Hud.FADED)
+	ver.text = "Last Call %s" % ProjectSettings.get_setting("application/config/version", "")
+	hud.put(ver, Rect2(512, 326, 126, 14), pause_ui)
 	pause_ui.hide()
 	apply_cfg(true)
 
@@ -2135,6 +2154,8 @@ func sit_down() -> void:
 	if busy or picking or not in_run or view != "walk":
 		return
 	play("creak", -12)
+	hud.bark_t = 0.0 # how to walk and tonight's news: read before you sit down
+	hud.card_t = minf(hud.card_t, 0.6)
 	set_view("machine")
 
 func sit_roulette() -> void:
@@ -2219,8 +2240,25 @@ func save_run() -> void:
 
 ## Before the game closes. In the middle of a spin the last finished spin counts.
 func keep_run() -> void:
-	if in_run and not busy and not picking:
+	if in_run and not picking and (not busy or end_now()):
 		save_run()
+
+var rolling := -2 # drums that turn and are not counted yet: -1 = all, 0..4 = one, -2 = none
+var true_cash := -1.0 # your real money while the display still counts up
+
+## The window closes in the middle of a spin: the spin still counts, good or bad.
+func end_now() -> bool:
+	if rolling > -2:
+		g.settle(rolling)
+		rolling = -2
+	elif true_cash >= 0.0:
+		g.cash = true_cash
+	elif rou.owed >= 0.0:
+		g.cash += rou.owed
+		rou.owed = -1.0
+	else:
+		return false
+	return true
 
 func drop_run() -> void:
 	if FileAccess.file_exists(RUN) and not auto and not test.on:
@@ -2269,6 +2307,7 @@ func reset_night_things() -> void:
 	seer_used = false
 	pool.new_night()
 	hall.teller.reset()
+	clear_lines() # yesterday's win does not shine today
 	if not g.stats.has("face"):
 		g.stats["face"] = randi() % 100000 # this game has its own regulars
 	people.tonight(view != "title")
@@ -2637,7 +2676,7 @@ func pull() -> void:
 	play("lever", -3)
 	var tw := create_tween()
 	fast = Input.is_physical_key_pressed(KEY_SPACE) and held > 0.35
-	var down := 0.12 if fast else 0.26
+	var down := 0.06 if fast else 0.17
 	tw.tween_property(lever, "rotation:x", 1.35, down).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func(): shake = 0.35)
 	tw.tween_property(lever, "rotation:x", 0.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -2646,6 +2685,7 @@ func pull() -> void:
 	if g.bet_lost():
 		hud.note("Bet lost.")
 	g.spin()
+	rolling = -1
 	led_t = "..."
 	bulb_mode = 1
 	# the drums let go when the lever hits the bottom, one after another
@@ -2653,7 +2693,7 @@ func pull() -> void:
 	play("knock", -20, 1.5)
 	spin_snd.play()
 	for c in Rules.COLS:
-		reels[c].start(g.grid[c], (9 + c * 3) if fast else (11 + c * 5), 38.0 if fast else 34.0, c * (0.015 if fast else 0.045))
+		reels[c].start(g.grid[c], (7 + c * 3) if fast else (9 + c * 5), 40.0 if fast else 36.0, c * (0.0 if fast else 0.03))
 	for c in Rules.COLS:
 		if c >= 2 and tease(c):
 			if not heart.playing:
@@ -2665,7 +2705,7 @@ func pull() -> void:
 			stop_fx(c)
 	heart.stop()
 	spin_snd.stop()
-	await wait(0.15)
+	await wait(0.04 if fast else 0.10)
 	await resolve(-1)
 	keep_run()
 
@@ -2774,6 +2814,8 @@ func resolve(col: int) -> void:
 	tray.tidy()
 	var res := g.settle(col)
 	var after := g.cash
+	rolling = -2
+	true_cash = after
 	if res.total > 0:
 		g.cash = before
 		var n := 0
@@ -2806,10 +2848,10 @@ func resolve(col: int) -> void:
 			party(4.0 if huge else 1.8, "cheer" if huge else ("clap" if size >= 1.0 or record else ""))
 		g.cash = before
 		if big: # first the pictures, then the money: look down where the coins come out
-			await wait(0.85)
+			await wait(0.70)
 			paying = true
-			glance("payout", 0.55)
-			await wait(0.25)
+			glance("payout", 0.45)
+			await wait(0.15)
 			play("payout", -1) # the coins are heard while they fall, not after
 			if huge:
 				play("coins", -3, 1.05)
@@ -2823,7 +2865,7 @@ func resolve(col: int) -> void:
 			chat(Lines.BIG[randi() % Lines.BIG.size()].replace("%d", str(g.night)))
 			shake = 0.8
 			flash(0.8)
-			await wait(0.9 if not count_skip else 0.3)
+			await wait(0.6 if not count_skip else 0.2)
 		else:
 			await wait(0.12)
 	elif res.stolen > 0:
@@ -2849,6 +2891,7 @@ func resolve(col: int) -> void:
 		elif led_t == "SO CLOSE":
 			near_flash()
 		await wait(0.1)
+	true_cash = -1.0
 	if res.dare:
 		dare_win()
 	if res.has("idea"):
@@ -2866,6 +2909,7 @@ func resolve(col: int) -> void:
 		await wait(0.8)
 		clear_lines()
 		g.free_reel(c2)
+		rolling = c2
 		reels[c2].start(g.grid[c2], 24, 30.0)
 		await reels[c2].landed
 		stop_fx()
@@ -2974,10 +3018,12 @@ func double_up() -> void:
 	if doubles_row >= 3: goal("double")
 	if won:
 		var after := g.cash
+		true_cash = after
 		g.cash -= had
 		play("coins", -8)
 		await count_up(had * 2.0, 0.6)
 		g.cash = after
+		true_cash = -1.0
 		shake = 0.5
 	else:
 		play("squeak2", -10, 0.6)
@@ -3096,6 +3142,7 @@ func smoke(c: int) -> void:
 		c3.queue_free())
 	get_tree().create_timer(3.0).timeout.connect(puff.queue_free)
 	g.smoke_reel(c)
+	rolling = c
 	dare_note("smoke")
 	if g.health <= 4:
 		play("cough", -6)
@@ -3697,6 +3744,7 @@ func night_over() -> void:
 			if r3 == 0:
 				await walk_out()
 				return
+		to_vince() # you stood under your keys, the free items are on the bar
 	drop_bottle()
 	toss.clear(true)
 	g.end_night()
@@ -3754,7 +3802,7 @@ func pick_trinket() -> void:
 	picking = true
 	busy = false
 	player.face(bar_base * Vector3(-1.76, 1.10, 0.12), 0.8)
-	hud.bark_hint("Night paid! Take 1 free item. Or click Vince for %s." % Hud.money(skip_cash()))
+	hud.bark_hint("Night paid! Take 1 item. Or click Vince: %s." % Hud.money(skip_cash()))
 	var id: String = await picked
 	busy = true
 	picking = false
@@ -3767,7 +3815,8 @@ func pick_trinket() -> void:
 		g.gain(id)
 		found(id)
 		new_combo(had)
-	hud.bark_t = 0.0 if not hud.bark_t > 5.5 else hud.bark_t
+	if hud.bark_l.text.begins_with("Night paid"): # but a new combo may stay
+		hud.bark_t = 0.0
 	play("chips", -3)
 	for h in offer_hots:
 		hots.erase(h)
@@ -3857,6 +3906,7 @@ func lose(died: bool) -> void:
 		var opts := []
 		for x in pick:
 			opts.append(Rules.TRINKETS[x][0])
+		hud.stats.hide()
 		var cards := keep_cards(pick)
 		var r := await hud.ask("KEEP ONE", "One item stays with you for the next game. Which one?", opts, -1)
 		cards.queue_free()
@@ -3870,9 +3920,10 @@ func keep_cards(ids: Array) -> Control:
 	u.size = Vector2(640, 360)
 	u.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.root.add_child(u)
-	hud.paper(Rect2(14, 64, 612, 158), u)
 	var w := 192.0
 	var x := 320.0 - (w * ids.size() + 10 * (ids.size() - 1)) / 2.0
+	for i in 3:
+		hud.paper(Rect2(x, 64, 640.0 - x * 2.0, 158), u)
 	for i in ids.size():
 		var id: String = ids[i]
 		var r := Rect2(x + i * (w + 10), 68, w, 150)
@@ -3954,7 +4005,7 @@ func finish(a: String, b: String, tipline := "") -> void:
 	hud.fade_in(u)
 	var again: int = await hud.chosen
 	if test.on and again != 1: # a fresh start with the real save
-		get_tree().reload_current_scene()
+		get_tree().reload_current_scene.call_deferred()
 		return
 	u.queue_free()
 	g = Rules.new()
@@ -4121,6 +4172,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				stand_up()
 		else:
 			toggle_pause()
+		return
+	if panels.visible and panels.tab == "who" and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_SPACE, KEY_ENTER]:
+		panels.play()
 		return
 	if pause_ui.visible or panels.visible or test.visible:
 		return
@@ -4321,7 +4375,9 @@ func _process(dt: float) -> void:
 	hands_idle()
 	hud.set_hint(objective())
 	hud.bark_low = view in ["machine", "spin"]
-	hud.quiet = view == "spin" or panels.visible or pause_ui.visible
+	hud.tip_up = hovered != null and hovered == vince_hot and player.global_position.x > 2.9
+	hud.stats.modulate.a = 0.0 if panels.visible or pause_ui.visible else 1.0 # no numbers behind a menu
+	hud.quiet = view == "spin" or panels.visible or pause_ui.visible or hud.card.visible
 	if hud.toast_box:
 		hud.toast_hold(panels.visible or pause_ui.visible)
 	hud.bottle_help(carry != null and view == "walk" and not sp, Hud.money(g.bottle_value(g.bottles[g.oldest()][0])) if g.bottles.size() > 0 else "")

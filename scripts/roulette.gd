@@ -303,6 +303,18 @@ func outline(spot: String) -> void:
 			k += 1
 
 
+var owed := -1.0 # what the ball will bring, known before you see it
+
+func pays(n: int) -> float:
+	var win := 0.0
+	var lost := 0.0
+	for k in bets:
+		if Rules.bet_wins(k, n):
+			win += bets[k] * Rules.bet_pays(k)
+		else:
+			lost += bets[k]
+	return win + (floorf(lost * 0.3) if m.g.has("elephant") else 0.0)
+
 func spin() -> void:
 	if spinning or m.busy:
 		return
@@ -318,6 +330,7 @@ func spin() -> void:
 	refresh()
 	var n: int = m.g.rng.randi_range(0, 36)
 	pocket_a = Rules.WHEEL.find(n) * TAU / 37.0
+	owed = pays(n)
 	tt = 0.0
 	spinning = true
 	locked = false
@@ -359,6 +372,7 @@ func spin() -> void:
 		m.coins.amount = 40
 		m.coins.restart()
 	m.g.cash += win + back
+	owed = -1.0
 	for k in bets:
 		if String(k).is_valid_int() and Rules.bet_wins(k, n):
 			m.goal("number")

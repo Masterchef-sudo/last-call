@@ -37,8 +37,8 @@ func setup(main) -> void:
 	# bottom right corner: the middle of the bottom line belongs to the game ("Q: pay Vince")
 	flag = h.label(11, Hud.GOLD)
 	flag.text = "TEST    F1: panel    F2: report"
-	h.put(flag, Rect2(454, 341, 180, 16), h.root, HORIZONTAL_ALIGNMENT_RIGHT)
-	h.corner[flag] = [flag.position, Vector2(1, 1)]
+	h.put(flag, Rect2(446, 80, 180, 16), h.root, HORIZONTAL_ALIGNMENT_RIGHT)
+	h.corner[flag] = [flag.position, Vector2(1, -1)]
 	h.center()
 	flag.hide()
 	hide()
@@ -63,9 +63,9 @@ func _process(_dt: float) -> void:
 func state() -> String:
 	var g = m.g
 	var p: Vector3 = m.player.global_position
-	return "%d FPS   night %d   cash %s   debt %s   spins %d   next win %s   health %d/%d   drunk %d/%d   smokes %d\nview %s   busy %s   event %s   guest %s   at %.1f %.1f %.1f   coins left %d   fortune %s" % [
+	return "%d FPS   night %d   cash %s   debt %s   spins %d   next win %s   health %d/%d   drunk %d/%d   smokes %d\nview %s   busy %s   event %s   guest %s   at %.1f %.1f %.1f   fortune %s" % [
 		Engine.get_frames_per_second(), g.night, Hud.money(g.cash), Hud.money(g.debt), g.spins, Hud.times(g.next_mult), g.health, g.health_max, g.drunk, g.blackout_at(), g.cigs,
-		m.view, "yes" if m.busy else "no", g.event if g.event != "" else "-", g.guest.get("id", "-"), p.x, p.y, p.z, Coins.left(g), "used" if m.seer_used else "free"]
+		m.view, "yes" if m.busy else "no", g.event if g.event != "" else "-", g.guest.get("id", "-"), p.x, p.y, p.z, "used" if m.seer_used else "free"]
 
 func add(text: String, act: Callable, keep := true) -> Button:
 	var b: Button = m.hud.button(text, func():
@@ -123,8 +123,7 @@ func open_page(p: String) -> void:
 			for e in Rules.EVENTS:
 				add("Event: " + Rules.EVENTS[e][0].to_lower(), func(): g.event = e)
 		"Go to":
-			var spots := { "Vince": [m.BAR_SPOT, -PI / 2], "Big machine": [Vector3(0, 0.02, 0.35 + m.DEEP), 0.0], "Old slots": [Vector3(2.0, 0.02, -4.75), 0.0],
-				"Fortune teller": [Vector3(0.05, 0.02, -4.42), PI / 2], "Pool": [Casino.POOL_AT + Vector3(-0.3, 0.02, 1.12), 0.0], "Roulette": [Casino.WHEEL_AT + Vector3(-0.95, 0.02, 0), -PI / 2],
+			var spots := { "Vince": [m.BAR_SPOT, -PI / 2], "Big machine": [Vector3(0, 0.02, 0.35 + m.DEEP), 0.0], "Fortune teller": [Vector3(0.05, 0.02, -4.42), PI / 2], "Roulette": [Casino.WHEEL_AT + Vector3(-0.95, 0.02, 0), -PI / 2],
 				"Still": [Vector3(3.55, 0.62, 4.2), -2.4], "Guest": [Vector3(0.9, 0.02, 4.0), -2.0] }
 			for s in spots:
 				add(s, go.bind(spots[s][0], spots[s][1]), false)
@@ -140,19 +139,14 @@ func open_page(p: String) -> void:
 			add("3x duck", force.bind(Rules.DUCK, 3), false)
 			add("Upgrade for free", func(): g.cash += g.feed_cost(); g.feed())
 		"Hall":
-			add("New coins", func(): Pool.note_book(g)["coins"] = 0)
-			for x in Coins.TABLE:
-				add("Old slot: %dx" % x[1], func(): Coins.force = x[1])
-			add("Old slot: nothing", func(): Coins.force = 0)
 			add("Fortune: again", func():
 				m.seer_used = false
-				Pool.note_book(g).erase("deal")
+				Casino.note_book(g).erase("deal")
 				m.hall.teller.reset())
 			for c in Seer.CARDS:
 				add("Card: " + Seer.CARDS[c][0].to_lower(), card.bind(c))
 			add("Next coin misses", func(): m.force_miss = 1)
 			add("Next coin goes in", func(): m.force_miss = 0)
-			add("Pool: new games", func(): m.pool.games = 2)
 		"Items":
 			for id in Rules.TRINKETS:
 				add(Rules.TRINKETS[id][0].to_lower(), item.bind(id))
@@ -180,7 +174,7 @@ func card(id: String) -> void:
 	all.erase(id)
 	all.shuffle()
 	m.seer_used = false
-	Pool.note_book(m.g)["deal"] = [id, all[0], all[1]]
+	Casino.note_book(m.g)["deal"] = [id, all[0], all[1]]
 	m.hall.teller.reset()
 
 func force(s: int, n: int) -> void:

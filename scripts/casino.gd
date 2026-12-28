@@ -196,7 +196,7 @@ func things() -> void:
 	m.prop("shot", CARDS_AT + Vector3(0.40, 0.782, -0.30), 1.0, 0, self)
 	# a record player on a barrel
 	m.prop("wine_barrel_01", Vector3(5.95, 0, -2.02), 0.95, 0, self)
-	m.prop("gramophone:gramophone", Vector3(5.95, 0.90, -2.02), 1.0, -140, self)
+	m.prop("gramophone:gramophone", Vector3(5.95, 0.796, -2.02), 1.0, -140, self) # on the lid of the barrel
 	m.solid(Vector3(5.95, 0.6, -2.02), Vector3(0.6, 1.2, 0.6))
 	# velvet ropes on both sides of the big machine
 	for s in [-1.0, 1.0]:

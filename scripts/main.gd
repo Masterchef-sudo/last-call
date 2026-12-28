@@ -2898,13 +2898,17 @@ func resolve(col: int) -> void:
 			await wait(0.6 if not count_skip else 0.2)
 		else:
 			await wait(0.12)
+		if res.stolen > 0:
+			await show_thieves(res)
 	elif res.stolen > 0:
 		win_run = 0
-		await show_line([res.rat_line, Rules.RAT, -res.stolen], 0)
-		led_t = "-%s" % Hud.money(res.stolen)
-		play("squeak2", -18, 0.8)
-		shake = 0.8
-		await wait(0.9)
+		await show_thieves(res)
+	elif res.has("rats_held"):
+		win_run = 0
+		await show_line([res.rat_line, Rules.RAT, 0.0], 0)
+		led_t = "+%s" % Hud.money(res.extra) if res.extra > 0 else "NO THEFT"
+		hud.note(res.rats_held, 3.5)
+		await wait(0.4)
 	elif res.extra > 0:
 		led_t = "+%s" % Hud.money(res.extra)
 		play("coin1", -9)
@@ -3068,6 +3072,14 @@ func double_up() -> void:
 	keep_run()
 
 ## Lights one winning line: lamps, line, frames and its price.
+## The rats take their share. Their line turns red.
+func show_thieves(res: Dictionary) -> void:
+	await show_line([res.rat_line, Rules.RAT, -res.stolen], 0)
+	led_t = "-%s" % Hud.money(res.stolen)
+	play("squeak2", -18, 0.8)
+	shake = 0.8
+	await wait(0.9)
+
 func show_line(l: Array, n: int) -> void:
 	var cs: Array = l[0]
 	var li := 0
@@ -3075,15 +3087,15 @@ func show_line(l: Array, n: int) -> void:
 		if cs.all(func(c): return Rules.LINES[i][c[0]] == c[1]) and not line_marks[i][0].visible:
 			li = i
 			break
-	var col: Color = LINE_COL[li] if l[2] >= 0 else Color("ff3a2a")
+	var col: Color = LINE_COL[li] if l[2] > 0 else (Color("ff3a2a") if l[2] < 0 else Color("cfc09f"))
 	var secs := 0.26 if cs.size() < 4 else (0.42 if cs.size() == 4 else 0.75)
 	var tw := create_tween().set_parallel()
 	for c in cs.size() - 1:
-		var b: MeshInstance3D = line_marks[li][c]
+		var b: MeshInstance3D = line_marks[li][cs[c][0]]
 		b.material_override.albedo_color = col
 		b.material_override.emission = col
 		get_tree().create_timer(c * 0.04).timeout.connect(func(): b.visible = true)
-	play("coin4" if l[2] >= 0 else "knock", -6, 1.0 + minf(n, 8) * 0.10)
+	play("coin4" if l[2] > 0 else "knock", -6, 1.0 + minf(n, 8) * 0.10)
 	for i in cs.size():
 		var q: MeshInstance3D = cells[cs[i][0]][cs[i][1]]
 		q.material_override.albedo_color = col
@@ -3093,9 +3105,10 @@ func show_line(l: Array, n: int) -> void:
 		if cs.size() >= 4:
 			get_tree().create_timer(i * 0.07).timeout.connect(func(): play("coin9", -12, 0.9 + i * 0.14))
 	var last: Array = cs[-1]
-	pop(n % 5, ("+%s" if l[2] >= 0 else "-%s") % Hud.money(absf(l[2])), Vector3((last[0] - 2) * CW, WINDOW_Y + (1 - last[1]) * 0.095, 0.05), col.lightened(0.35), 0.62 if cs.size() < 5 else 0.95)
+	if l[2] != 0:
+		pop(n % 5, ("+%s" if l[2] > 0 else "-%s") % Hud.money(absf(l[2])), Vector3((last[0] - 2) * CW, WINDOW_Y + (1 - last[1]) * 0.095, 0.05), col.lightened(0.35), 0.62 if cs.size() < 5 else 0.95)
 	led_t = "%d X %s" % [cs.size(), Rules.NAMES[l[1]]]
-	if cs.size() == 5 and l[2] >= 0: goal("five")
+	if cs.size() == 5 and l[2] > 0: goal("five")
 	if cs.size() == 5:
 		shake = maxf(shake, 0.5)
 	await wait(secs if n < 6 else 0.14)

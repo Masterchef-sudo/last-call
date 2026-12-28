@@ -683,13 +683,31 @@ func run_on(li: int) -> Array:
 		cells.append([c, l[c]])
 	return [cells, s]
 
+## Three or more rats side by side on a line. They may start on any reel, not only the first one.
+func rats_on(li: int) -> Array:
+	var l: Array = LINES[li]
+	var cells := []
+	for c in COLS:
+		if grid[c][l[c]] == RAT:
+			cells.append([c, l[c]])
+		elif cells.size() >= 3:
+			break
+		else:
+			cells = []
+	return cells if cells.size() >= 3 else []
+
+## All lines that do something. Paying pictures count from the left, rats count anywhere.
+## With the cheese box rats are wild, so they are not a rat line.
 func runs() -> Array:
 	var out := []
 	for li in line_count():
 		var r := run_on(li)
-		if r.size() > 0:
+		if r.size() > 0 and r[1] != RAT:
 			r.append(li)
 			out.append(r)
+		var rats := [] if has("cheese") else rats_on(li)
+		if rats.size() > 0:
+			out.append([rats, RAT, li])
 	return out
 
 func lines_of(s: int) -> Array:
@@ -813,7 +831,16 @@ func settle(col := -1) -> Dictionary:
 				top_sym = s
 	if has("jug"):
 		lemon_up += lemons
-	var rats := all.filter(func(r): return r[1] == RAT).map(func(r): return r[0]) if not has("cheese") else []
+	var rats := all.filter(func(r): return r[1] == RAT).map(func(r): return r[0])
+	if has("cheese"):
+		# wild rats in the middle of a line pay nothing. Show them, so it does not look broken.
+		for li in line_count():
+			var held := rats_on(li)
+			if held.size() > 0 and run_on(li).is_empty() and not paid_rats.has(li):
+				paid_rats[li] = true
+				res["rat_line"] = held
+				res["rats_held"] = "Cheese: the rats take nothing."
+				break
 	if rats.size() > 0:
 		if has("poison"):
 			sum += 25.0 * rats.size()
@@ -823,6 +850,9 @@ func settle(col := -1) -> Dictionary:
 			res.stolen = ceilf((cash * 0.3))
 			res["rat_line"] = rats[0]
 			stats.stolen += res.stolen
+		else:
+			res["rat_line"] = rats[0]
+			res["rats_held"] = "Vince sleeps. The rats take nothing." if asleep else "Your own rats. They take nothing."
 	n_lines = maxi(n_lines, res.lines.size())
 	res["n_lines"] = n_lines
 	if sum > 0.0:

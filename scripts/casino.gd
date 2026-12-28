@@ -15,6 +15,7 @@ var m
 var seer: Node3D
 var seer_l: OmniLight3D
 var table_l: SpotLight3D
+var on_table: Array = [] # things on the card table, hidden while the sheet is over it
 var signs: Array = []
 var teller := Seer.new()
 
@@ -137,13 +138,13 @@ func things() -> void:
 	m.solid(TABLE_AT + Vector3(0, 0.4, 0), Vector3(1.5, 0.8, 1.5))
 	for i in 2:
 		var an: float = [-0.62, 4.5][i]
-		m.prop("chips:chips", TABLE_AT + Vector3(cos(an) * 0.52, 0.782, sin(an) * 0.52), 1.0, i * 130, self)
+		on_table.append(m.prop("chips:chips", TABLE_AT + Vector3(cos(an) * 0.52, 0.782, sin(an) * 0.52), 1.0, i * 130, self))
 	for i in 3:
 		var an: float = [0.15, 1.57, 3.0][i]
 		m.prop("cstool:cstool", TABLE_AT + Vector3(cos(an) * 1.0, 0, sin(an) * 0.98), 0.86, i * 77, self)
-	m.prop("ashtray2", TABLE_AT + Vector3(-0.56, 0.782, 0.14), 1.0, 40, self)
-	m.prop("bottles:B9", TABLE_AT + Vector3(-0.60, 0.782, -0.16), 0.95, 10, self)
-	m.prop("shot", TABLE_AT + Vector3(0.58, 0.782, 0.12), 1.0, 0, self)
+	on_table.append(m.prop("ashtray2", TABLE_AT + Vector3(-0.56, 0.782, 0.14), 1.0, 40, self))
+	on_table.append(m.prop("bottles:B9", TABLE_AT + Vector3(-0.60, 0.782, -0.16), 0.95, 10, self))
+	on_table.append(m.prop("shot", TABLE_AT + Vector3(0.58, 0.782, 0.12), 1.0, 0, self))
 	# a record player on a barrel
 	m.prop("wine_barrel_01", Vector3(5.95, 0, -2.02), 0.95, 0, self)
 	m.prop("gramophone:gramophone", Vector3(5.95, 0.796, -2.02), 1.0, -140, self) # on the lid of the barrel

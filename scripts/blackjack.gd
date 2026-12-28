@@ -26,17 +26,15 @@ var double_btn: Button
 var leave_btn: Button
 var pick := 1 # which of the three bets
 var hidden := false # her second card lies face down
+var deck: Array = []
 
 func setup(main) -> void:
 	m = main
-	var shoe_back := _card(-1)
-	shoe_back.position = SHOE
-	add_child(shoe_back)
-	for i in range(1, 9): # the rest of the deck under it
+	for i in 9: # the deck, face down
 		var c := _card(-1)
-		c.position = SHOE + Vector3(0, -0.0012 * i, 0)
+		c.position = SHOE + Vector3(0, 0.002 - 0.0012 * i, 0)
 		add_child(c)
-	shoe_back.position.y += 0.002
+		deck.append(c)
 	you_l = _label(Vector3(-0.19, TOP + 0.004, YOU_Z))
 	house_l = _label(Vector3(-0.19, TOP + 0.004, HOUSE_Z))
 	# the bet: the chips of the chip model without the cards that lie beside them

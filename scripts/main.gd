@@ -2595,6 +2595,11 @@ func pull_table() -> void:
 	hud.note("Roulette: %d spins a night." % g.balls, 7.0)
 	busy = false
 
+## The bottle, the chips and the deck are not there to poke through the sheet.
+func set_table(on: bool) -> void:
+	for n in hall.on_table + bj.deck:
+		n.visible = on
+
 func pull_cards() -> void:
 	if busy or tarp_moving:
 		return
@@ -2603,6 +2608,7 @@ func pull_cards() -> void:
 		return
 	busy = true
 	tarp_moving = true
+	set_table(true)
 	await pull_sheet(bj.cover, Casino.TABLE_AT + Vector3(0, 0.8, 0), Vector3(1.3, 1.0, 0.3))
 	tarp_moving = false
 	g.uncovered.append("cards")
@@ -4101,6 +4107,7 @@ func refresh() -> void:
 		tarp.transform = tarp_home
 		rou.cover.visible = not g.roulette_open()
 		bj.cover.visible = not g.cards_open()
+		set_table(g.cards_open())
 	still_jug.visible = g.still_open()
 	still_card.visible = g.still_open()
 	for f in still_fx:

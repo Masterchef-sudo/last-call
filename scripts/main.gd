@@ -695,13 +695,16 @@ func outline(n) -> void:
 		var q := MeshInstance3D.new()
 		q.mesh = s.mesh
 		var gm: Material
-		if n == guest_node or n is Patron:
+		if n == guest_node or n is Patron or n == vince_hot.node:
 			gm = ShaderMaterial.new() # no line through the table
 			gm.shader = load("res://scripts/ghost.gdshader")
 			if n is Patron:
 				gm.set_shader_parameter("area", n.spot.get("hide", Vector4.ONE))
 				gm.set_shader_parameter("top", n.spot.get("hide_y", -100.0))
 				gm.set_shader_parameter("disc", n.spot.has("disc"))
+			elif n == vince_hot.node: # the whole bar is in front of him
+				gm.set_shader_parameter("area", Vector4(-20.0, -4.0, 4.87, 1.45))
+				gm.set_shader_parameter("top", BAR_Y)
 			else:
 				gm.set_shader_parameter("area", Vector4(0.23, 4.04, TABLE.x, 5.40))
 				gm.set_shader_parameter("top", TABLE.y)

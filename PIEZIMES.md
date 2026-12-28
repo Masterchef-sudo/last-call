@@ -123,6 +123,7 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Parbaudijums (28.12.) atrada 13 lietas, visas izlabotas. Svarigakas: veca automata laimestu pateica, pirms rulli apstajas (`purse()`); izejot uz izvelni grieziena vidu, slikts grieziens pazuda (`spin_end()` tagad pagaida lidz beigam); ar OLD GLASSES retak naca viesi; zales neons pie liela laimesta nemirgoja (pazuda, sapludinot)
 - Oranza linija ap cilvekiem neiet cauri galdam: `hide`, `hide_y`, `disc` faila people.gd, `ghost.gdshader`
 - Cilvekiem plaukstas bija pagrieztas nepareizi un meitenei pudele bija vedera (`world_hand()`): izlabots, tests `regulars` to tagad mera. Matu baltie plankumi bija lampas atspidums (`metallic_specular`)
+- Exe izmers: ar visiem cilvekiem bija 410 MB, tapec 17 mazu prieksmetu bildes ir 512 px un Vince reljefs 1024 px. Tagad 397 MB, tuvu robezai: nakamajam modelim vispirms atbrivo vietu
 - Margas un bars aizsedz oranzo liniju: melna forma, ko redz tikai maska (`mask_wall()` main.gd)
 - DEATH karts tagad nem 1 health (ar 2 to nemt nebija verts, boti)
 - Testi: `regulars` (cilveki, tekne), `small` (si parbaudijuma kludas), `pace` (cik sekundes ilgst grieziens)

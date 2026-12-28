@@ -34,9 +34,12 @@ func setup(main) -> void:
 		b.custom_minimum_size = Vector2(80, 20)
 		bar.add_child(b)
 		tabs[p] = b
-	flag = h.label(13, Hud.GOLD)
+	# bottom right corner: the middle of the bottom line belongs to the game ("Q: pay Vince")
+	flag = h.label(11, Hud.GOLD)
 	flag.text = "TEST    F1: panel    F2: report"
-	h.put(flag, Rect2(230, 340, 180, 18), h.root, HORIZONTAL_ALIGNMENT_CENTER)
+	h.put(flag, Rect2(454, 341, 180, 16), h.root, HORIZONTAL_ALIGNMENT_RIGHT)
+	h.corner[flag] = [flag.position, Vector2(1, 1)]
+	h.center()
 	flag.hide()
 	hide()
 

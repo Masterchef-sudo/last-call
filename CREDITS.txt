@@ -71,22 +71,14 @@ They were changed for the game: new colours, new signs, new poses, some parts re
     https://sketchfab.com/3d-models/f1de4fc390db4266a509b9739350512a
 
 0.12 (Sketchfab, CC BY 4.0):
-  "Pool Table" by juanpavelazquez123 (pool table)
-    https://sketchfab.com/3d-models/ea1b9673f09b4d809c90ab48b1eceb50
   "Pokertable Round" by thethieme (card table)
     https://sketchfab.com/3d-models/5c335b7eff684213bd955b05ef90a354
-  "Vintage Slot Machine" by doomsentinel (old slots)
-    https://sketchfab.com/3d-models/d8b3751f503d4b70ac7dc4a3e4b55bb2
   "Low Poly Poker Chips & Cards" by designedbyjonathan (chips)
     https://sketchfab.com/3d-models/8420090cc79a49d9a0b85f53c5074616
   "Playing-Cards Symbols" by anshinowara (card suits on the wall)
     https://sketchfab.com/3d-models/4141857a23b14efb9735a4c2c7fc00f3
   "Velvet Rope" by dayoung.ko (velvet ropes)
     https://sketchfab.com/3d-models/973169fc96f24a23ad56ec91a2dae4bf
-  "Arcade Cabinet" by nokillnando (arcade)
-    https://sketchfab.com/3d-models/492d0a1a2d9f42308e585446f2636528
-  "Arcade Cabinet" by joshtmc (arcade)
-    https://sketchfab.com/3d-models/b0cf90709d634eee9b104bd6cb13cb1d
   "Fortune Teller" by duz_vr (fortune teller)
     https://sketchfab.com/3d-models/2b875c75e4ee429cbf3b0ba9e39188ca
   "Fedora Hat" by alexnoiseless (hat of Vince)
@@ -116,7 +108,6 @@ They were changed for the game: new colours, new signs, new poses, some parts re
 
 v1:
   "Delicious Polish vodka bottle", "Wurlitzer Jukebox 412" and "Cigar and Ashtray": the labels were changed to names made up for this game.
-  "Vintage Slot Machine" was cut into parts, so that the lever and the reels turn.
   "Fortune Teller": the doll was taken out, another woman sits there now.
   Microsoft Rocketbox Avatars (you, the fortune teller, and since v2 the seven regulars and all their
   movements, recorded from real people), MIT licence
@@ -152,8 +143,9 @@ Shot glass: OpenGameArt (CC0)
 Lit windows and traffic light colours outside, relief of the pub boards and floor: made from the pictures of the models above
 Sign "MADAME RATTI": made for this game with the fonts Ultra and Old Standard TT, worn paint from "Plastered Wall 03" by Poly Haven (CC0)
 Glass of the fortune teller: texture of "Fortune Teller" by duz_vr (CC BY 4.0, link above), changed: the old name was taken off
-Achievement pictures of the pool balls and the fortune teller: rendered from "Pool Table" by juanpavelazquez123
-  and "Fortune Teller" by duz_vr (both CC BY 4.0, links above)
+Achievement picture of the fortune teller: rendered from "Fortune Teller" by duz_vr (CC BY 4.0, link above).
+  The same picture sheet still holds two unused pool ball pictures, rendered from "Pool Table" by juanpavelazquez123
+  (CC BY 4.0, https://sketchfab.com/3d-models/ea1b9673f09b4d809c90ab48b1eceb50)
 Pictures on the reels: rendered from 3D models (Sketchfab, Poly Haven); the sun face is an old engraving from Openclipart (CC0, 336512),
   the rat on the glass is Openclipart 313618 (CC0)
 Piano key: "Upright Piano Remeau up close XY - G4", by Sadiquecat, freesound.org/s/794463 (CC0)

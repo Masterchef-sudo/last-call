@@ -187,13 +187,13 @@ func ask() -> void:
 	m.busy = false
 	if not is_in:
 		m.hud.note("You missed. The coin is on the floor.", 3.0)
-		m.pool.keep()
+		m.hall.keep()
 		return
 	m.goal("fortune")
-	var d := Pool.note_book(g)
+	var d := Casino.note_book(g)
 	d["deal"] = g.deal_cards()
 	d["paid"] = cost
-	m.pool.keep()
+	m.hall.keep()
 	show_deal(d.deal)
 
 func show_deal(ids: Array, now := false) -> void:
@@ -254,11 +254,11 @@ func take(i: int) -> void:
 	var id: String = deal[i]
 	var again := id == "fool"
 	give(id)
-	var d := Pool.note_book(g)
+	var d := Casino.note_book(g)
 	d.erase("deal")
 	m.seer_used = not again
 	deal = []
-	m.pool.keep()
+	m.hall.keep()
 	m.hud.tip("", "")
 	var n: Node3D = cards[i].node
 	m.me.grab(func(): return n.global_position + Vector3(0, -0.10, 0) + global_basis.z * 0.10, Limb.hand((-global_basis.z + Vector3(0, 0.75, 0)).normalized(), -global_basis.x), "pinch", 1.5, "R", 9.0)
@@ -308,7 +308,7 @@ func put_away() -> void:
 		tw.tween_callback(func(): n.visible = false)
 
 func give(id: String) -> void:
-	m.g.take_card(id, float(Pool.note_book(m.g).get("paid", 0.0)))
+	m.g.take_card(id, float(Casino.note_book(m.g).get("paid", 0.0)))
 
 ## A new night or a loaded game.
 func reset() -> void:

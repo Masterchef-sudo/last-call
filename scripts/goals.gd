@@ -19,8 +19,6 @@ const LIST := {
 	"shine": ["HOME MADE", "Use a bottle of moonshine", 13, 1],
 	"number": ["ONE NUMBER", "Roulette: win on 1 number", "elephant", 3],
 	"dart": ["BULLSEYE", "Darts: hit the middle", "lens", 3],
-	"pool": ["POOL MONEY", "Win a game of pool", "ball8", 2],
-	"shark": ["SHARK", "Pot the black ball in 1 shot", "ball1", 5],
 	"fortune": ["I KNOW THE FUTURE", "Ask the fortune teller", "seer", 1],
 	"nephew": ["GOTCHA", "Catch the small rat", "trap", 2],
 	"combo3": ["MAD SCIENTIST", "3 combos at once", "gnome", 5],

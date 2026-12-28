@@ -32,12 +32,12 @@ const TALK := [
 	"The clock is right. You are late.",
 	"I gave a man a second chance once. He used it to run.",
 	"The bar top is real wood. The smile is not.",
-	"Do not lean on the pool table. It is older than the law.",
-	"I play pool with the nephew. He eats the chalk.",
+	"Do not lean on the card table. It is older than the law.",
+	"I play cards with the nephew. He eats the aces.",
 	"The people here are not guests. They are furniture that drinks.",
 	"I wipe this bar every year.",
 	"The glasses are clean. I looked at them from far away.",
-	"A man won at pool here. We still talk about him. Quietly.",
+	"A man won at cards here. We still talk about him. Quietly.",
 	"Tip the barman. That is me. That is a hint.",
 ]
 ## What he says when you sit down for a new game.

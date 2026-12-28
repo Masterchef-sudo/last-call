@@ -40,7 +40,7 @@ func setup(bar_y: float, up_y: float) -> void:
 	for p in [[Vector3(4.46, bar_y, 0.75), 0.9, 20.0], [Vector3(4.50, bar_y, -0.45), 0.8, 130.0], [Vector3(5.3, bar_y, 2.15), 0.9, 75.0], [Vector3(1.12, 1.0, 1.5), 0.8, 10.0], [Vector3(1.0, 1.0, 4.5), 0.8, 200.0], [Vector3(3.25, 1.6, 3.25), 0.7, 60.0]]:
 		stain("spill", p[0], Vector2.ONE * p[1], Vector3.UP, p[2], 0.8, 0.012, true)
 		stain("hands", p[0] + Vector3(0.1, 0, -0.1), Vector2.ONE * p[1] * 1.2, Vector3.UP, p[2] + 90.0, 1.0, 0.012)
-	# where everybody walks: door, steps, along the bar, around the pool table
+	# where everybody walks: door, steps, along the bar, around the card table
 	for p in [[Vector3(-1.0, 0, 4.2), 2.0, 0.0], [Vector3(-0.35, 0, 2.6), 2.2, 40.0], [Vector3(-0.1, 0, 0.6), 2.2, 110.0], [Vector3(1.2, 0, -0.7), 1.6, 20.0], [Vector3(-0.5, 0, 5.2), 1.8, 75.0],
 			[Vector3(3.55, up_y, 0.2), 1.9, 10.0], [Vector3(3.5, up_y, 1.7), 1.9, 95.0], [Vector3(4.6, up_y, 3.6), 2.2, 30.0], [Vector3(3.4, up_y, 4.8), 1.8, 60.0],
 			[Vector3(0.0, 0.01, -2.4), 1.9, 5.0], [Vector3(0.1, 0.01, -4.3), 1.7, 90.0], [Vector3(2.7, 0.01, -2.3), 2.0, 35.0], [Vector3(4.3, 0.01, -4.0), 2.0, 80.0], [Vector3(2.3, 0.01, -5.0), 2.0, 140.0]]:

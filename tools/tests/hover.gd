@@ -19,7 +19,7 @@ func look(p: Vector3, l: Vector3) -> String:
 	m.update_hover()
 	return "-" if m.hovered == null else m.hovered.title.call()
 func hall() -> void:
-	for x in [["POOL", Vector3(2.75, 0.02, -2.2), Vector3(2.75, 0.8, -3.4)], ["OLD SLOT", Vector3(2.42, 0.02, -4.9), Vector3(2.42, 1.0, -6.0)], ["FORTUNE TELLER", Vector3(0.1, 0.02, -4.42), Vector3(-1.1, 1.2, -4.42)], ["PLAY", Vector3(0, 0.02, -4.3), Vector3(0, 1.3, -5.9)], ["PLAY ROULETTE" if m.g.roulette_open() else "ANOTHER SHEET", Vector3(4.4, 0.02, -3.3), Vector3(5.5, 0.8, -3.3)]]:
+	for x in [["FORTUNE TELLER", Vector3(0.1, 0.02, -4.42), Vector3(-1.1, 1.2, -4.42)], ["PLAY", Vector3(0, 0.02, -4.3), Vector3(0, 1.3, -5.9)], ["PLAY ROULETTE" if m.g.roulette_open() else "ANOTHER SHEET", Vector3(4.4, 0.02, -3.3), Vector3(5.5, 0.8, -3.3)]]:
 		var got: String = await look(x[1], x[2])
 		ok(got == x[0], "night %d picking %s: %s -> %s" % [m.g.night, m.picking, x[0], got])
 func _ready():
@@ -49,9 +49,9 @@ func _ready():
 			ok(got == h.title.call(), "gift %s -> %s" % [h.title.call(), got])
 		ok(m.guest_node == null, "booth is empty while picking")
 		await hall()
-		var got2: String = await look(Vector3(2.42, 0.02, -4.9), Vector3(2.42, 1.0, -6.0))
+		var got2: String = await look(Vector3(0.1, 0.02, -4.42), Vector3(-1.1, 1.2, -4.42))
 		m.use(); await w(1.5)
-		ok(got2 == "OLD SLOT" and m.player.global_position.distance_to(m.BAR_SPOT) < 0.4, "a click in the hall brings you to the bar")
+		ok(got2 == "FORTUNE TELLER" and m.player.global_position.distance_to(m.BAR_SPOT) < 0.4, "a click in the hall brings you to the bar")
 		var id2: String = await look(m.BAR_SPOT, m.offer_hots[0].area.global_position)
 		m.use(); await w(2.5)
 		ok(not m.picking and m.g.night == n + 2 and m.g.trinkets.size() == 1, "took %s, night %d" % [id2, m.g.night])

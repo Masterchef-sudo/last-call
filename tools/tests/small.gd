@@ -74,7 +74,7 @@ func _ready() -> void:
 	# no hand from before
 	m.me.tap(m.cam.global_position + Vector3(0.4, -0.2, 0.0), "pinch", 0.4)
 	await w(0.1)
-	m.view = "pool"
+	m.view = "title"
 	await w(0.2)
 	ok("the hand forgot", m.me.jobs["R"].is_empty() and m.me.w["R"] == 0.0)
 	m.set_view("walk", 0.0)

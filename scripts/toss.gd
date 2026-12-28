@@ -104,7 +104,7 @@ func note() -> void:
 	var sum := 0.0
 	for it in lost:
 		sum += it.worth
-	Pool.note_book(m.g)["floor"] = sum
+	Casino.note_book(m.g)["floor"] = sum
 
 ## After "Continue" the coins are in your pocket again.
 func found_later(g) -> void:
@@ -122,7 +122,7 @@ func pick(it: Dictionary) -> void:
 	m.refresh()
 	forget(it)
 	note()
-	m.pool.keep()
+	m.hall.keep()
 
 func forget(it: Dictionary) -> void:
 	lost.erase(it)

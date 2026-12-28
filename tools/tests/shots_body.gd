@@ -5,4 +5,3 @@
 	await at(Vector3(4.0, 0.02, -5.0), Vector3(-1.5, 1.2, -3.2)); await shot("hall2")
 	await at(Vector3(3.6, 0.62, 0.7), Vector3(5.0, 1.95, 0.7)); await shot("bar")
 	await at(Vector3(1.0, 0.02, 5.2), Vector3(1.98, 1.1, 4.4)); await shot("guest")
-	m.set_view("pool", 0.0); m.pool.sit(); await w(0.4); await shot("pool")

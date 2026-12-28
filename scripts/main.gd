@@ -6,7 +6,6 @@ const VIEWS := {
 	"machine": [Vector3(0.0, 1.60, 0.36 + DEEP), Vector3(0.0, 1.425, -0.88 + DEEP), 43.0],
 	"roulette": [Vector3(0.0, 1.86, 0.87), Vector3(0.0, 0.84, 0.05), 56.0],
 	"wheel": [Vector3(-0.53, 1.52, 0.47), Vector3(-0.54, 0.86, 0.01), 48.0],
-	"pool": [Casino.POOL_AT + Vector3(0.0, 2.86, 0.50), Casino.POOL_AT + Vector3(0.0, 0.80, 0.05), 50.0],
 	"payout": [Vector3(0.0, 1.30, 0.34 + DEEP), Vector3(0.0, 0.93, -0.74 + DEEP), 46.0], # the numbers and the tray
 	"spin": [Vector3(0.0, 1.46, 0.20 + DEEP), Vector3(0.0, 1.315, -0.88 + DEEP), 38.0],
 }
@@ -15,7 +14,7 @@ const UP := 0.6
 ## The machine stands at the end of the hall behind the pub, this much behind the back wall.
 const DEEP := -5.0
 ## Places where you sit or lean over a table. Esc gets you up again.
-const SEATS := ["machine", "roulette", "pool", "seer", "old0", "old1", "old2"]
+const SEATS := ["machine", "roulette", "seer"]
 ## Top of the bar. Everything on it hangs on this one number.
 const BAR_Y := 1.80
 ## Where the wrist is when the hand lies on the ball of the big lever.
@@ -79,7 +78,6 @@ var cont_btn: Button
 var locked_mat: StandardMaterial3D
 var rou := Roulette.new()
 var hall := Casino.new()
-var pool: Pool
 var views := VIEWS.duplicate(true)
 var seer_used := false
 var me := Me.new()
@@ -270,7 +268,6 @@ var lean := 0.0
 
 func _ready() -> void:
 	auto = OS.get_cmdline_user_args().size() > 0
-	Coins.force = -1
 	g.rng.randomize()
 	load_save()
 	setup_audio()
@@ -283,7 +280,6 @@ func _ready() -> void:
 	toss.setup(self)
 	add_child(hall)
 	hall.setup(self)
-	pool = hall.pool
 	build_outline()
 	add_child(cam)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -332,6 +328,7 @@ func load_save() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 		if d is Dictionary:
 			save.merge(d, true)
+			save.goals = save.goals.filter(func(x): return Goals.LIST.has(x)) # an old save may hold goals that are gone
 			if save.get("cfg") is Dictionary:
 				cfg.merge(save.cfg, true)
 
@@ -2188,17 +2185,6 @@ func sit_roulette() -> void:
 	set_view("roulette", 0.8)
 	rou.sit()
 
-func sit_pool() -> void:
-	if busy or picking or not in_run or view != "walk":
-		return
-	if not pool.playing and (pool.games <= 0 or g.cash < pool.price()):
-		await_guard("Closed until tomorrow." if pool.games <= 0 else "You need %s." % Hud.money(pool.price()))
-		return
-	play("creak", -12)
-	set_view("pool", 0.8)
-	pool.sit()
-	refresh()
-
 ## A run that never touches the real save. The panel gives you money, nights, cards and so on.
 func start_test() -> void:
 	test.on = true
@@ -2219,13 +2205,8 @@ func leave_seat() -> void:
 	if view == "roulette":
 		rou.leave()
 		player.place(Casino.WHEEL_AT + Vector3(-0.86, 0.02, 0), -PI / 2)
-	elif view == "pool":
-		pool.leave()
-		player.place(Casino.POOL_AT + Vector3(-0.3, 0.02, 1.12), 0.0)
 	elif view == "seer":
 		player.place(Casino.SEER_AT + Vector3(1.38, 0.02, 0), PI / 2)
-	elif view.begins_with("old"):
-		player.place(Vector3(hall.seat_of(view).position.x + 0.05, 0.02, Casino.Z1 + 1.62), 0.0)
 	else:
 		player.place(Vector3(0, 0.02, 0.35 + DEEP), 0.0)
 	set_view("walk")
@@ -2233,8 +2214,6 @@ func leave_seat() -> void:
 func to_vince() -> void:
 	if view == "roulette":
 		rou.leave()
-	elif view == "pool":
-		pool.leave()
 	player.place(BAR_SPOT, -PI / 2)
 	player.face(VINCE_AT, 0.01)
 	set_view("walk", 0.7)
@@ -2334,7 +2313,7 @@ func reset_night_things() -> void:
 	nephew_caught = false
 	till_rang = false
 	seer_used = false
-	pool.new_night()
+	hall.new_night()
 	hall.teller.reset()
 	clear_lines() # yesterday's win does not shine today
 	if not g.stats.has("face"):
@@ -4238,15 +4217,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			use()
-			if view == "pool" and not busy and get_viewport().gui_get_hovered_control() == null:
-				pool.press()
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
 			if carry and view == "walk":
 				use_bottle("drink")
 			else:
 				stand_up()
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and view == "pool":
-		pool.release()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_E:
@@ -4262,10 +4237,6 @@ func _unhandled_input(e: InputEvent) -> void:
 						(cont_btn if cont_btn.visible else new_plate).pressed.emit()
 				elif view == "roulette":
 					rou.spin()
-				elif view == "pool":
-					return
-				elif view.begins_with("old"):
-					hall.seat_of(view).pull()
 				elif view == "seer":
 					hall.teller.ask()
 				else:
@@ -4296,8 +4267,6 @@ func use() -> void:
 		return
 	elif view == "roulette":
 		rou.click()
-	elif view == "pool":
-		return
 	elif hovered != null and closed(hovered):
 		to_gifts()
 	elif carry and hovered != null and not hovered.has("still") and not (hovered == guest_hot and bottle_on(hovered) == ""):
@@ -4314,7 +4283,7 @@ func use() -> void:
 
 ## Your hand goes to the thing you use, when it is near enough and not a person or a seat.
 func reach(h: Dictionary) -> void:
-	if view != "walk" or h.node == null or h in [vince_hot, guest_hot, sit] or h.node is Patron or h.node is OldSlot or h.node == rou or h.node == hall.seer:
+	if view != "walk" or h.node == null or h in [vince_hot, guest_hot, sit] or h.node is Patron or h.node == rou or h.node == hall.seer:
 		return
 	var r := ray_hot(cam.global_position, -cam.global_basis.z)
 	if r.is_empty() or r.position.distance_to(cam.global_position) > 1.8:
@@ -4359,8 +4328,6 @@ func update_hover() -> void:
 		var r := ray_hot(from, dir)
 		if view == "roulette":
 			rou.hover(from, dir)
-		elif view == "pool":
-			pool.point(from, dir)
 		elif r:
 			var rh: Dictionary = r.collider.get_meta("h")
 			if view == "walk" and rh.view == "machine":
@@ -4420,8 +4387,7 @@ func _process(dt: float) -> void:
 		cam.fov = lerpf(walk_fov, 68.0, walk_t)
 	hud.cross.visible = view == "walk" and in_run and not sp
 	hud.cross_hot = hovered != null
-	hud.tip_side = view in ["machine", "spin"] or view.begins_with("old") or view == "seer"
-	hud.tip_x = 95.0 if view.begins_with("old") else 0.0
+	hud.tip_side = view in ["machine", "spin", "seer"]
 	hands_idle()
 	hud.set_hint(objective())
 	hud.bark_low = view in ["machine", "spin"]
@@ -4525,8 +4491,6 @@ func hands_idle() -> void:
 	elif view in ["machine", "spin"]:
 		var ball: MeshInstance3D = lever.get_node("LevBall")
 		me.rest_on(func(): return ball.global_transform * ball.get_aabb().get_center() + LEVER_HOLD, LEVER_HAND, LEVER_FROM)
-	elif view.begins_with("old"):
-		hall.seat_of(view).hold(0.2)
 
 ## 0 = all is fine, 1 = the bar closes on you.
 ## The money you know about. A prize of an old slot that still turns is not told yet.
@@ -4579,10 +4543,6 @@ func objective() -> String:
 		return "Take 1 free item from the bar"
 	if view in ["roulette", "spin"]:
 		return ""
-	if view == "pool":
-		return "Hold the mouse, let go to hit.  Shots: %d" % pool.shots if pool.playing else ""
-	if view.begins_with("old"):
-		return "Space: pull     Esc: leave"
 	if view == "seer":
 		if hall.teller.showing:
 			return "Click to put the cards away"

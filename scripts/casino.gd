@@ -1,6 +1,6 @@
 class_name Casino
 extends Node3D
-## The hall behind the opening: carpet, damask, the pool table, old slots, arcade boxes, a card table.
+## The hall behind the opening: carpet, damask, a card table, the fortune teller.
 ## The big machine, the shelves and the roulette table stand here too, but main.gd owns them.
 const X0 := -1.66
 const X1 := 6.35
@@ -8,18 +8,15 @@ const Z0 := -1.60
 const Z1 := -6.40
 const TOP := 3.0
 const CEILING := 2 # render layer
-const POOL_AT := Vector3(2.75, 0.0, -3.55)
+const TABLE_AT := Vector3(2.75, 0.0, -3.55)
 const WHEEL_AT := Vector3(5.52, 0.0, -3.30)
 const CARDS_AT := Vector3(5.10, 0.0, -5.38)
 const SEER_AT := Vector3(-1.13, 0.0, -4.42)
 var m
-var pool := Pool.new()
 var seer: Node3D
 var seer_l: OmniLight3D
-var pool_l: SpotLight3D
-var screens: Array = []
+var table_l: SpotLight3D
 var signs: Array = []
-var slots: Array = []
 var teller := Seer.new()
 
 func setup(main) -> void:
@@ -94,9 +91,9 @@ func lights() -> void:
 	for p in [Vector3(-0.35, 2.55, -2.7), Vector3(-0.35, 2.55, -4.4), Vector3(1.9, 2.5, -5.4), Vector3(4.9, 2.5, -2.3)]:
 		warm(p, 0.75, 3.4)
 	warm(Vector3(2.5, 2.2, -2.1), 0.45, 2.0)
-	# over the pool table
+	# over the card table in the middle
 	var s := SpotLight3D.new()
-	s.position = POOL_AT + Vector3(0, 2.12, 0)
+	s.position = TABLE_AT + Vector3(0, 2.12, 0)
 	s.rotation.x = -PI / 2
 	s.light_color = Color(1.0, 0.86, 0.62)
 	s.light_energy = 7.0
@@ -106,9 +103,9 @@ func lights() -> void:
 	s.shadow_enabled = true
 	s.shadow_bias = 0.02
 	add_child(s)
-	pool_l = s
+	table_l = s
 	for x in [-0.55, 0.55]:
-		warm(POOL_AT + Vector3(x, 1.62, 0), 0.8, 1.7, Color(1.0, 0.82, 0.55))
+		warm(TABLE_AT + Vector3(x, 1.62, 0), 0.8, 1.7, Color(1.0, 0.82, 0.55))
 	m.pendant(Vector3(WHEEL_AT.x - 0.05, TOP, WHEEL_AT.z), 5.0, 2.6, 62.0)
 	m.pendant(Vector3(CARDS_AT.x, TOP, CARDS_AT.z), 4.4, 2.6, 60.0, false)
 	var rp := ReflectionProbe.new()
@@ -127,50 +124,6 @@ func neon(txt: String, p: Vector3, yaw: float, size: int, c: Color, px := 0.0021
 	return l
 
 func things() -> void:
-	add_child(pool)
-	pool.position = POOL_AT
-	pool.rotation.y = PI / 2
-	pool.setup(m)
-	m.solid(POOL_AT + Vector3(0, 0.45, 0), Vector3(2.94, 0.9, 1.50))
-	var ph: Dictionary = m.hot(pool.get_node("Table"), POOL_AT + Vector3(0, 0.75, 0), Vector3(2.9, 0.5, 1.46), "walk", func(): return "POOL", func(): return pool_text(), m.sit_pool)
-	ph["price"] = func(): return [pool.price(), m.g.cash >= pool.price()] if pool.games > 0 and not pool.playing else []
-	# cues on the wall by the opening
-	var wood: Material = m.mat(Color(0.30, 0.19, 0.13), 0.45, 0, "wood_table_worn", 1.6)
-	var rack := Vector3(1.62, 1.18, Z0 - 0.06)
-	for y in [-0.62, 0.36]:
-		m.box(rack + Vector3(0, y, 0), Vector3(0.62, 0.07, 0.09), wood, self)
-	for i in 5:
-		if i == 3:
-			continue
-		var c: Node3D = m.prop("pool:cue", rack + Vector3(-0.24 + i * 0.12, 0.84, -0.055), 1.0, i * 70, self)
-		c.rotation.x = PI
-	# old slots on small tables along the back wall
-	for i in 3:
-		var x := 1.62 + i * 0.80
-		var tb: Node3D = m.prop("small_wooden_table_01", Vector3(x, 0, Z1 + 0.36), 1.0, 0, self)
-		tb.scale = Vector3(1.0, 1.0, 1.15)
-		m.prop("cstool:cstool", Vector3(x + [0.05, -0.04, 0.10][i], 0, Z1 + 1.02 + [0.0, 0.10, -0.03][i]), 0.86, [10, 80, 200][i], self)
-		m.wall_box(x - 0.33, x + 0.33, Z1, Z1 + 0.62, 0, 1.5)
-		m.solid(Vector3(x, 0.35, Z1 + 1.04), Vector3(0.36, 0.7, 0.36))
-		var sw: OmniLight3D = warm(Vector3(x, 1.75, Z1 + 0.62), OldSlot.LAMP, 1.1)
-		var sl := OldSlot.new()
-		add_child(sl)
-		sl.position = Vector3(x, 0.532, Z1 + 0.36)
-		sl.setup(m, i, sw)
-		slots.append(sl)
-		var sh: Dictionary = m.hot(sl, Vector3(x, 1.04, Z1 + 0.36), Vector3(0.62, 1.14, 0.5), "walk", func(): return "OLD SLOT", func(): return slot_text(), sit_slot.bind(i))
-		var lh: Dictionary = m.hot(sl.plain, Vector3(x + 0.05, 0.98, Z1 + 0.40), Vector3(0.62, 0.95, 0.5), "old%d" % i, sl.title, sl.desc, sl.pull)
-		lh["price"] = func(): return [Coins.price(m.g), m.g.cash >= Coins.price(m.g)] if Coins.left(m.g) > 0 else []
-		m.views["old%d" % i] = [Vector3(x - 0.02, 1.36, Z1 + 1.17), Vector3(x + 0.0, 0.965, Z1 + 0.36), 45.0]
-		sh["price"] = func(): return [Coins.price(m.g), m.g.cash >= Coins.price(m.g)] if Coins.left(m.g) > 0 else []
-	# arcade boxes on the left
-	for a in [["arcade1:arcade1", Vector3(X0 + 0.50, 0, -2.52), 90.0, Color(0.35, 0.75, 1.0)], ["arcade3:arcade3", Vector3(X0 + 0.42, 0, -3.42), 90.0, Color(1.0, 0.45, 0.85)]]:
-		var n: Node3D = m.prop(a[0], a[1], 1.0, a[2], self)
-		m.solid(a[1] + Vector3(0, 0.95, 0), Vector3(0.86, 1.9, 0.76))
-		var l: OmniLight3D = warm(a[1] + Vector3(0.52, 1.35, 0), 0.5, 1.3, a[3])
-		screens.append(l)
-		if a[0].begins_with("arcade1"):
-			dim(n, "BodyLateral", Color(0.30, 0.24, 0.36))
 	# she knows the future
 	seer = m.prop("fortune:fortune", SEER_AT, 0.98, 90, self)
 	seer_sign()
@@ -205,8 +158,6 @@ func things() -> void:
 	# neon and pictures
 	signs.append(neon("CASINO", Vector3(0.0, 2.66, Z1 + 0.06), 0, 128, Color(1.0, 0.20, 0.12), 0.0024))
 	warm(Vector3(0.0, 2.5, Z1 + 0.5), 1.3, 2.6, Color(1.0, 0.16, 0.10))
-	signs.append(neon("POOL", Vector3(2.95, 2.45, Z0 - 0.02), 180, 110, Color(0.20, 1.0, 0.45), 0.0021))
-	warm(Vector3(2.95, 2.4, Z0 - 0.35), 0.8, 1.8, Color(0.15, 1.0, 0.40))
 	suits()
 	m.poster("glace", Vector3(X1 - 0.005, 2.35, -4.45), -90, 0.72)
 	m.poster("avril", Vector3(X0 + 0.005, 2.42, -5.45), 90, 0.66)
@@ -231,27 +182,6 @@ func suits() -> void:
 			q.set_surface_override_material(k, m.glow(Color(1.0, 0.10, 0.06) if k % 2 == 1 else Color(1.0, 0.72, 0.36), 2.2))
 		i += 1
 	warm(Vector3(2.55, 2.2, Z1 + 0.4), 0.7, 1.8, Color(1.0, 0.40, 0.22))
-
-func pool_text() -> String:
-	if pool.playing:
-		return "Your game is not over"
-	if pool.games <= 0:
-		return "Closed until tomorrow"
-	return "Pot the black ball in 3 shots.\nWin = %s" % Hud.money(pool.price() * 2)
-
-func slot_text() -> String:
-	var n := Coins.left(m.g)
-	return "No more coins today" if n <= 0 else "%d coins left tonight" % n
-
-## Sit down in front of one of the old slots.
-func sit_slot(i: int) -> void:
-	if m.busy or m.picking or not m.in_run or m.view != "walk":
-		return
-	m.play("creak", -12)
-	m.set_view("old%d" % i, 0.6)
-
-func seat_of(v: String) -> OldSlot:
-	return slots[int(v.right(1))] if v.begins_with("old") else null
 
 func sit_seer() -> void:
 	if m.busy or m.picking or not m.in_run or m.view != "walk":
@@ -302,13 +232,28 @@ func seer_sign() -> void:
 		sc.rotation.x = PI / 2
 
 func live(t: float) -> void:
-	for i in screens.size():
-		screens[i].light_energy = 0.45 + 0.12 * sin(t * (3.1 + i)) + (0.10 if fmod(t + i * 1.7, 4.0) < 0.12 else 0.0)
-	# while you play the lamp is out of the way and all of its light falls on the cloth
-	pool_l.light_energy = lerpf(pool_l.light_energy, 3.2 if m.view == "pool" else 7.0, 0.1)
 	for i in signs.size():
 		m.light_neon(signs[i], signs[i].get_meta("c"), 1.0 + (0.6 * float(int(t * 5.0 + i) % 2) if m.party_t > 0.0 and not m.cfg.calm else 0.0))
 	seer_l.light_energy = 0.55 + 0.25 * sin(t * 1.3)
 	teller.live(t)
-	for s in slots:
-		s.live(t)
+
+# ---------------------------------------------------------------- what was done in the hall tonight
+
+## Lives in g.stats, because that is saved.
+static func note_book(g) -> Dictionary:
+	var d: Dictionary = g.stats.get("hall", {})
+	if d.get("night", 0) != g.night:
+		d = { "night": g.night }
+	g.stats["hall"] = d
+	return d
+
+func new_night() -> void:
+	var d: Dictionary = m.g.stats.get("hall", {})
+	if d.get("night", 0) == m.g.night:
+		m.seer_used = d.get("seer", false)
+
+func keep() -> void:
+	if not m.in_run or m.picking or m.run_over:
+		return
+	note_book(m.g)["seer"] = m.seer_used
+	m.save_run()

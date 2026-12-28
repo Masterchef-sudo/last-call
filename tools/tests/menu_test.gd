@@ -39,7 +39,7 @@ func _ready() -> void:
 	m.save.asc = 0; m.title_refresh(); ok("new player reads what keys are for", m.level_l.visible)
 	m.save.asc = 2; m.title_refresh(); ok("others do not", not m.level_l.visible)
 	m.start_run(); await w(2.0)
-	m.keep_run() if m.has_method("keep_run") else m.pool.keep()
+	m.keep_run() if m.has_method("keep_run") else m.hall.keep()
 	m.queue_free(); await w(0.4)
 	m = load("res://main.tscn").instantiate(); add_child(m); await w(0.8)
 	ok("saved game", seen() == ["Continue", "New game", "Upgrades", "Settings", "Test mode", "Quit"], seen())

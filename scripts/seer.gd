@@ -29,6 +29,7 @@ var deal: Array = []
 var cards: Array = []
 var up := 0.0 # how far the cards are out
 var busy := false
+var showing := false # one card is taken, the others are turned over: they stay until you click
 var woman: Node3D
 var sk: Skeleton3D
 var right: Limb
@@ -117,7 +118,7 @@ func make_card(i: int) -> Dictionary:
 	var n := Node3D.new()
 	n.position = Vector3((i - 1) * GAP, RAIL.y - CARD.y / 2, RAIL.z)
 	add_child(n)
-	var c := { "node": n, "open": false, "tex": null }
+	var c := { "node": n, "open": false, "tex": null, "id": "" }
 	for f in 2:
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
@@ -154,12 +155,12 @@ func desc() -> String:
 	return "Take one card" if not deal.is_empty() else "Put a coin in"
 
 func card_title(i: int) -> String:
-	return CARDS[deal[i]][0] if i < deal.size() and cards[i].open else "CLOSED CARD"
+	return CARDS[cards[i].id][0] if cards[i].open else "CLOSED CARD"
 
 func card_text(i: int) -> String:
-	if i >= deal.size():
+	if cards[i].id == "":
 		return ""
-	return CARDS[deal[i]][1] if cards[i].open else "It can be better. It can be worse."
+	return CARDS[cards[i].id][1] if cards[i].open else "It can be better. It can be worse."
 
 ## Coin in. If it falls on the floor she waits.
 func ask() -> void:
@@ -209,6 +210,7 @@ func show_deal(ids: Array, now := false) -> void:
 	for i in 3:
 		var c: Dictionary = cards[i]
 		c.open = false
+		c.id = deal[i]
 		c.tex.albedo_texture = load("res://assets/tarot/%s.jpg" % deal[i])
 		var n: Node3D = c.node
 		n.rotation = Vector3(0, PI, 0)
@@ -242,7 +244,7 @@ func flip(i: int) -> void:
 	tw.tween_property(c.node, "position:z", RAIL.z, 0.14)
 
 func take(i: int) -> void:
-	if busy or m.busy or i >= deal.size() or m.seer_used:
+	if busy or showing or m.busy or i >= deal.size() or m.seer_used:
 		return
 	busy = true
 	m.busy = true
@@ -267,14 +269,24 @@ func take(i: int) -> void:
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(n, "position", Vector3((i - 1) * 0.05, RAIL.y + 0.17, RAIL.z + 0.22), 0.45)
 	m.play("bell" if m.sfx.has("bell") else "coin9", -12, 0.7)
-	m.hud.note("%s.  %s" % [CARDS[id][0].capitalize(), CARDS[id][1]], 4.5)
+	var mine := "%s.  %s" % [CARDS[id][0].capitalize(), CARDS[id][1]]
+	m.hud.note(mine, 4.5)
 	m.hud.bump()
 	m.refresh()
 	await m.wait(1.0)
+	var my := round_
 	for k in 3:
 		if k != i:
 			flip(k)
-	await m.wait(2.2)
+	await m.wait(0.5)
+	# no timer: look as long as you like. Hover a card to read it, click to put them away.
+	showing = true
+	for k in 3:
+		cards[k].hot.area.collision_layer = 1
+	while showing and my == round_:
+		await get_tree().process_frame
+	if my != round_:
+		return
 	put_away()
 	await m.wait(0.5)
 	stir = 0.3
@@ -282,6 +294,9 @@ func take(i: int) -> void:
 	if g == m.g and m.in_run:
 		m.busy = false
 		m.refresh()
+
+func look_done() -> void:
+	showing = false
 
 func put_away() -> void:
 	for c in cards:
@@ -299,6 +314,7 @@ func give(id: String) -> void:
 func reset() -> void:
 	round_ += 1
 	busy = false
+	showing = false
 	deal = []
 	stir = 0.3
 	for c in cards:

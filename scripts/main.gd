@@ -4198,6 +4198,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.physical_keycode == KEY_F2:
 			test.report()
 			return
+	# the tarot cards wait for you: any click or key puts them away, and does nothing else
+	if hall.teller.showing and not pause_ui.visible and not test.visible and e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey):
+		hall.teller.look_done()
+		get_viewport().set_input_as_handled()
+		return
 	# the arrow keys wake up the menu
 	if title_ui.visible and not panels.visible and not pause_ui.visible and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")):
 		if get_viewport().gui_get_focus_owner() == null:
@@ -4579,6 +4584,8 @@ func objective() -> String:
 	if view.begins_with("old"):
 		return "Space: pull     Esc: leave"
 	if view == "seer":
+		if hall.teller.showing:
+			return "Click to put the cards away"
 		return "Take one card" if not hall.teller.deal.is_empty() else ("Space: coin in     Esc: leave" if not seer_used else "Esc: leave")
 	if view == "machine":
 		if g.night == 1 and g.used < 2:

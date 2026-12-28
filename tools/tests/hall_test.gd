@@ -151,6 +151,18 @@ func _ready() -> void:
 			"tower": good = g.spins == was[0] + 6 and g.debt > 500.0
 		ok("card " + id, good)
 		await w(5.0)
+		if id == "fool":
+			# the cards wait for a click, however long it takes
+			await w(4.0)
+			ok("the cards stay until you click", she.showing and she.cards.all(func(c): return c.node.visible and c.open), [she.showing, she.cards.map(func(c): return c.open)])
+			ok("a card can still be read", she.card_text(1) != "" and she.card_title(2) != "CLOSED CARD", [she.card_title(2), she.card_text(1)])
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		m._unhandled_input(click)
+		await w(1.5)
+		if id == "fool":
+			ok("a click puts them away", not she.showing and not m.busy and she.cards.all(func(c): return not c.node.visible))
 	ok("she sleeps after a card", m.seer_used and not m.busy)
 	g.blessed = 0; g.sure_win = false; g.next_mult = 1.0; g.drunk = 0
 	m.stand_up()

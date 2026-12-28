@@ -44,7 +44,7 @@ func setup(main, id_: String, s: Dictionary, lib: AnimationLibrary) -> void:
 		for k in q.mesh.get_surface_count():
 			var mt: BaseMaterial3D = q.mesh.surface_get_material(k).duplicate()
 			mt.metallic = 0.0
-			mt.metallic_specular = 0.3
+			mt.metallic_specular = 0.18 if mt.resource_name.ends_with("body") else 0.11 # or lamps in front of you burn white spots in the hair
 			mt.roughness = 0.82
 			mt.albedo_color = Color(0.86, 0.82, 0.78)
 			if mt.resource_name.ends_with("hair"):
@@ -185,7 +185,7 @@ func side(l: Limb) -> Vector3:
 	return global_transform.basis.orthonormalized().x * (-1.0 if l.side == "R" else 1.0)
 
 func world_hand(l: Limb) -> Basis:
-	return (sk.global_transform.basis.orthonormalized() * l.now()).orthonormalized()
+	return l.now().orthonormalized() # already in the world
 
 ## Where a bottle is when this hand holds it: through the fist, up along the thumb.
 func held(w: Vector3, f: Basis) -> Transform3D:

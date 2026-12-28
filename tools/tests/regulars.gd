@@ -60,5 +60,21 @@ func _ready() -> void:
 	for t in m.tray.places:
 		if t.origin.y > 0.165 or t.origin.z > 0.31 or absf(t.origin.x) > 0.29: out += 1
 	ok("no coin outside the tray", out == 0, out)
+	# the hands point where the arms point, and the bottle is in the fist
+	for id in m.people.all:
+		var p: Patron = m.people.all[id]
+		p.visible = true
+		m.player.place(p.global_position + p.global_basis.orthonormalized().z * 1.5, 0.0)
+		m.player.face(p.global_position + Vector3(0, 1.2, 0), 0.01)
+		m.set_view("walk", 0.0)
+		await w(0.5)
+		if p.base in ["sit", "hold"]:
+			var hand: Vector3 = p.sk.global_transform * p.sk.get_bone_global_pose(p.sk.find_bone("Bip01 R Finger2")).origin
+			var a: float = rad_to_deg((hand - p.right.wrist()).angle_to(-p.world_hand(p.right).z))
+			ok("hand direction " + id, a < 35.0, a)
+		if p.base == "hold":
+			var hand: Vector3 = p.sk.global_transform * p.sk.get_bone_global_pose(p.sk.find_bone("Bip01 R Finger2")).origin
+			var u: Vector3 = p.bottle.global_position + p.bottle.global_basis.y * Patron.GRIP
+			ok("bottle in the fist " + id, u.distance_to(hand) < 0.09, u.distance_to(hand))
 	print("DONE, failed: ", bad)
 	get_tree().quit()

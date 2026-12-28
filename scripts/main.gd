@@ -146,6 +146,7 @@ signal picked(id: String)
 var sit := {}
 var mask_vp := SubViewport.new()
 var mask_cam := Camera3D.new()
+var rail_mask := MeshInstance3D.new()
 var ghosts: Array = []
 var ghost_of = null
 var ghost_fade := 0.0
@@ -641,6 +642,35 @@ func build_outline() -> void:
 	e.background_color = Color.BLACK
 	mask_cam.environment = e
 	cam.cull_mask = 0xFFFFF & ~GHOST_LAYER
+	# the rail along the booths and the bar, black and only in the mask: they hide the line of whoever sits behind them
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mask_wall(st, [Vector2(2.58, 0.0), Vector2(2.58, 5.55)], Vector2(0.16, 0.0), 1.745)
+	mask_wall(st, [Vector2(2.74, 0.0), Vector2(2.74, 5.55)], Vector2.ZERO, 1.745)
+	mask_wall(st, [Vector2(4.22, 0.6), Vector2(4.24, 1.03), Vector2(4.39, 1.44), Vector2(4.59, 1.85), Vector2(4.90, 2.25), Vector2(5.12, 2.45), Vector2(5.41, 2.66), Vector2(5.87, 2.87)], Vector2(0.42, -0.35), 1.795, 0.16)
+	var black := StandardMaterial3D.new()
+	black.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	black.albedo_color = Color.BLACK
+	black.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(black)
+	rail_mask.mesh = st.commit()
+	rail_mask.layers = GHOST_LAYER
+	rail_mask.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rail_mask.visible = false
+	add_child(rail_mask)
+
+## A wall along `line` (x, z) from the floor to `top`, with a flat top that goes `deep` to the back. `under` = the top sticks out.
+func mask_wall(st: SurfaceTool, line: Array, deep: Vector2, top: float, under := 0.0) -> void:
+	var back := deep.normalized() * under
+	for i in line.size() - 1:
+		var a: Vector2 = line[i]
+		var b: Vector2 = line[i + 1]
+		for q in [[a + back, 0.6, b + back, 0.6, b + back, top, a + back, top], [a, top, b, top, b + deep, top, a + deep, top]]:
+			var v := []
+			for k in 4:
+				v.append(Vector3(q[k * 2].x, q[k * 2 + 1], q[k * 2].y))
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.add_vertex(v[k])
 
 ## What gets the line: the thing itself, or a whole person in the booth.
 func outline(n) -> void:
@@ -653,21 +683,24 @@ func outline(n) -> void:
 	ghosts.clear()
 	if n == null or not is_instance_valid(n):
 		return
+	rail_mask.visible = n == guest_node or n is Patron
 	var list: Array = n.find_children("*", "MeshInstance3D", true, false)
 	if n is MeshInstance3D:
 		list.append(n)
+	if n is Patron and n.bottle: # his bottle belongs to him
+		list.append_array(n.bottle.find_children("*", "MeshInstance3D", true, false))
 	for s in list:
 		if s.mesh == null or not s.is_visible_in_tree() or s.has_meta("no_line"):
 			continue
 		var q := MeshInstance3D.new()
 		q.mesh = s.mesh
 		var gm: Material
-		if n == guest_node or (n is Patron and n.spot.has("hide")):
+		if n == guest_node or n is Patron:
 			gm = ShaderMaterial.new() # no line through the table
 			gm.shader = load("res://scripts/ghost.gdshader")
 			if n is Patron:
-				gm.set_shader_parameter("area", n.spot.hide)
-				gm.set_shader_parameter("top", n.spot.hide_y)
+				gm.set_shader_parameter("area", n.spot.get("hide", Vector4.ONE))
+				gm.set_shader_parameter("top", n.spot.get("hide_y", -100.0))
 				gm.set_shader_parameter("disc", n.spot.has("disc"))
 			else:
 				gm.set_shader_parameter("area", Vector4(0.23, 4.04, TABLE.x, 5.40))
@@ -680,7 +713,16 @@ func outline(n) -> void:
 			gm.albedo_texture = s.get_meta("cut")
 			gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			gm.alpha_scissor_threshold = 0.4
-		q.material_override = gm
+		if n is Patron:
+			for k in s.mesh.get_surface_count():
+				var own = s.get_active_material(k)
+				var one: ShaderMaterial = gm.duplicate()
+				if own is BaseMaterial3D and own.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+					one.set_shader_parameter("cut", true)
+					one.set_shader_parameter("tex", own.albedo_texture)
+				q.set_surface_override_material(k, one)
+		else:
+			q.material_override = gm
 		q.layers = GHOST_LAYER
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		s.add_child(q)

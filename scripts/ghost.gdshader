@@ -4,6 +4,8 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec4 area = vec4(0.23, 4.04, 1.56, 5.40); // the table top: x0, z0, x1, z1
 uniform float top = 1.0; // how high it is
 uniform bool disc = false; // a round table
+uniform bool cut = false; // hair: only what you really see
+uniform sampler2D tex : filter_linear_mipmap;
 varying vec3 w;
 
 void vertex() {
@@ -11,6 +13,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (cut && texture(tex, UV).a < 0.45) {
+		discard;
+	}
 	if (w.y < top) {
 		vec3 c = CAMERA_POSITION_WORLD;
 		vec2 at = mix(c.xz, w.xz, (c.y - top) / max(c.y - w.y, 0.001));

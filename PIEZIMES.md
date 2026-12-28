@@ -120,7 +120,12 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Zilnieces kartis tagad ir `rules.gd` (`deal_cards`, `take_card`), tapec boti tas parbauda: `sim.gd -- cards 0 1`. Bez vinas 44% tiek lidz atslegai, ar vinu 49%
 - Balanss: STOPPED WATCH +4 griezieni, CHEAT CODE katrs 3. (bija vajaki par RARE mantam). Kartis MAGICIAN, WHEEL, DEATH stiprakas
 - Iela ir atseviska faila `street.gd` (main.gd par 330 rindam isaks). Izmests nelietots modelis blackjack
-- Testi: `regulars` (cilveki, tekne), `pace` (cik sekundes ilgst grieziens)
+- Parbaudijums (28.12.) atrada 13 lietas, visas izlabotas. Svarigakas: veca automata laimestu pateica, pirms rulli apstajas (`purse()`); izejot uz izvelni grieziena vidu, slikts grieziens pazuda (`spin_end()` tagad pagaida lidz beigam); ar OLD GLASSES retak naca viesi; zales neons pie liela laimesta nemirgoja (pazuda, sapludinot)
+- Oranza linija ap cilvekiem neiet cauri galdam: `hide`, `hide_y`, `disc` faila people.gd, `ghost.gdshader`
+- Cilvekiem plaukstas bija pagrieztas nepareizi un meitenei pudele bija vedera (`world_hand()`): izlabots, tests `regulars` to tagad mera. Matu baltie plankumi bija lampas atspidums (`metallic_specular`)
+- Margas un bars aizsedz oranzo liniju: melna forma, ko redz tikai maska (`mask_wall()` main.gd)
+- DEATH karts tagad nem 1 health (ar 2 to nemt nebija verts, boti)
+- Testi: `regulars` (cilveki, tekne), `small` (si parbaudijuma kludas), `pace` (cik sekundes ilgst grieziens)
 
 ## v1 (26.12. vakars, lietotaja saraksts)
 

@@ -43,6 +43,12 @@ func setup(main) -> void:
 	var t: Node3D = m.prop("pool:table", Vector3.ZERO, 1.0, 0, self)
 	t.name = "Table"
 	lamp = m.prop("pool:lamp", Vector3(0, 1.72, 0), 1.0, 0, self)
+	# the poles of the lamp were plain yellow
+	for q in lamp.find_children("*", "MeshInstance3D", true, false):
+		for i in q.mesh.get_surface_count():
+			var o: Material = q.mesh.surface_get_material(i)
+			if o and ("light_text" in o.resource_name or "copper" in o.resource_name):
+				q.set_surface_override_material(i, m.old_metal(Color(0.46, 0.31, 0.14), 0.9, 2.0))
 	for id in [16, 8, 1, 3, 6, 10, 13]:
 		var n: Node3D = m.prop("pool:b%d" % id, Vector3.ZERO, 1.0, randf() * 360, self)
 		balls.append({ "n": n, "p": Vector2.ZERO, "v": Vector2.ZERO, "on": true, "id": id })

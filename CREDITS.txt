@@ -115,6 +115,7 @@ They were changed for the game: new colours, new signs, new poses, some parts re
     https://sketchfab.com/3d-models/e3a21ee0e1004cfea8c13dad50a18034
 
 v1:
+  "Delicious Polish vodka bottle", "Wurlitzer Jukebox 412" and "Cigar and Ashtray": the labels were changed to names made up for this game.
   "Vintage Slot Machine" was cut into parts, so that the lever and the reels turn.
   "Fortune Teller": the doll was taken out, another woman sits there now.
   Microsoft Rocketbox Avatars (you, the fortune teller, and since v2 the seven regulars and all their
@@ -175,6 +176,10 @@ Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
   Applause: "Small applause" by Breviceps, https://freesound.org/s/462362/
   Cheer: "smallcrowd.wav" by moxobna, https://freesound.org/s/32260/
   Stamp: "traditional stamp.wav" by I.fekry, https://freesound.org/s/470710/
-Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14 (SIL OFL)
+2.1 RC2 surfaces:
+  Peeling green wall: "Painted Concrete" by Poly Haven (CC0), https://polyhaven.com/a/painted_concrete
+  Stains, drips, glass rings, finger marks, scratches: ambientCG.com (CC0): SurfaceImperfections003, 004, 013, 017,
+    Leaking001, Leaking003, Fingerprints008, Metal056A
+Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14, Tilt Neon, Rye, Limelight (SIL OFL)
 Player movement based on GodotPrompter player-controller (MIT)
 Design notes from gamedev-skills/awesome-gamedev-agent-skills (Apache 2.0)

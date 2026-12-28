@@ -85,6 +85,7 @@ var seer_used := false
 var me := Me.new()
 var people := People.new()
 var street := Street.new()
+var stains := Dirt.new()
 var tray := Tray.new()
 var paying := false # the camera looks at the tray
 var toss := Toss.new()
@@ -907,7 +908,14 @@ func build_room() -> void:
 			var m: BaseMaterial3D = n.mesh.surface_get_material(i).duplicate()
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			match String(n.name):
-				"P_Walls": m.albedo_color = Color(0.40, 0.42, 0.36)
+				"P_Walls":
+					# old green paint that comes off: the one cold colour in a room full of red wood
+					m.albedo_texture = load("res://assets/tex/painted_wall_Diffuse.jpg")
+					m.roughness_texture = load("res://assets/tex/painted_wall_Rough.jpg")
+					m.albedo_color = Color(0.40, 0.44, 0.42)
+					m.uv1_triplanar = true
+					m.uv1_world_triplanar = true
+					m.uv1_scale = Vector3.ONE * 0.42
 				"P_Wood_tile": m.albedo_color = Color(0.80, 0.70, 0.62)
 				"P_Floor": m.albedo_color = Color(0.66, 0.60, 0.56)
 				"P_Sofas": m.albedo_color = Color(0.72, 0.60, 0.58)
@@ -917,7 +925,7 @@ func build_room() -> void:
 					m.metallic_specular = 0.1
 				"P_DoorGlass":
 					m = glass(Color(0.35, 0.4, 0.45), 0.35)
-			var relief: Array = {"P_Walls": ["plastered_wall_03_nor_gl.jpg", 0.9], "P_Wood_tile": ["pub_wood_nor.png", 0.5], "P_Floor": ["pub_floor_nor.png", 0.9]}.get(String(n.name), [])
+			var relief: Array = {"P_Walls": ["painted_wall_nor_gl.jpg", 1.0], "P_Wood_tile": ["pub_wood_nor.png", 0.5], "P_Floor": ["pub_floor_nor.png", 0.9]}.get(String(n.name), [])
 			if relief:
 				m.normal_enabled = true
 				m.normal_texture = load("res://assets/tex/" + relief[0])
@@ -947,7 +955,7 @@ func build_room() -> void:
 		gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(gl)
 	# the night outside: a street lamp through the blinds
-	for w in [[Vector3(-5.2, 3.7, 1.2), Vector3(0.3, 0.2, 1.7), Color(1.0, 0.62, 0.32), 26.0], [Vector3(2.2, 3.6, 9.6), Vector3(1.6, 0.3, 3.4), Color(0.45, 0.6, 1.0), 14.0]]:
+	for w in [[Vector3(-5.2, 3.7, 1.2), Vector3(0.3, 0.2, 1.7), Color(1.0, 0.62, 0.32), 26.0], [Vector3(2.2, 3.6, 9.6), Vector3(1.6, 0.3, 3.4), Color(0.45, 0.6, 1.0), 8.5]]:
 		var s := SpotLight3D.new()
 		add_child(s)
 		s.look_at_from_position(w[0], w[1])
@@ -973,6 +981,8 @@ func build_room() -> void:
 	wall_box(-2.2, -1.20, -1.62, -1.40, 0, 4)
 	wall_box(0.98, 7.2, -1.62, -1.40, 0, 4)
 	build_niche()
+	add_child(stains)
+	stains.setup(BAR_Y, UP)
 	build_back_room()
 	add_child(street)
 	street.setup(self)
@@ -1034,6 +1044,14 @@ func build_room() -> void:
 	rp2.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(rp2)
 
+## Metal that was touched for forty years: scratches and dull spots from a real photo.
+func old_metal(col: Color, rough := 0.9, scale3 := 2.6, world := false) -> StandardMaterial3D:
+	var m := mat(col, rough, 1.0, "old_metal", scale3, true)
+	m.uv1_world_triplanar = world
+	m.normal_scale = 0.55
+	m.metallic_specular = 0.6
+	return m
+
 func metal(col: Color, rough: float) -> StandardMaterial3D:
 	var m := mat(col, rough, 1.0)
 	m.metallic_specular = 0.6
@@ -1060,14 +1078,14 @@ func lit_glass(n: String, w: float, h: float, e: float, parent: Node3D) -> Stand
 ## The frame of the niche: two posts, a beam with bulbs, a wooden ceiling.
 ## The way into the hall: two posts, a beam with bulbs, a brass strip on the floor.
 func build_niche() -> void:
-	var wood := mat(Color(0.46, 0.30, 0.21), 0.55, 0, "wood_table_worn", 1.4)
+	var wood := mat(Color(0.50, 0.31, 0.21), 0.9, 0, "wood_table_worn", 1.4, true)
 	for x in [-1.235, 1.015]:
 		box(Vector3(x, 1.22, -1.475), Vector3(0.13, 2.44, 0.33), wood)
 		box(Vector3(x, 0.10, -1.475), Vector3(0.16, 0.20, 0.36), wood)
 		box(Vector3(x, 2.33, -1.475), Vector3(0.16, 0.05, 0.36), wood)
 	box(Vector3(-0.11, 2.49, -1.475), Vector3(2.46, 0.13, 0.35), wood)
 	box(Vector3(-0.11, 2.57, -1.475), Vector3(2.54, 0.035, 0.38), wood)
-	box(Vector3(-0.11, -0.004, -1.50), Vector3(2.36, 0.016, 0.24), mat(Color(0.50, 0.36, 0.16), 0.4, 0.85))
+	box(Vector3(-0.11, -0.004, -1.50), Vector3(2.36, 0.016, 0.24), old_metal(Color(0.62, 0.42, 0.17), 1.0, 2.2, true))
 	for i in 9:
 		var b := prop("lightbulb_01", Vector3(-1.05 + i * 0.235, 2.475, -1.255), 0.62)
 		b.rotation.x = PI / 2
@@ -1163,8 +1181,12 @@ func build_machine() -> void:
 	st.scale = Vector3(1.0, 1.0, 1.72)
 	var mesh: Node3D = load("res://assets/models/slot5.glb").instantiate()
 	root.add_child(mesh)
-	var chrome := metal(Color(0.74, 0.72, 0.70), 0.22)
-	var body := metal(Color(0.10, 0.09, 0.09), 0.42)
+	var chrome := old_metal(Color(0.50, 0.35, 0.17), 0.55) # brass: smooth white metal looked like beige plastic
+	chrome.albedo_texture = null
+	chrome.normal_scale = 0.12
+	var body := old_metal(Color(0.12, 0.10, 0.10), 0.8, 1.8)
+	body.albedo_texture = null
+	body.normal_scale = 0.12
 	body.metallic = 0.6
 	body.clearcoat_enabled = true
 	body.clearcoat_roughness = 0.25
@@ -1544,9 +1566,9 @@ func build_bar() -> void:
 		s.shadow_bias = 0.03
 	var key := omni(Vector3(4.05, 2.35, -0.1), Color(1.0, 0.78, 0.56), 0.55, 1.7)
 	key.light_specular = 0.4
-	neon = text3("LAST CALL", Vector3(1.80, 3.05, -1.37), 0, 128, Color(1.0, 0.16, 0.2), 0.0021, hud.title_font)
+	neon = text3("LAST CALL", Vector3(1.80, 3.05, -1.37), 0, 168, Color(1.0, 0.16, 0.2), 0.0021, NEON_FONT)
 	neon.shaded = false
-	neon.outline_size = 9
+	neon.outline_size = 14
 	neon_light = omni(Vector3(1.80, 2.95, -1.0), Color(1.0, 0.14, 0.12), 1.2, 3.0)
 	# Vince
 	rat = Node3D.new()
@@ -2071,6 +2093,7 @@ func apply_cfg(window := false) -> void:
 	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
 	get_viewport().scaling_3d_scale = [0.75, 1.0, 1.0][q]
 	RenderingServer.positional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	stains.quality(q)
 	gfx_btn.text = "Graphics: " + ["low", "medium", "high"][q]
 	vince_btn.text = "Vince talks: " + ["if you ask", "a little", "a lot"][int(cfg.vince)]
 	calm_btn.text = "Shake, flash: " + ("off" if cfg.calm else "on")
@@ -4500,10 +4523,11 @@ func trouble() -> float:
 	return 0.75 if g.spins <= 0 else (0.4 if g.spins <= 2 else 0.0)
 
 const NEON_RED := Color(1.0, 0.13, 0.12)
+const NEON_FONT := preload("res://assets/fonts/TiltNeon.ttf") # letters drawn like bent glass tubes
 ## Light that is brighter than white, so it glows, with a dark red edge.
 func light_neon(l: Label3D, c: Color, k: float) -> void:
-	l.modulate = Color((c.r * 2.0 + 0.12) * k, (c.g * 2.0 + 0.12) * k, (c.b * 2.0 + 0.12) * k)
-	l.outline_modulate = Color(c.r * 0.45, c.g * 0.45, c.b * 0.45)
+	l.modulate = Color((c.r * 1.9 + 0.22) * k, (c.g * 1.9 + 0.10) * k, (c.b * 1.9 + 0.10) * k)
+	l.outline_modulate = Color(c.r, c.g * 0.6, c.b * 0.6) * (0.30 + 0.55 * minf(k, 1.6))
 
 ## Display, button lamps and the coin slot.
 func machine_lights() -> void:

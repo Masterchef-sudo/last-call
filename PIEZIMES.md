@@ -171,3 +171,12 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Zinas pie automata stav zem pogam, skaitli iet istajos ekrana sturos (4:3, 21:9), izvelnes laika skaitlus neredz
 - Grieziens atkal atrs (`pace`: 46-48 minute). Aizverot logu grieziena vidu, grieziens skaitas (`end_now()`)
 - Testi: `soak` (8 speles pec kartas, atmina). MCP: aina `tools/tests/mcp_play.tscn`, atskaite `docs/RELEASE_RC1.md`
+
+## 2.1 RC2 (28.12., zars `polish/rc2-graphics`, pirms ta `polish/rc1-cleanup`)
+- Traipi un nodilums: `dirt.gd` (Decal mezgli, izslēdzas zemajā grafikā, izņemot svarīgākos). Bildes taisa `tools/dirt.py` no ambientCG un Poly Haven (CC0)
+- Kroga sienas: tumši zaļš lupains krāsojums (bija betons). Automāta rāmis, slieksnis, zelta līnijas: vecs misiņš (`old_metal()` main.gd)
+- `post.gdshader`: ēnas vēsas, lampas siltas, ļoti smalks grauds. Agrāk viss bija viens oranžs tonis
+- Neons ar fontu Tilt Neon: gaišs vidus, sarkans stikls (`light_neon()`)
+- Svešie zīmoli nost: `tools/labels.py` maina etiķeti bildē UN .glb failā (degvīns, mūzikas automāts, cigārs)
+- Vieta exe failā: arcade1 un g_bones reljefa kartes ir 256 px
+- Bildēm ātrāk ir viena dzīva spēle (MCP), nevis `shots.sh`: katrs jauns starts bez videokartes ir 4-8 min

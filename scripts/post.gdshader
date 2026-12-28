@@ -3,6 +3,7 @@ uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 uniform float drunk = 0.0; // 0..1
 uniform float flash = 0.0;
 uniform float dark = 0.0;
+uniform float grain = 0.022;
 uniform float gloom = 0.0; // the bar closes in on you
 uniform sampler2D mask : filter_linear, repeat_disable;
 uniform float line = 0.0; // the orange line around the thing under the mouse
@@ -35,8 +36,14 @@ void fragment() {
 	vec2 q = SCREEN_UV - 0.5;
 	c *= 1.0 - dot(q, q) * (0.7 + 1.1 * gloom);
 	c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 0.95, 0.92), 0.35 * gloom);
-	c = c * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), 0.6);
+	// the lamps stay warm, the dark goes to cold green-blue: the old single warm tint made everything one orange
+	float lum = dot(c, vec3(0.3, 0.59, 0.11));
+	c *= mix(vec3(0.80, 1.02, 1.16), vec3(1.05, 1.0, 0.93), smoothstep(0.0, 0.34, lum));
+	c = mix(vec3(lum), c, 0.93); // a little less colour in the wood
 	c += flash * vec3(0.35, 0.25, 0.08);
+	// very fine grain: hides the steps in dark walls. Not in the lights, not in the menus
+	float gr = fract(sin(dot(floor(SCREEN_UV / SCREEN_PIXEL_SIZE) + fract(TIME) * 61.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+	c += gr * grain * (1.0 - smoothstep(0.0, 0.7, lum));
 	c *= 1.0 - dark;
 	COLOR = vec4(c, 1.0);
 }

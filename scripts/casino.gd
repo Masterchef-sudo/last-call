@@ -35,9 +35,9 @@ func room() -> void:
 	# these two pictures are 1.5 times as tall as wide
 	paper.uv1_scale.y /= 1.517
 	carpet.uv1_scale.z /= 1.517
-	var wood: Material = m.mat(Color(0.34, 0.22, 0.16), 0.5, 0, "wood_table_worn", 1.1)
+	var wood: Material = m.mat(Color(0.34, 0.22, 0.16), 0.5, 0, "wood_table_worn", 1.1, true)
 	var plank: Material = m.mat(Color(0.20, 0.135, 0.10), 0.7, 0, "wood_table_worn", 0.7)
-	var gold: Material = m.mat(Color(0.62, 0.44, 0.18), 0.38, 0.85)
+	var gold: Material = m.old_metal(Color(0.66, 0.46, 0.18), 1.0, 2.2, true)
 	var w := X1 - X0
 	var d := Z0 - Z1
 	var cx := (X0 + X1) / 2
@@ -119,9 +119,9 @@ func lights() -> void:
 	add_child(rp)
 
 func neon(txt: String, p: Vector3, yaw: float, size: int, c: Color, px := 0.0021) -> Label3D:
-	var l: Label3D = m.text3(txt, p, yaw, size, c * 1.15, px, m.hud.title_font, self)
+	var l: Label3D = m.text3(txt, p, yaw, int(size * 1.25), c * 1.15, px, m.NEON_FONT, self)
 	l.shaded = false
-	l.outline_size = 9
+	l.outline_size = 14
 	l.set_meta("c", c)
 	m.light_neon(l, c, 1.0)
 	return l

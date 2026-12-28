@@ -70,7 +70,7 @@ func grab(at, how, fingers := "ball", secs := 0.6, side := "R", quick := 11.0) -
 	jobs[side] = { "at": at, "how": how, "pose": fingers, "left": secs, "speed": quick }
 
 ## A quiet job that any other job may take over.
-func rest_on(at: Callable, how: Basis, from = null) -> void:
+func rest_on(at: Callable, how, from = null) -> void:
 	jobs["R"] = { "at": at, "how": how, "pose": "ball", "left": 0.12, "speed": 9.0, "idle": true }
 	if from != null:
 		jobs["R"]["from"] = from
@@ -178,7 +178,8 @@ func hands(dt: float, tr: Transform3D) -> void:
 			var arm := limb.reach() * 0.96 # here the arms stand upright and in their own size
 			var over := gap.length() - arm
 			if jobs[s].has("from"): # the shoulder comes from a chosen place outside the picture
-				var far: Vector3 = m.cam.global_transform * jobs[s].from - limb.shoulder()
+				var seen: Vector3 = jobs[s].from.call() if jobs[s].from is Callable else jobs[s].from
+				var far: Vector3 = m.cam.global_transform * seen - limb.shoulder()
 				var more := (gap - far).length() - arm * BIG_MAX
 				if more > 0.0: # still too far: you bend over the table
 					far += (gap - far).normalized() * more

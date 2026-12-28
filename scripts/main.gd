@@ -17,12 +17,14 @@ const DEEP := -5.0
 const SEATS := ["machine", "roulette", "seer"]
 ## Top of the bar. Everything on it hangs on this one number.
 const BAR_Y := 1.80
-## Where the wrist is when the hand lies on the ball of the big lever.
-const LEVER_FROM := Vector3(0.665, -0.46, -0.68) # the shoulder, seen from the camera
-const LEVER_HOLD := Vector3(0.0, 0.082, 0.112)
+## The hand on the big lever: it lies on the knob from above and stays on it all the way down.
+## All three are seen from the camera. The shoulder moves with the knob and stays under the picture,
+## so the arm keeps one shape and the wrist never bends over.
+const LEVER_ARM := Vector3(0.22, -0.34, 0.44) # shoulder, counted from the knob
+const LEVER_FWD := Vector3(-0.45, 0.18, -0.87) # where the fingers point
+const LEVER_PALM := Vector3(-0.45, -0.89, 0.0)
 const TRAY_HOLD := Vector3(0.235, 0.185, 0.425) # by the edge of the tray, ready for the money
 static var TRAY_HAND := Limb.hand(Vector3(-0.55, -0.42, -0.8), Vector3(-0.35, -0.75, -0.2))
-static var LEVER_HAND := Limb.hand(Vector3(-0.42, 0.02, -1.0), Vector3(-0.30, -1.0, -0.22))
 const VINCE_AT := Vector3(5.12, 2.16, 0.03)
 const VINCE_YAW := -PI / 2
 const BAR_SPOT := Vector3(3.62, 0.62, 0.0)
@@ -4490,7 +4492,10 @@ func hands_idle() -> void:
 		me.rest_on(func(): return machine_root.position + TRAY_HOLD, TRAY_HAND)
 	elif view in ["machine", "spin"]:
 		var ball: MeshInstance3D = lever.get_node("LevBall")
-		me.rest_on(func(): return ball.global_transform * ball.get_aabb().get_center() + LEVER_HOLD, LEVER_HAND, LEVER_FROM)
+		var knob := func() -> Vector3: return ball.global_transform * ball.get_aabb().get_center()
+		var at := func(): return knob.call() - cam.global_basis * (LEVER_FWD.normalized() * 0.072 + LEVER_PALM.normalized() * 0.052)
+		var how := func(): return Limb.hand(cam.global_basis * LEVER_FWD, cam.global_basis * LEVER_PALM)
+		me.rest_on(at, how, func(): return cam.global_transform.affine_inverse() * knob.call() + LEVER_ARM)
 
 ## 0 = all is fine, 1 = the bar closes on you.
 ## The money you know about. A prize of an old slot that still turns is not told yet.

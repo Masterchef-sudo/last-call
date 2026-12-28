@@ -159,13 +159,13 @@ const FEED_TEXT := {
 }
 ## People in the booth. id: [name, first night, lines]
 const GUESTS := {
-	"duck": ["THE LENDER", 1, ["Need money?", "Money now, more money later.", "You look poor. I like that."]],
-	"head": ["THE BONES", 1, ["I bet you lose.", "I lost everything here. Now I bet.", "I had skin once."]],
-	"horse": ["OLD PETE", 1, ["Buy me a beer?", "My doctor said no beer. He is dead now.", "One beer. Then I help you."]],
-	"gnome": ["THE SMUGGLER", 1, ["One box. No questions.", "Maybe gold. Maybe a lemon.", "It is heavy. That is good."]],
-	"lion": ["THE COLLECTOR", 2, ["I want that. I pay well.", "I buy junk. Do not tell my wife.", "That one. I need it."]],
-	"bull": ["THE THIRSTY MAN", 2, ["I hear you make moonshine.", "One bottle. I pay a lot.", "Bad day. Give me a bottle."]],
-	"elephant": ["THE DOCTOR", 1, ["Your blood is half vodka. Fine.", "I buy blood. Do not ask.", "It does not hurt. Much."]],
+	"duck": ["THE LENDER", 1, ["Need money?", "Money now, more money later.", "You look poor. I like that.", "I do not break legs. I add numbers.", "Paper is patient. I am not."]],
+	"head": ["THE BONES", 1, ["I bet you lose.", "I lost everything here. Now I bet.", "I had skin once.", "Come on. I have nothing to lose. Look at me.", "My last bet was a big one."]],
+	"horse": ["OLD PETE", 1, ["Buy me a beer?", "My doctor said no beer. He is dead now.", "One beer. Then I help you.", "This booth is older than me. We both smell.", "I tell good stories. They cost one beer."]],
+	"gnome": ["THE SMUGGLER", 1, ["One box. No questions.", "Maybe gold. Maybe a lemon.", "It is heavy. That is good.", "It fell off a truck. I drove the truck.", "Do not shake the box."]],
+	"lion": ["THE COLLECTOR", 2, ["I want that. I pay well.", "I buy junk. Do not tell my wife.", "That one. I need it.", "Nice shelf you have there.", "My house is full. I still want it."]],
+	"bull": ["THE THIRSTY MAN", 2, ["I hear you make moonshine.", "One bottle. I pay a lot.", "Bad day. Give me a bottle.", "Vince waters his drinks. You do not.", "My hands shake. A bottle helps."]],
+	"elephant": ["THE DOCTOR", 1, ["Your blood is half vodka. Fine.", "I buy blood. Do not ask.", "It does not hurt. Much.", "I washed my hands on Monday.", "You will feel light. That is normal."]],
 }
 
 var asc := 0
@@ -1056,7 +1056,7 @@ func guest_due() -> bool:
 
 func make_guest(id: String) -> void:
 	var d := debt_for(night)
-	guest = { "id": id, "at": used, "line": rng.randi() % 3, "done": false, "n": 0, "x": "" }
+	guest = { "id": id, "at": used, "line": rng.randi() % GUESTS[id][2].size(), "done": false, "n": 0, "x": "" }
 	match id:
 		"duck": guest.n = maxf(4, floorf(d * 0.3))
 		"head": guest.n = maxf(3, floorf(d * 0.12))

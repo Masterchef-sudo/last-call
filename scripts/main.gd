@@ -868,7 +868,7 @@ func build_room() -> void:
 	env.ambient_light_energy = 0.16
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.3
+	env.tonemap_white = 1.7 # was 1.3: lamps and the bar top burnt out on 0.33% of the picture, now 0.19%; the room gets only 6% darker
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_bloom = 0.05
@@ -1971,7 +1971,7 @@ func build_pause() -> void:
 	pause_ui.size = Vector2(640, 360)
 	hud.root.add_child(pause_ui)
 	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.02, 0.018, 0.72)
+	bg.color = Color(0.03, 0.02, 0.018, 0.86) # 0.72 let the price tags on the bar shine through the words
 	hud.put(bg, Rect2(-900, -600, 2440, 1560), pause_ui)
 	hud.paper(Rect2(150, 14, 340, 332), pause_ui)
 	var a := hud.label(26, Hud.INK, hud.title_font)
@@ -2024,19 +2024,19 @@ func build_pause() -> void:
 		cfg.vince = (int(cfg.vince) + 1) % 3
 		apply_cfg()
 		store_save())
-	hud.put(vince_btn, Rect2(170, 236, 178, 24), pause_ui)
+	hud.put(vince_btn, Rect2(170, 234, 145, 24), pause_ui)
 	calm_btn = hud.button("", func():
 		cfg.calm = not cfg.calm
 		apply_cfg()
 		store_save())
-	hud.put(calm_btn, Rect2(358, 236, 112, 24), pause_ui)
-	hud.put(hud.button("Back", toggle_pause), Rect2(170, 266, 300, 24), pause_ui)
+	hud.put(calm_btn, Rect2(325, 234, 145, 24), pause_ui)
+	hud.put(hud.button("Back", toggle_pause), Rect2(170, 262, 300, 24), pause_ui)
 	menu_btn = hud.button("Main menu", func():
 		await spin_end(menu_btn)
 		if in_run and not busy and not picking:
 			save_run()
 		get_tree().reload_current_scene.call_deferred())
-	hud.put(menu_btn, Rect2(170, 292, 300, 24), pause_ui)
+	hud.put(menu_btn, Rect2(170, 290, 300, 24), pause_ui)
 	quit_btn = hud.button("Quit game", func():
 		await spin_end(quit_btn)
 		keep_run()
@@ -2111,7 +2111,7 @@ func toggle_pause() -> void:
 		pause_ui.move_to_front()
 		hud.fade_in(pause_ui)
 	menu_btn.visible = in_run
-	quit_btn.position.y = 318 if in_run else 292
+	quit_btn.position.y = 318 if in_run else 290
 	if not in_run and not panels.visible and view == "title":
 		title_ui.visible = not pause_ui.visible
 
@@ -2236,15 +2236,20 @@ func save_run() -> void:
 		return
 	var f := FileAccess.open(RUN, FileAccess.WRITE)
 	if f:
+		var chips := rou.total() if not busy else 0.0 # chips that wait on the table are still your money
+		g.cash += chips
 		f.store_var({ "g": g.dump(), "cheese": run_cheese })
+		g.cash -= chips
+	unsaved = false
 
-## Before the game closes. In the middle of a spin the last finished spin counts.
+## Before the game closes, and after every spin.
 func keep_run() -> void:
 	if in_run and not picking and (not busy or end_now()):
 		save_run()
 
 var rolling := -2 # drums that turn and are not counted yet: -1 = all, 0..4 = one, -2 = none
 var true_cash := -1.0 # your real money while the display still counts up
+var unsaved := false # a spin, a ball or a double is decided, but the file does not know it yet
 
 ## The window closes in the middle of a spin: the spin still counts, good or bad.
 func end_now() -> bool:
@@ -2255,8 +2260,9 @@ func end_now() -> bool:
 		g.cash = true_cash
 	elif rou.owed >= 0.0:
 		g.cash += rou.owed
+		g.total_won += rou.owed_win
 		rou.owed = -1.0
-	else:
+	elif not unsaved:
 		return false
 	return true
 
@@ -2686,6 +2692,7 @@ func pull() -> void:
 		hud.note("Bet lost.")
 	g.spin()
 	rolling = -1
+	unsaved = true
 	led_t = "..."
 	bulb_mode = 1
 	# the drums let go when the lever hits the bottom, one after another
@@ -3013,6 +3020,7 @@ func double_up() -> void:
 		gap *= 1.17
 	var had := g.last_win
 	var won := g.double_up()
+	unsaved = true
 	led_t = "DOUBLE" if won else "NOTHING"
 	doubles_row = doubles_row + 1 if won else 0
 	if doubles_row >= 3: goal("double")
@@ -3143,6 +3151,7 @@ func smoke(c: int) -> void:
 	get_tree().create_timer(3.0).timeout.connect(puff.queue_free)
 	g.smoke_reel(c)
 	rolling = c
+	unsaved = true
 	dare_note("smoke")
 	if g.health <= 4:
 		play("cough", -6)

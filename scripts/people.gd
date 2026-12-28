@@ -4,13 +4,13 @@ extends Node3D
 ## People and motion: Microsoft Rocketbox (MIT), recordings of real people.
 
 const LINES := {
-	"p_wood": ["THE LUMBERJACK", ["Two items that fit together. That is the whole secret.", "I had a house. The machine has it now.", "He puts water in the beer. I put beer in the water."]],
-	"p_fisher": ["THE FISHERMAN", ["Old moonshine sells for more. Wait one night.", "I fish with his cousin. Nine hours. No fish. Good day.", "Quiet here. The fish are louder."]],
-	"p_vest": ["THE HUSBAND", ["Feed the machine first. Then drink.", "One more spin, I said. In March."]],
-	"p_lady": ["THE WIFE", ["We came for one drink. That was in March.", "He says he has a system. He has a problem."]],
-	"p_pilot": ["THE PILOT", ["Have you seen my coat?", "The rats took my money three times. Pay a part early.", "I fly better when I do not look."]],
-	"p_party": ["THE NIGHT GIRL", ["Three ducks, one free spin. I trust ducks.", "She sees the future. I see a man with no money."]],
-	"p_dealer": ["THE DEALER", ["This table is closed. It was never open.", "The wheel does not know you. That is why it is fair."]],
+	"p_wood": ["THE LUMBERJACK", ["Two items that fit together. That is the whole secret.", "I had a house. The machine has it now.", "He puts water in the beer. I put beer in the water.", "Beer gives one more spin. Beer is work.", "This stool knows me better than my wife did.", "I cut trees. They stand still. Money does not.", "Vince counts my beers. I count his teeth."]],
+	"p_fisher": ["THE FISHERMAN", ["Old moonshine sells for more. Wait one night.", "I fish with his cousin. Nine hours. No fish. Good day.", "Quiet here. The fish are louder.", "Give the rat a bottle. He sleeps. So do his rats.", "I keep my money in a boot. A wet boot.", "Good fish, good bars: do not talk about them."]],
+	"p_vest": ["THE HUSBAND", ["Feed the machine first. Then drink.", "One more spin, I said. In March.", "I am winning. I am only early.", "My wife holds the money. I hold the bottle."]],
+	"p_lady": ["THE WIFE", ["We came for one drink. That was in March.", "He says he has a system. He has a problem.", "If he sells the car, tell me first.", "I like it here. The chairs do not lie to me.", "Look at him. He smiles at the machine, not at me."]],
+	"p_pilot": ["THE PILOT", ["Have you seen my coat?", "The rats took my money three times. Pay a part early.", "I fly better when I do not look.", "Pool is like landing. You get three tries.", "Black ball, three shots. I needed four.", "I came down here for one coin. Long landing."]],
+	"p_party": ["THE NIGHT GIRL", ["Three ducks, one free spin. I trust ducks.", "She sees the future. I see a man with no money.", "I watch the pool table. The balls lose too.", "Hit it softly. Everybody hits it too hard.", "The old slots eat one coin. They are polite.", "Do not play pool drunk. Or do. It is funny."]],
+	"p_dealer": ["THE DEALER", ["This table is closed. It was never open.", "The wheel does not know you. That is why it is fair.", "Pool? I do not play with things that roll away.", "I shuffle every night. Nobody comes. Good cards.", "Vince pays me to stand here. I stand very well."]],
 }
 ## where: the point on the floor under the seat, yaw, size, what the body does, table height, what is in the hand
 const SPOTS := {

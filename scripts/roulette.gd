@@ -304,6 +304,7 @@ func outline(spot: String) -> void:
 
 
 var owed := -1.0 # what the ball will bring, known before you see it
+var owed_win := 0.0 # the part of it that is a win
 
 func pays(n: int) -> float:
 	var win := 0.0
@@ -313,6 +314,7 @@ func pays(n: int) -> float:
 			win += bets[k] * Rules.bet_pays(k)
 		else:
 			lost += bets[k]
+	owed_win = win
 	return win + (floorf(lost * 0.3) if m.g.has("elephant") else 0.0)
 
 func spin() -> void:
@@ -331,6 +333,7 @@ func spin() -> void:
 	var n: int = m.g.rng.randi_range(0, 36)
 	pocket_a = Rules.WHEEL.find(n) * TAU / 37.0
 	owed = pays(n)
+	m.unsaved = true
 	tt = 0.0
 	spinning = true
 	locked = false
@@ -401,6 +404,7 @@ func spin() -> void:
 	ui.visible = m.view == "roulette"
 	refresh()
 	m.busy = false
+	m.keep_run() # like the machine: a finished ball is in the file
 
 func big_text(txt: String, col: Color, at: Vector3, sz: float) -> void:
 	var l := Label3D.new()

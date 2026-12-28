@@ -7,7 +7,7 @@ signal chosen(i: int)
 const CREAM := Color("efe3c6")
 const GOLD := Color("f0c558")
 const RED := Color("e4553f")
-const DIM := Color("b3a283")
+const DIM := Color("cfc09f") # small words on lit wood: with the shade at least 6.2 to 1 (21:9, lightest spot), it was 2.3
 const INK := Color("efe3c6")
 const BLACK := Color("14100f")
 const RARE := [INK, Color("8fd0ff"), Color("ff9d4d")]
@@ -28,6 +28,11 @@ var cross_hot := false
 var hint_l: Label
 var bark_l: Label
 var bark_t := 0.0
+var bark_bg: NinePatchRect
+var card_bg: NinePatchRect
+var shade_l: NinePatchRect
+var shade_r: NinePatchRect
+var shade_b: Array[NinePatchRect] = []
 var bark_low := false # at the machine the news stand under the buttons, not on them
 var cash_l: Label
 var debt_l: Label
@@ -80,7 +85,7 @@ func label(size: int, col: Color, font: Font = null) -> Label:
 ## Text that floats over the 3D picture gets a soft shadow instead of a box.
 func float_label(size: int, col: Color, font: Font = null) -> Label:
 	var l := label(size, col, font)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.92))
 	l.add_theme_constant_override("shadow_offset_x", 1)
 	l.add_theme_constant_override("shadow_offset_y", 1)
 	l.add_theme_constant_override("shadow_outline_size", 3)
@@ -122,6 +127,14 @@ func _ready() -> void:
 		c.size = Vector2(640, 360)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(stats)
+	# a soft dark corner under the numbers and under the news, so lit wood never eats the words
+	shade_l = paper(Rect2(4, 0, 170, 88), stats)
+	shade_r = paper(Rect2(536, 0, 100, 78), stats)
+	bark_bg = paper(Rect2(140, 14, 360, 22), stats)
+	for i in 2: # health and drunk hang in front of the price tags, that needs two
+		shade_b.append(paper(Rect2(6, 322, 176, 34), stats))
+	for s in [shade_l, shade_r]:
+		s.self_modulate.a = 0.62
 	cash_l = float_label(26, CREAM, f40); put(cash_l, Rect2(14, 6, 300, 32), stats)
 	debt_l = float_label(13, DIM); put(debt_l, Rect2(15, 38, 260, 18), stats)
 	bonus_l = float_label(12, GOLD); put(bonus_l, Rect2(15, 55, 180, 32), stats)
@@ -133,6 +146,8 @@ func _ready() -> void:
 	extra_l = float_label(11, GOLD); put(extra_l, Rect2(326, 76, 300, 16), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	for l in [cash_l, debt_l, bonus_l]:
 		corner[l] = [l.position, Vector2(-1, -1)]
+	corner[shade_l] = [shade_l.position, Vector2(-1, -1)]
+	corner[shade_r] = [shade_r.position, Vector2(1, -1)]
 	for l in [spins_l, spins_t, night_l, extra_l]:
 		corner[l] = [l.position, Vector2(1, -1)]
 	center()
@@ -478,6 +493,7 @@ func night_card(title: String, rows: Array) -> void:
 		c.queue_free()
 	var h := 58 + rows.size() * 17
 	paper(Rect2(2, 70, 268, h + 16), card)
+	card_bg = paper(Rect2(2, 100, 268, h - 14), card) # the small lines over the bright shelves need more, the bonus above does not
 	var a := label(26, INK, f40)
 	a.text = title
 	put(a, Rect2(16, 86, 240, 32), card, HORIZONTAL_ALIGNMENT_CENTER)
@@ -662,7 +678,8 @@ func next_toast() -> void:
 	toast_box.size = Vector2(230, 60)
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(toast_box)
-	paper(Rect2(0, 0, 226, 56), toast_box)
+	for i in 2:
+		paper(Rect2(0, 0, 226, 56), toast_box)
 	goal_icon(toasts[0], Rect2(8, 6, 44, 44), toast_box)
 	for x in [["ACHIEVEMENT   +%d cheese" % d[3], 10, GOLD, 5, null], [d[0], 13, CREAM, 18, f40], [d[1], 11, FADED, 35, null]]:
 		var l := label(x[1], x[2], x[4])
@@ -731,6 +748,19 @@ func _process(dt: float) -> void:
 			bark_l.size.x = 360.0
 			bark_l.position = Vector2(maxf(140.0, cash_l.position.x + cash_l.get_minimum_size().x + 10.0), 14 - root.position.y) # not into the money
 		hint_l.visible = not (bark_low and bark_l.visible)
+		# not at the machine: the shelf under the buttons is dark already and the buttons stay bright
+		bark_bg.visible = bark_l.visible and not bark_low
+		if bark_bg.visible:
+			var bw := minf(bark_l.size.x, longest(bark_l.text, 15))
+			bark_bg.position = bark_l.position + Vector2((bark_l.size.x - bw) / 2.0 - 24.0, -16.0)
+			bark_bg.size = Vector2(bw + 48.0, 19.0 * maxi(1, bark_l.get_line_count()) + 34.0)
+			bark_bg.modulate.a = bark_l.modulate.a * 0.80
+		var rows := 0 if speech.visible else int(g.drunk > 0) + int(g.health < g.health_max)
+		for s in shade_b:
+			s.visible = rows > 0
+			s.position = Vector2(-10.0, 340.0 - 34.0 * rows) + root.position * Vector2(-1, 1)
+			s.size.y = 34.0 * rows + 32.0
+		shade_l.size.y = (88.0 if bonus_l.text != "" else 56.0) + 32.0
 	# soft fades instead of popping in
 	var k := 1.0 - exp(-14.0 * dt)
 	if speech.visible:
@@ -741,6 +771,8 @@ func _process(dt: float) -> void:
 		speech.position.y = 14.0
 	card_t -= dt
 	card.visible = card_t > 0.0 and not speech.visible and stats.visible
+	if card.visible and card_bg:
+		card_bg.visible = not bark_low # at the machine it would darken the pay table
 	card.modulate.a = clampf(card_t * 1.5, 0.0, 1.0)
 	bark_l.modulate.a = clampf(bark_t * 2.5, 0.0, 1.0)
 	if typing:

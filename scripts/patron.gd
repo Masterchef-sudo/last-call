@@ -66,6 +66,7 @@ func setup(main, id_: String, s: Dictionary, lib: AnimationLibrary) -> void:
 	extra = ["look", "face", "think"].filter(func(x): return lib.has_animation(x)) if base == "sit" else (["drink"] if base == "hold" else [])
 	ap.play(base)
 	ap.seek(randf() * ap.current_animation_length, true)
+	said = randi() % 100 # not the same first sentence every evening
 	next_extra = randf_range(4.0, 12.0)
 	next_drink = randf_range(5.0, 16.0)
 	if s.drink != "":

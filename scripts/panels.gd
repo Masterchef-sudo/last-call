@@ -4,6 +4,8 @@ extends Control
 const TEX: Texture2D = preload("res://assets/tex/items.png")
 const ORDER := ["alarm", "apple", "ashtray", "book", "boombox", "bread", "bucket", "bulb", "bull", "bust", "cake", "can", "cheat", "cheese", "chest", "duck", "elephant", "glasses", "gnome", "goblet", "jug", "lens", "lighter", "lion", "medkit", "nag", "poison", "pot", "stallion", "tape", "trap", "watch", "wedge", "ball8", "ball1", "seer"]
 const LOCK := 11
+const TOP := 54.0 # every page starts here ...
+const FOOT := 318.0 # ... and its last line stands here
 const ICONS := { "cash": 0, "smokes": 1, "health": 2, "spins": 3, "slots": 4, "offers": 5, "haggle": 6, "reroll": 7, "limit": 8, "mercy": 9, "regular": 12, "fisher": 13, "smoker": 14, "drunk": 15, "gambler": 16, "nephew": 17 }
 var m
 var tab := ""
@@ -121,7 +123,7 @@ func _who() -> void:
 	for k in Rules.KITS:
 		var d: Array = Rules.KITS[k]
 		var own: bool = m.save.kits.has(k) or is_open(d[2])
-		var at := Vector2(40 + (i % 3) * 189, 56 + (i / 3) * 118)
+		var at := Vector2(40 + (i % 3) * 189, TOP + (i / 3) * 118)
 		var c: Button = m.hud.card_button(Rect2(at, Vector2(182, 111)), body, func():
 			pick_kit = k
 			m.save.kit = k
@@ -162,7 +164,7 @@ func _up() -> void:
 		var open: bool = is_open(p[3]) or lv > 0
 		var full: bool = lv >= mx
 		var can: bool = open and not full and int(m.save.cheese) >= p[2][mini(lv, mx - 1)]
-		var at := Vector2(40 + (i % 2) * 284, 54 + (i / 2) * 51)
+		var at := Vector2(40 + (i % 2) * 284, TOP + (i / 2) * 51)
 		var c: Button = m.hud.card_button(Rect2(at, Vector2(276, 46)), body, func():
 			m.save.cheese = int(m.save.cheese) - p[2][lv]
 			m.save.perks[k] = lv + 1
@@ -181,13 +183,13 @@ func _up() -> void:
 			m.hud.menu_icon(LOCK, Rect2(at + Vector2(12, 10), Vector2(27, 27)), body)
 			text("Opens after night %d" % p[3], Rect2(at + Vector2(52, 22), Vector2(200, 18)), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
 		i += 1
-	text("Forever yours. You get cheese every night you pay.", Rect2(40, 316, 560, 18), Hud.FADED, 12)
+	text("Forever yours. You get cheese every night you pay.", Rect2(40, FOOT, 560, 18), Hud.FADED, 12)
 
 ## Two kinds of things: items that stay with you, and what you buy again every day and use up.
 func _things() -> void:
 	for i in 2:
 		var on := daily == (i == 1)
-		var b := btn(["Items: yours to keep", "Every day: you use them up"][i], Rect2(40 + i * 166, 52, 160, 22), func():
+		var b := btn(["Items: yours to keep", "Every day: you use them up"][i], Rect2(40 + i * 166, TOP, 160, 22), func():
 			daily = i == 1
 			m.play("click", -12)
 			draw_board())
@@ -208,7 +210,7 @@ func _things() -> void:
 			info.add_theme_color_override("font_color", Hud.RARE[t[2]] if seen else Hud.INK)
 			info.text = "%s%s:  %s\nBest with: %s" % [t[0].capitalize(), ["", " (rare)", " (legendary)"][t[2]], t[1], partners(k)] if seen else "Not found yet")
 		i += 1
-	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(400, 54, 200, 18), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_RIGHT)
+	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(400, TOP + 2, 200, 18), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_RIGHT)
 
 const GOODS_TEX: Texture2D = preload("res://assets/tex/goods.png")
 const DAILY := [["Beer", "+1 spin.  Drunk +1"], ["Vodka", "Next win +1x.  Drunk +2"], ["Smokes", "3 smokes. Click a reel: 1 smoke spins it again.  Health -1"], ["Cigar", "Next spin wins.  Health -3.  One a night"], ["Lime", "Health +3.  Drunk -3.  One a night"],
@@ -238,7 +240,7 @@ func _goals() -> void:
 	for k in Goals.LIST:
 		var d: Array = Goals.LIST[k]
 		var own: bool = m.save.goals.has(k)
-		var at := Vector2(40 + (i % 3) * 189, 52 + (i / 3) * 33)
+		var at := Vector2(40 + (i % 3) * 189, TOP + (i / 3) * 32.5)
 		var bg := ColorRect.new()
 		bg.color = Color(Hud.INK, 0.13 if own else 0.04)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -249,4 +251,4 @@ func _goals() -> void:
 		text(d[0], Rect2(at + Vector2(38, 1), Vector2(144, 14)), Hud.GOLD if own else Hud.FADED, 10, HORIZONTAL_ALIGNMENT_LEFT, false, m.hud.f40)
 		text(d[1], Rect2(at + Vector2(38, 13), Vector2(144, 16)), Hud.INK if own else Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT)
 		i += 1
-	text("%d / %d done.  Each one gives cheese." % [m.save.goals.size(), Goals.LIST.size()], Rect2(40, 322, 560, 18), Hud.INK, 13)
+	text("%d / %d done.  Each one gives cheese." % [m.save.goals.size(), Goals.LIST.size()], Rect2(40, FOOT, 560, 18), Hud.INK, 13)

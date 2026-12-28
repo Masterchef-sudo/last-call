@@ -166,3 +166,8 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 
 - Pika galds un arkades zale ir tikai dekoracija
 - Pie biljarda roku vel nav (kermenis tur paslepts)
+
+## 2.1 RC1 (28.12., zars `godot-mcp`)
+- Zinas pie automata stav zem pogam, skaitli iet istajos ekrana sturos (4:3, 21:9), izvelnes laika skaitlus neredz
+- Grieziens atkal atrs (`pace`: 46-48 minute). Aizverot logu grieziena vidu, grieziens skaitas (`end_now()`)
+- Testi: `soak` (8 speles pec kartas, atmina). MCP: aina `tools/tests/mcp_play.tscn`, atskaite `docs/RELEASE_RC1.md`

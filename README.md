@@ -48,6 +48,12 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 1. Install [Godot 4.5](https://godotengine.org).
 2. Import `project.godot` and press F5.
 
+## Build and licence
+
+1. Copy `tools/export_presets.cfg` to the project folder and export the "Windows" preset.
+2. `python3 tools/check_build.py "Last Call.exe"` looks inside the file.
+3. Ship the exe together with `LICENSE`, `CREDITS.txt` and `THIRD_PARTY_LICENSES.txt`.
+
 ## Code
 
 | File | What it does |

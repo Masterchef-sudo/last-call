@@ -524,7 +524,7 @@ func prop(id: String, pos: Vector3, s := 1.0, yaw := 0.0, parent: Node3D = self)
 		for q in holder.find_children("*", "MeshInstance3D", true, false):
 			for k in q.mesh.get_surface_count():
 				var mt: BaseMaterial3D = q.mesh.surface_get_material(k).duplicate()
-				mt.albedo_color = Color(0.46, 0.44, 0.41)
+				mt.albedo_color = Color(0.72, 0.70, 0.66)
 				q.set_surface_override_material(k, mt)
 	holder.transform = local(pos, parent, deg_to_rad(yaw))
 	holder.scale = Vector3.ONE * s

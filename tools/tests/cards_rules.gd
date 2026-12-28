@@ -81,5 +81,20 @@ func _init() -> void:
 	ok("dealer always reaches 17", wrong == 0, wrong)
 	ok("back per 1 staked, sensible play (%d hands)" % N, got / staked > 0.97 and got / staked < 1.01, "%.4f" % (got / staked))
 	ok("about 1 blackjack in 21", naturals * 1.0 / N > 0.043 and naturals * 1.0 / N < 0.053, "%.4f" % (naturals * 1.0 / N))
+	# shuffle: every card comes first about as often (52 cards, 52000 decks, chi-square for 51 degrees of freedom)
+	var first := []
+	first.resize(52); first.fill(0)
+	for i in 52000:
+		g.shoe = []; g.bj_you = []; g.bj_dealer = []
+		first[g.bj_draw()] += 1
+	var chi := 0.0
+	for c in first:
+		chi += pow(c - 1000.0, 2) / 1000.0
+	ok("the shuffle is even", chi < 77.4, "chi-square %.1f (bias above 77.4)" % chi)
+	var deals := []
+	for i in 2:
+		var q := Rules.new(); q.setup(0, {}); q.night = 3; q.start_night(); q.rng.seed = 99; q.cash = 100.0
+		q.bj_deal(10); deals.append([q.bj_you.duplicate(), q.bj_dealer.duplicate()])
+	ok("the same seed deals the same cards", deals[0] == deals[1], deals)
 	print("DONE, failed: ", bad)
 	quit()

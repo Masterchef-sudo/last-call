@@ -6,6 +6,7 @@ const VIEWS := {
 	"machine": [Vector3(0.0, 1.60, 0.36 + DEEP), Vector3(0.0, 1.425, -0.88 + DEEP), 43.0],
 	"roulette": [Vector3(0.0, 1.86, 0.87), Vector3(0.0, 0.84, 0.05), 56.0],
 	"wheel": [Vector3(-0.53, 1.52, 0.47), Vector3(-0.54, 0.86, 0.01), 48.0],
+	"blackjack": [Vector3(0.0, 1.56, 0.98), Vector3(0.0, 0.88, -0.47), 61.0],
 	"payout": [Vector3(0.0, 1.30, 0.34 + DEEP), Vector3(0.0, 0.93, -0.74 + DEEP), 46.0], # the numbers and the tray
 	"spin": [Vector3(0.0, 1.46, 0.20 + DEEP), Vector3(0.0, 1.315, -0.88 + DEEP), 38.0],
 }
@@ -14,7 +15,7 @@ const UP := 0.6
 ## The machine stands at the end of the hall behind the pub, this much behind the back wall.
 const DEEP := -5.0
 ## Places where you sit or lean over a table. Esc gets you up again.
-const SEATS := ["machine", "roulette", "seer"]
+const SEATS := ["machine", "roulette", "blackjack", "seer"]
 ## Top of the bar. Everything on it hangs on this one number.
 const BAR_Y := 1.80
 ## The hand on the big lever: it lies on the knob from above and stays on it all the way down.
@@ -79,6 +80,7 @@ var level_l: Label
 var cont_btn: Button
 var locked_mat: StandardMaterial3D
 var rou := Roulette.new()
+var bj := Blackjack.new()
 var hall := Casino.new()
 var views := VIEWS.duplicate(true)
 var seer_used := false
@@ -1760,6 +1762,17 @@ func build_extras() -> void:
 			pull_table())
 	rh.area.collision_layer = 8
 	solid(Casino.WHEEL_AT + Vector3(0, 0.6, 0), Vector3(1.02, 1.2, 1.86))
+	add_child(bj)
+	bj.position = Casino.TABLE_AT
+	bj.setup(self)
+	var eye: Array = VIEWS.blackjack
+	views["blackjack"] = [Casino.TABLE_AT + eye[0], Casino.TABLE_AT + eye[1], eye[2]]
+	var ch := hot(bj, Casino.TABLE_AT + Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 1.8), "walk", func(): return "PLAY BLACKJACK" if g.cards_open() else "ANOTHER SHEET", func(): return (("%d hands left tonight" % g.hands) if g.cards_open() else ("Click to pull it off" if g.night >= 3 else "Opens on night 3.")), func():
+		if g.cards_open():
+			sit_cards()
+		else:
+			pull_cards())
+	ch.area.collision_layer = 8
 	base = tv_base
 	var tvn := prop("Television_01", Vector3(2.3, 1.75, 3.0), 0.8, -90)
 	var tsh := prop("wallshelf", Vector3(2.44, 1.69, 3.0), 1.9, -90)
@@ -2188,6 +2201,13 @@ func sit_roulette() -> void:
 	set_view("roulette", 0.8)
 	rou.sit()
 
+func sit_cards() -> void:
+	if busy or picking or not in_run or view != "walk":
+		return
+	play("creak", -12)
+	set_view("blackjack", 0.8)
+	bj.sit()
+
 ## A run that never touches the real save. The panel gives you money, nights, cards and so on.
 func start_test() -> void:
 	test.on = true
@@ -2208,6 +2228,9 @@ func leave_seat() -> void:
 	if view == "roulette":
 		rou.leave()
 		player.place(Casino.WHEEL_AT + Vector3(-0.86, 0.02, 0), -PI / 2)
+	elif view == "blackjack":
+		bj.leave()
+		player.place(Casino.TABLE_AT + Vector3(0.1, 0.02, 1.40), 0.05)
 	elif view == "seer":
 		player.place(Casino.SEER_AT + Vector3(1.38, 0.02, 0), PI / 2)
 	else:
@@ -2217,6 +2240,8 @@ func leave_seat() -> void:
 func to_vince() -> void:
 	if view == "roulette":
 		rou.leave()
+	elif view == "blackjack":
+		bj.leave()
 	player.place(BAR_SPOT, -PI / 2)
 	player.face(VINCE_AT, 0.01)
 	set_view("walk", 0.7)
@@ -2249,6 +2274,8 @@ func save_run() -> void:
 
 ## Before the game closes, and after every spin.
 func keep_run() -> void:
+	if in_run and g.bj_live(): # cards on the table when the game closes: you stand
+		g.bj_finish()
 	if in_run and not picking and (not busy or end_now()):
 		save_run()
 
@@ -2267,6 +2294,8 @@ func end_now() -> bool:
 		g.cash += rou.owed
 		g.total_won += rou.owed_win
 		rou.owed = -1.0
+	elif g.bj_live():
+		g.bj_finish()
 	elif not unsaved:
 		return false
 	return true
@@ -2472,7 +2501,7 @@ func night_news() -> void:
 		rows.append([Rules.DARES[g.dare][0], Hud.CREAM])
 	if new_sym >= 0:
 		rows.append([{ Rules.HAT: "New: WILD fits every line", Rules.DUCK: "New: 3 DUCKS = free spin", Rules.WATCH: "New: WATCH = bigger win", Rules.CUP: "New: CROWN pays the most" }[new_sym], Color("8fd0ff")])
-	if g.night == 2 and not g.still_open() or g.night == 3 and not g.roulette_open():
+	if g.night == 2 and not (g.still_open() and g.roulette_open()) or g.night == 3 and not g.cards_open():
 		rows.append(["Look under the sheet", Hud.CREAM])
 	hud.night_card("Night %d" % g.night, rows)
 
@@ -2553,8 +2582,8 @@ func pull_still() -> void:
 func pull_table() -> void:
 	if busy or tarp_moving:
 		return
-	if g.night < 3:
-		await_guard("Opens on night 3.")
+	if g.night < 2:
+		await_guard("Opens on night 2.")
 		return
 	busy = true
 	tarp_moving = true
@@ -2564,6 +2593,22 @@ func pull_table() -> void:
 	save_run()
 	refresh()
 	hud.note("Roulette: %d spins a night." % g.balls, 7.0)
+	busy = false
+
+func pull_cards() -> void:
+	if busy or tarp_moving:
+		return
+	if g.night < 3:
+		await_guard("Opens on night 3.")
+		return
+	busy = true
+	tarp_moving = true
+	await pull_sheet(bj.cover, Casino.TABLE_AT + Vector3(0, 0.8, 0), Vector3(1.3, 1.0, 0.3))
+	tarp_moving = false
+	g.uncovered.append("cards")
+	save_run()
+	refresh()
+	hud.note("Blackjack: %d hands a night. The dealer stands on 17." % g.hands, 7.0)
 	busy = false
 
 # ---------------------------------------------------------------- people on the sofa
@@ -3571,6 +3616,8 @@ func quick_till() -> void:
 	busy = true
 	if view == "roulette":
 		rou.leave()
+	elif view == "blackjack":
+		bj.leave()
 	player.place(TILL_SPOT, -PI / 2)
 	player.face(TILL_AT, 0.01)
 	set_view("walk", 0.7)
@@ -4053,6 +4100,7 @@ func refresh() -> void:
 		tarp.visible = not g.still_open()
 		tarp.transform = tarp_home
 		rou.cover.visible = not g.roulette_open()
+		bj.cover.visible = not g.cards_open()
 	still_jug.visible = g.still_open()
 	still_card.visible = g.still_open()
 	for f in still_fx:
@@ -4235,6 +4283,13 @@ func _unhandled_input(e: InputEvent) -> void:
 						(cont_btn if cont_btn.visible else new_plate).pressed.emit()
 				elif view == "roulette":
 					rou.spin()
+				elif view == "blackjack": # Space: deal or one more card, Enter: stand
+					if not g.bj_live():
+						bj.deal()
+					elif e.physical_keycode == KEY_SPACE:
+						bj.hit()
+					else:
+						bj.stand()
 				elif view == "seer":
 					hall.teller.ask()
 				else:
@@ -4265,6 +4320,8 @@ func use() -> void:
 		return
 	elif view == "roulette":
 		rou.click()
+	elif view == "blackjack":
+		return # the buttons do it
 	elif hovered != null and closed(hovered):
 		to_gifts()
 	elif carry and hovered != null and not hovered.has("still") and not (hovered == guest_hot and bottle_on(hovered) == ""):
@@ -4551,7 +4608,7 @@ func objective() -> String:
 		return ""
 	if picking:
 		return "Take 1 free item from the bar"
-	if view in ["roulette", "spin"]:
+	if view in ["roulette", "blackjack", "spin"]:
 		return ""
 	if view == "seer":
 		if hall.teller.showing:

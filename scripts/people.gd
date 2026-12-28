@@ -18,9 +18,9 @@ const SPOTS := {
 	"p_fisher": { "at": Vector3(1.98, 0.02, 1.50), "yaw": -90.0, "size": 1.12, "do": "sit", "table": 1.0, "drink": "B4", "hide": Vector4(0.23, 1.08, 1.57, 2.02), "hide_y": 1.0 },
 	"p_vest": { "at": Vector3(3.24, 0.655, 2.42), "yaw": 0.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "", "hide": Vector4(2.88, 2.82, 3.70, 4.0), "hide_y": 1.6 },
 	"p_lady": { "at": Vector3(3.24, 0.655, 4.40), "yaw": 180.0, "size": 1.12, "do": "sit", "table": 1.6, "drink": "", "hide": Vector4(2.88, 2.82, 3.70, 4.0), "hide_y": 1.6 },
-	"p_pilot": { "at": Vector3(4.12, 0.09, -5.48), "yaw": 84.0, "size": 1.04, "do": "sit", "table": 0.78, "drink": "", "hide": Vector4(4.15, -6.33, 6.05, -4.43), "hide_y": 0.78, "disc": true },
-	"p_party": { "at": Vector3(3.02, 0.0, -1.93), "yaw": 172.0, "size": 0.97, "do": "hold", "table": 0.0, "drink": "B4" },
-	"p_dealer": { "at": Vector3(5.92, 0.0, -5.92), "yaw": -56.0, "size": 0.97, "do": "stand", "table": 0.0, "drink": "", "hide": Vector4(4.15, -6.33, 6.05, -4.43), "hide_y": 0.78, "disc": true },
+	"p_pilot": { "at": Vector3(1.77, 0.09, -3.47), "yaw": 94.0, "size": 1.04, "do": "sit", "table": 0.78, "drink": "", "hide": Vector4(1.80, -4.50, 3.70, -2.60), "hide_y": 0.78, "disc": true },
+	"p_party": { "at": Vector3(4.65, 0.0, -5.30), "yaw": -47.0, "size": 0.97, "do": "hold", "table": 0.0, "drink": "B4" },
+	"p_dealer": { "at": Vector3(2.75, 0.0, -4.62), "yaw": 0.0, "size": 0.97, "do": "stand", "table": 0.0, "drink": "", "hide": Vector4(1.80, -4.50, 3.70, -2.60), "hide_y": 0.78, "disc": true },
 }
 var m
 var all := {}
@@ -79,6 +79,8 @@ func tonight(now := true) -> void:
 		if r.randf() < 0.35: out.append_array(["p_vest", "p_lady"])
 		if r.randf() < 0.30: out.append("p_pilot")
 		if r.randf() < 0.30: out.append("p_party")
+		if not m.g.cards_open() and not out.has("p_pilot"):
+			out.append("p_pilot") # nobody sits at a covered table
 	later.clear()
 	for id in all:
 		later[id] = not out.has(id)

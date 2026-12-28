@@ -10,7 +10,8 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 	while g.night <= last:
 		g.start_night()
 		if g.night >= 2: g.uncovered.append("still")
-		if g.night >= 3: g.uncovered.append("table")
+		if g.night >= 2: g.uncovered.append("table")
+		if g.night >= 3: g.uncovered.append("cards")
 		if cards != 0 and g.cash > g.card_price() * 2.5: ask_her(g)
 		var guard := 0
 		while g.spins > 0 and guard < 120:
@@ -46,6 +47,7 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 				g.smoke_reel(c); g.note("smoke"); r = g.settle(c)
 			if r.total > 0: wins += 1
 			spun += 1
+		if tables: card_table(g) # short at the end of the night: try the cards
 		while g.cash < g.debt and g.bottles.size() > 0: g.sell_bottle()
 		if g.cash < g.debt and shop:
 			for t in g.trinkets.duplicate():
@@ -68,6 +70,25 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 	return g
 ## cards: 0 = never goes to the fortune teller, 1 = always takes the open card, 2 = takes it only if it is good, 3 = always a closed one
 var cards := 0
+## Blackjack with the plain strategy, only while you are short and only as much as is missing.
+var tables := false
+func card_table(g: Rules) -> void:
+	while g.cards_open() and g.cash < g.debt and g.hands > 0 and g.cash >= 1:
+		if not g.bj_deal(maxf(1.0, g.debt - g.cash)): # the table takes at most bj_max()
+			return
+		while not g.bj_over():
+			var t: Array = Rules.bj_total(g.bj_you)
+			var up: int = g.bj_dealer[0] % 13
+			var u := 11 if up == 0 else mini(10, up + 1)
+			if g.bj_can_double() and not t[1] and (t[0] == 11 or t[0] == 10 and u <= 9):
+				g.bj_double()
+				break
+			var hit: bool = t[0] <= 11 or (not t[1] and t[0] < 17 and not (t[0] >= 13 and u <= 6) and not (t[0] == 12 and u >= 4 and u <= 6)) or (t[1] and (t[0] <= 17 or t[0] == 18 and u >= 9))
+			if not hit:
+				break
+			g.bj_hit()
+		g.bj_dealer_play()
+		g.bj_end()
 const GOOD := ["justice", "chariot", "tower", "fortune", "strength", "priestess", "fool"]
 func ask_her(g: Rules) -> void:
 	for again in 3:
@@ -120,6 +141,11 @@ func _init() -> void:
 			only = c
 			var q := score(1200, func(s): return run(s, 0, {}, "regular", "", true, 1))
 			print("only %-10s past n3 %d%%  won %d%%" % [c, 100 * (q[4] + q[5] + q[6]) / 1200, 100 * q[6] / 1200])
+	elif mode == "tables":
+		for sk in [0, 1, 2]:
+			for tb in [false, true]:
+				tables = tb
+				print("skill %d %s  lost n1-5/won: %s" % [sk, "with cards " if tb else "no cards   ", score(900, func(s): return run(s, 0, {}, "regular", "", true, sk)).slice(1).map(func(v): return "%d%%" % (100 * v / 900))])
 	elif mode == "skill":
 		for sk in [0, 1, 2]:
 			wins = 0; spun = 0

@@ -10,7 +10,6 @@ const TOP := 3.0
 const CEILING := 2 # render layer
 const TABLE_AT := Vector3(2.75, 0.0, -3.55)
 const WHEEL_AT := Vector3(5.52, 0.0, -3.30)
-const CARDS_AT := Vector3(5.10, 0.0, -5.38)
 const SEER_AT := Vector3(-1.13, 0.0, -4.42)
 var m
 var seer: Node3D
@@ -92,6 +91,7 @@ func lights() -> void:
 		warm(p, 0.75, 3.4)
 	warm(Vector3(2.5, 2.2, -2.1), 0.45, 2.0)
 	# over the card table in the middle
+	m.pendant(Vector3(TABLE_AT.x, TOP, TABLE_AT.z), 0.8, 2.2, 60.0, false)
 	var s := SpotLight3D.new()
 	s.position = TABLE_AT + Vector3(0, 2.12, 0)
 	s.rotation.x = -PI / 2
@@ -107,7 +107,6 @@ func lights() -> void:
 	for x in [-0.55, 0.55]:
 		warm(TABLE_AT + Vector3(x, 1.62, 0), 0.8, 1.7, Color(1.0, 0.82, 0.55))
 	m.pendant(Vector3(WHEEL_AT.x - 0.05, TOP, WHEEL_AT.z), 5.0, 2.6, 62.0)
-	m.pendant(Vector3(CARDS_AT.x, TOP, CARDS_AT.z), 4.4, 2.6, 60.0, false)
 	var rp := ReflectionProbe.new()
 	rp.position = Vector3((X0 + X1) / 2, 1.6, (Z0 + Z1) / 2)
 	rp.size = Vector3(X1 - X0 + 0.2, 3.2, Z0 - Z1 + 0.2)
@@ -133,20 +132,18 @@ func things() -> void:
 	fh["price"] = func(): return [m.seer_price(), m.g.cash >= m.seer_price()] if not m.seer_used and teller.deal.is_empty() else []
 	teller.setup(m, seer)
 	m.views["seer"] = teller.eye()
-	# the card table
-	m.prop("poker:poker", CARDS_AT, 0.94, 20, self)
-	m.solid(CARDS_AT + Vector3(0, 0.4, 0), Vector3(1.25, 0.8, 1.25))
+	# the card table, in the middle of the hall. The dealer stands behind it (people.gd), blackjack.gd deals.
+	m.prop("poker:poker", TABLE_AT, 0.94, 20, self)
+	m.solid(TABLE_AT + Vector3(0, 0.4, 0), Vector3(1.5, 0.8, 1.5))
+	for i in 2:
+		var an: float = [-0.62, 4.5][i]
+		m.prop("chips:chips", TABLE_AT + Vector3(cos(an) * 0.52, 0.782, sin(an) * 0.52), 1.0, i * 130, self)
 	for i in 3:
-		var an: float = [0.5, 2.2, 4.0][i]
-		m.prop("chips:chips", CARDS_AT + Vector3(cos(an) * 0.40, 0.782, sin(an) * 0.40), 1.0, i * 130, self)
-	for i in 4:
-		var an: float = [0.35, 1.95, 3.35, 5.0][i]
-		var at := CARDS_AT + Vector3(cos(an) * 1.0, 0, sin(an) * 0.98)
-		if at.z > Z1 + 0.25:
-			m.prop("cstool:cstool", at, 0.86, i * 77, self)
-	m.prop("ashtray2", CARDS_AT + Vector3(0.05, 0.782, 0.12), 1.0, 40, self)
-	m.prop("bottles:B9", CARDS_AT + Vector3(-0.52, 0.782, -0.18), 0.95, 10, self)
-	m.prop("shot", CARDS_AT + Vector3(0.40, 0.782, -0.30), 1.0, 0, self)
+		var an: float = [0.15, 1.57, 3.0][i]
+		m.prop("cstool:cstool", TABLE_AT + Vector3(cos(an) * 1.0, 0, sin(an) * 0.98), 0.86, i * 77, self)
+	m.prop("ashtray2", TABLE_AT + Vector3(-0.56, 0.782, 0.14), 1.0, 40, self)
+	m.prop("bottles:B9", TABLE_AT + Vector3(-0.60, 0.782, -0.16), 0.95, 10, self)
+	m.prop("shot", TABLE_AT + Vector3(0.58, 0.782, 0.12), 1.0, 0, self)
 	# a record player on a barrel
 	m.prop("wine_barrel_01", Vector3(5.95, 0, -2.02), 0.95, 0, self)
 	m.prop("gramophone:gramophone", Vector3(5.95, 0.796, -2.02), 1.0, -140, self) # on the lid of the barrel

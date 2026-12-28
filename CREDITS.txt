@@ -127,6 +127,8 @@ v1:
     THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   Tarot cards by Pamela Colman Smith, 1909 (public domain), scans from the Internet Archive
     https://archive.org/details/rider-waite-small-jpeg
+  Playing cards (blackjack): vector playing cards by Byron Knoll (public domain)
+    https://github.com/notpeter/Vector-Playing-Cards   (tools/cards.py builds assets/tex/cards.png)
 
 Posters (public domain, images CC0 from the Art Institute of Chicago):
   Henri de Toulouse-Lautrec: Aristide Bruant, 1893; Moulin Rouge, La Goulue, 1891; Jane Avril, 1893

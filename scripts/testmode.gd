@@ -120,12 +120,12 @@ func open_page(p: String) -> void:
 				add("Night %d" % n, go_night.bind(n), false)
 			add("Next night", func(): go_night(g.night + 1), false)
 			add("Open still + table", func():
-				for x in ["still", "table"]:
+				for x in ["still", "table", "cards"]:
 					if not g.uncovered.has(x): g.uncovered.append(x))
 			for e in Rules.EVENTS:
 				add("Event: " + Rules.EVENTS[e][0].to_lower(), func(): g.event = e)
 		"Go to":
-			var spots := { "Vince": [m.BAR_SPOT, -PI / 2], "Big machine": [Vector3(0, 0.02, 0.35 + m.DEEP), 0.0], "Fortune teller": [Vector3(0.05, 0.02, -4.42), PI / 2], "Roulette": [Casino.WHEEL_AT + Vector3(-0.95, 0.02, 0), -PI / 2],
+			var spots := { "Vince": [m.BAR_SPOT, -PI / 2], "Big machine": [Vector3(0, 0.02, 0.35 + m.DEEP), 0.0], "Fortune teller": [Vector3(0.05, 0.02, -4.42), PI / 2], "Card table": [Casino.TABLE_AT + Vector3(0.1, 0.02, 1.4), 0.05], "Roulette": [Casino.WHEEL_AT + Vector3(-0.95, 0.02, 0), -PI / 2],
 				"Still": [Vector3(3.55, 0.62, 4.2), -2.4], "Guest": [Vector3(0.9, 0.02, 4.0), -2.0] }
 			for s in spots:
 				add(s, go.bind(spots[s][0], spots[s][1]), false)
@@ -207,8 +207,10 @@ func go_night(n: int) -> void:
 	m.g.night = n
 	if n >= 2 and not m.g.uncovered.has("still"):
 		m.g.uncovered.append("still")
-	if n >= 3 and not m.g.uncovered.has("table"):
+	if n >= 2 and not m.g.uncovered.has("table"):
 		m.g.uncovered.append("table")
+	if n >= 3 and not m.g.uncovered.has("cards"):
+		m.g.uncovered.append("cards")
 	m.next_night()
 
 ## A picture and all numbers in one folder, so a bug can be sent to somebody.

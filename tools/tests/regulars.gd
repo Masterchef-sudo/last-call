@@ -15,6 +15,7 @@ func _ready() -> void:
 		elif not m.busy: break
 		await w(0.1)
 	var seen := {}
+	m.g.uncovered.append("cards") # the pilot only sits at an open card table
 	for n in range(1, 40):
 		m.g.night = n
 		m.people.tonight()
@@ -31,7 +32,7 @@ func _ready() -> void:
 		p.visible = true
 		p.get_meta("hot").area.collision_layer = 1
 		p.next_drink = 0.1
-	var from := { "p_wood": Vector3(3.9, 0.62, 1.6), "p_fisher": Vector3(0.1, 0.02, 1.5), "p_vest": Vector3(4.3, 0.62, 2.9), "p_lady": Vector3(4.3, 0.62, 3.9), "p_pilot": Vector3(4.0, 0.02, -4.5), "p_party": Vector3(1.9, 0.02, -2.2), "p_dealer": Vector3(4.2, 0.02, -4.6) }
+	var from := { "p_wood": Vector3(3.9, 0.62, 1.6), "p_fisher": Vector3(0.1, 0.02, 1.5), "p_vest": Vector3(4.3, 0.62, 2.9), "p_lady": Vector3(4.3, 0.62, 3.9), "p_pilot": Vector3(0.2, 0.02, -3.47), "p_party": Vector3(3.7, 0.02, -4.55), "p_dealer": Vector3(2.75, 0.02, -2.5) }
 	for id in from:
 		var p = m.people.all[id]
 		m.player.place(from[id], 0.0)

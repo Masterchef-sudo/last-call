@@ -61,7 +61,7 @@ const TRINKETS := {
 	"medkit": ["FIRST AID BOX", "Stops you passing out once. Now: glass -3", 0],
 	"chest": ["SMALL CHEST", "+35% money every night", 0],
 	"book": ["TAX BOOK", "Debt -20%", 1],
-	"elephant": ["LUCKY ELEPHANT", "Roulette: get back 30% of a loss", 0],
+	"elephant": ["LUCKY ELEPHANT", "Tables: get back 30% of a loss", 0],
 	"stallion": ["WHITE HORSE", "2 lines in one spin: x2", 1],
 }
 ## Two things that belong together. Combos MULTIPLY the win, everything else only adds.
@@ -96,7 +96,7 @@ const EVENTS := {
 	"sale": ["BIG SALE", "items -50%", 1],
 	"bday": ["VINCE'S BIRTHDAY", "debt -15%", 2],
 	"ducks": ["DUCK SEASON", "more ducks", 3],
-	"table": ["BIG TABLE", "roulette: bigger bets, +3 spins", 3],
+	"table": ["BIG TABLE", "tables: bigger bets, +3 spins and hands", 3],
 	"moon": ["FULL MOON", "moonshine 3x faster", 2],
 }
 ## Dares: [text, first night]
@@ -188,7 +188,7 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "blessed"]
+const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "asc", "perks", "kit", "event", "past_events", "dare", "dare_done", "dare_n", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "guest", "guests_seen", "bet", "used", "smokes_tonight", "dry", "deed_done", "streak", "cigar_used", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "blessed"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
 var fed := 0
@@ -216,6 +216,11 @@ var hike := 0.0
 var opened := {}
 var ledger: Array = []
 var uncovered: Array = []
+var hands := 0 # blackjack hands left tonight
+var shoe: Array = []
+var bj_bet := 0.0
+var bj_you: Array = []
+var bj_dealer: Array = []
 var guest := {}
 var guests_seen: Array = []
 var bet := {}
@@ -289,6 +294,8 @@ func restore(d: Dictionary) -> void:
 			bottles[i] = [int(bottles[i]), 0]
 	if not d.has("uncovered"):
 		uncovered = ["still", "table"]
+	if not d.has("hands"):
+		hands = 5
 	if grid.size() < COLS:
 		grid = FIRST.duplicate(true)
 
@@ -362,10 +369,126 @@ func add_mult(x: float) -> void:
 	next_mult = minf(MAX_MULT, next_mult + x)
 
 func roulette_open() -> bool:
-	return (night >= 3 and uncovered.has("table")) or kit == "gambler"
+	return (night >= 2 and uncovered.has("table")) or kit == "gambler"
+
+func cards_open() -> bool:
+	return night >= 3 and uncovered.has("cards")
 
 func table_max() -> float:
 	return maxf(10, floorf(debt_for(night) * (1.0 if event == "table" else 0.5)))
+
+# ---------------------------------------------------------------- blackjack
+## A card is 0..51: suit * 13 + rank, rank 0 = ace ... 12 = king.
+## The dealer draws to 17 and stands on every 17. Blackjack pays 3 to 2. No split: Hit, Stand, Double.
+
+## [total, soft]. Soft: one ace counts as 11.
+static func bj_total(c: Array) -> Array:
+	var t := 0
+	var aces := false
+	for k in c:
+		var r: int = int(k) % 13
+		t += 10 if r >= 9 else r + 1
+		aces = aces or r == 0
+	var soft := aces and t + 10 <= 21
+	return [t + (10 if soft else 0), soft]
+
+static func bj_natural(c: Array) -> bool:
+	return c.size() == 2 and bj_total(c)[0] == 21
+
+## What comes back for every 1 you bet: 0 lost, 1 your money, 2 won, 2.5 blackjack.
+static func bj_back(you: Array, dealer: Array) -> float:
+	var y: int = bj_total(you)[0]
+	var d: int = bj_total(dealer)[0]
+	if y > 21:
+		return 0.0
+	if bj_natural(you):
+		return 1.0 if bj_natural(dealer) else 2.5
+	if bj_natural(dealer):
+		return 0.0
+	if d > 21 or y > d:
+		return 2.0
+	return 1.0 if y == d else 0.0
+
+func bj_draw() -> int:
+	if shoe.is_empty():
+		for i in 52:
+			if not bj_you.has(i) and not bj_dealer.has(i):
+				shoe.append(i)
+		for i in range(shoe.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var k = shoe[i]
+			shoe[i] = shoe[j]
+			shoe[j] = k
+	return shoe.pop_back()
+
+## Cards on the table and the money still on them.
+func bj_live() -> bool:
+	return bj_bet > 0
+
+## The most for one hand: half of what the roulette takes. More made the game too easy for the bots.
+func bj_max() -> float:
+	return maxf(10, floorf(table_max() * 0.5))
+
+func bj_deal(bet: float) -> bool:
+	bet = floorf(minf(bet, minf(cash, bj_max())))
+	if bj_live() or hands <= 0 or bet <= 0 or passed:
+		return false
+	cash -= bet
+	bj_bet = bet
+	hands -= 1
+	bj_you = []
+	bj_dealer = []
+	if shoe.size() < 15: # a fresh deck before it runs low
+		shoe = []
+	for i in 2:
+		bj_you.append(bj_draw())
+		bj_dealer.append(bj_draw())
+	return true
+
+## True when there is nothing left for you to decide.
+func bj_over() -> bool:
+	return bj_total(bj_you)[0] >= 21 or bj_natural(bj_dealer)
+
+func bj_hit() -> void:
+	if bj_live() and not bj_over():
+		bj_you.append(bj_draw())
+
+func bj_can_double() -> bool:
+	return bj_live() and bj_you.size() == 2 and not bj_over() and cash >= bj_bet
+
+## Double: the same money again, one card, then the dealer.
+func bj_double() -> bool:
+	if not bj_can_double():
+		return false
+	cash -= bj_bet
+	bj_bet *= 2
+	bj_you.append(bj_draw())
+	return true
+
+func bj_dealer_play() -> void:
+	if bj_total(bj_you)[0] > 21 or bj_natural(bj_you):
+		return
+	while bj_total(bj_dealer)[0] < 17:
+		bj_dealer.append(bj_draw())
+
+## Pays. The cards stay where they are until the next deal.
+func bj_end() -> Dictionary:
+	var bet := bj_bet
+	if bet <= 0:
+		return {}
+	var back := floorf(bet * bj_back(bj_you, bj_dealer))
+	var eleph := floorf(bet * 0.3) if back <= 0 and has("elephant") else 0.0
+	cash += back + eleph
+	total_won += maxf(0.0, back - bet)
+	bj_bet = 0.0
+	return { "bet": bet, "back": back, "elephant": eleph }
+
+## Leaving the table or closing the game in the middle of a hand: you stand.
+func bj_finish() -> Dictionary:
+	if not bj_live():
+		return {}
+	bj_dealer_play()
+	return bj_end()
 
 static func bet_wins(spot: String, n: int) -> bool:
 	if spot.is_valid_int():
@@ -483,6 +606,10 @@ func start_night() -> void:
 	bet = {}
 	used = 0
 	balls = 5 + (3 if event == "table" else 0)
+	hands = 5 + (3 if event == "table" else 0)
+	bj_bet = 0.0
+	bj_you = []
+	bj_dealer = []
 	drip = 0.0
 	rerolls = 0
 	restock()

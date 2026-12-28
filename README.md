@@ -11,8 +11,8 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 ## The game
 
 - Spin a 5-reel slot machine and pay your debt every night, for five nights
-- Drink, smoke, make moonshine and play roulette
-- A casino hall behind the machine: pool for money, old one-coin slots and a fortune teller
+- The casino opens one table at a time: the machine, then roulette, then blackjack. A fortune teller waits in the hall
+- Drink, smoke and make moonshine. It all fills one glass: when it is full, the night is over
 - 33 items, 6 characters, 24 achievements, small bonus goals and special nights
 - 17 combos: two items that belong together multiply your wins
 - Upgrade the machine: more lines, bigger wins. Go double or nothing, chase the jackpot
@@ -26,7 +26,7 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 |---|---|
 | ![Slot machine with a combo](docs/1.jpg) | ![The bar and the things for sale](docs/2.jpg) |
 | ![The street outside](docs/4.jpg) | ![Roulette](docs/3.jpg) |
-| ![The casino hall](docs/5.jpg) | ![Pool for money](docs/6.jpg) |
+| ![The casino hall](docs/5.jpg) | ![Blackjack](docs/6.jpg) |
 
 Only play money. Contains alcohol, tobacco and simulated gambling.
 
@@ -62,8 +62,8 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | `scripts/main.gd` | the bar, input and the flow of a night |
 | `scripts/reel.gd` | one reel of the slot machine |
 | `scripts/roulette.gd` | the roulette table |
-| `scripts/casino.gd`, `scripts/pool.gd`, `scripts/coins.gd` | the casino hall, the pool table, the rules of the old slots |
-| `scripts/oldslot.gd`, `scripts/seer.gd`, `scripts/toss.gd` | an old slot you sit at, the fortune teller, throwing a coin |
+| `scripts/casino.gd`, `scripts/blackjack.gd` | the casino hall, the card table |
+| `scripts/seer.gd`, `scripts/toss.gd` | the fortune teller, throwing a coin |
 | `scripts/me.gd`, `scripts/limb.gd` | your body and hands, the arm solver |
 | `scripts/people.gd`, `scripts/patron.gd` | the regulars: who is here tonight, how they sit, drink, look and clap |
 | `scripts/tray.gd` | the coin tray under the machine |

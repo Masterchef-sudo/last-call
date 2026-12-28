@@ -7,9 +7,9 @@ Atbildes lietotajam: latviski, isi, vienkarsi. Speles teksti: angliski, isi, vie
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call`. Jaunakais: `Last Call_v2.exe`. Katra versija savs fails |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call`. Jaunakais: `Last Call_v2.2.exe`. Katra versija savs fails |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Jaunakais kods | zars `v2` = v1 (rokas, zilniece, Test mode) + 0.14 (maksasana, darijums, nakts gramata). `main` vel ir 0.11 |
+| Jaunakais kods | zars `casino/rc3` (2.2). `v2` neaiztikt un neko tur nesapludinat bez atlaujas |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 
 Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos nelieto).
@@ -17,7 +17,8 @@ Dzinejs: Godot 4.5.1. Kods: `scripts/`. Paligriki: `tools/` (speles exe tos neli
 ## Ideja
 
 Tumss pubs. Tu esi parada zurkai Vince. Griez 5 rullu automatu un katru nakti samaksa paradu.
-Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. Pec 5. nakts nebeidzas.
+Dzer, smeke, taisi kandzu, spele ruleti un blekdzeku, perc mantas ar sinergijam. Pec 5. nakts nebeidzas.
+GALVENAIS IR KAZINO: ar to japrogrese. Galdi atveras pa vienam: automats 1., rulete 2., blekdzeks 3. nakti.
 
 ## Kas patik
 
@@ -146,7 +147,7 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Pirms bildem vai testa: `godot --headless --path . --import`
 - Bildem vajag Vulkan: `apt-get install mesa-vulkan-drivers`, citadi izskats nav ists
 - Bildes: `tools/tests/shots.sh <projekts> <body.gd> <mape>` (paraugs `shots_body.gd`). 6 bildes = 5-10 min. Viens renders reize
-- Izspele: `tools/tests/play.sh <projekts> playtest` (7 naktis, 1 min); ari `hall_test`, `testmode_test`, `continue`, `items`, `pool_sim`; pele un Esc: `mouse.gd`
+- Izspele: `tools/tests/play.sh <projekts> playtest` (7 naktis, 1 min); ari `hall_test`, `testmode_test`, `continue`, `items`, `glass`, `blackjack`, `cards_rules` (bez grafikas, ar -s); pele un Esc: `mouse.gd`
 - Pirms eksporta izdzes `test.gd` un `test.tscn`
 - Kad labojumi gatavi: palaid 1 apaksagentu, kas parbauda speli un NEKO NEMAINA, lai atdod kludu sarakstu. Izlabo, parbaudi velreiz
 
@@ -164,8 +165,6 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 
 ## Idejas pec 0.12
 
-- Pika galds un arkades zale ir tikai dekoracija
-- Pie biljarda roku vel nav (kermenis tur paslepts)
 
 ## 2.1 RC1 (28.12., zars `godot-mcp`)
 - Zinas pie automata stav zem pogam, skaitli iet istajos ekrana sturos (4:3, 21:9), izvelnes laika skaitlus neredz
@@ -180,3 +179,15 @@ Dzer, smeke, taisi kandzu, spele ruleti un biljardu, perc mantas ar sinergijam. 
 - Svešie zīmoli nost: `tools/labels.py` maina etiķeti bildē UN .glb failā (degvīns, mūzikas automāts, cigārs)
 - Vieta exe failā: arcade1 un g_bones reljefa kartes ir 256 px
 - Bildēm ātrāk ir viena dzīva spēle (MCP), nevis `shots.sh`: katrs jauns starts bez videokartes ir 4-8 min
+
+## 2.2 (29.12., zars `casino/rc3`)
+
+- Zurkas: 3+ blakus strada jebkura vieta (no kreisas zog 30%)
+- Zilniece: kartis paliek, lidz noklikskini. Patafons stav uz mucas
+- Ara: biljards, 3 mazie automati, arkades kastes. Vecas sadalas augstak par tiem vairs neder
+- Health + Drunk = viena glaze (14, nakti iztuksojas 8). Pilna = atslegsies, nakts beigta, japarekinas ar Vinsu
+- Roka pie sviras tur bumbu no augsas
+- Blekdzeks zales vida (`blackjack.gd`, noteikumi `rules.gd` bj_*): Hit/Stand/Double, dileris stav uz 17, 3:2, 5 rokas nakti,
+  likme lidz 25% no parada (ar 50% spele botiem kluva par ~10% vieglaka)
+- Gaida lietotaja izveli: Vinsa modelis (3 varianti), mazo automatu vieta (A skrejiens / B rats / C nekas)
+- Jauns Godot projekta atverums: pec jauna `class_name` vajag `godot --headless --path . --editor --quit`, citadi testi neredz klasi

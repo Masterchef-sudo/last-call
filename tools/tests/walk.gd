@@ -38,6 +38,18 @@ func _ready() -> void:
 	var held := []
 	var secs := 0.0
 	var yaw := 0.0
+	# the lane between the booths to the still, the clock and the jukebox is narrow: once there and once back on foot,
+	# then the random walk begins at its end (with some seeds it never finds the lane by itself)
+	var lane := []
+	await w(3.0) # the first steps of a new game are shown to you
+	for d in [PI, 0.0, PI]:
+		if lane.is_empty(): m.player.place(Vector3(4.1, 0.05, 2.0), d)
+		m.player.yaw = d
+		press_key(KEY_W, true)
+		await w(2.0)
+		press_key(KEY_W, false)
+		lane.append(snappedf(m.player.global_position.z, 0.1))
+	ok("the lane to the corner is open, there and back", lane[0] > 4.2 and lane[1] < 2.0 and lane[2] > 4.2, lane)
 	while secs < mins * 60.0:
 		# mostly towards places where nobody was yet
 		var best := 1e9

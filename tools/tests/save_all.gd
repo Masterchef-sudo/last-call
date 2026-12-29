@@ -449,11 +449,11 @@ func paying() -> void:
 		m.pay()
 		await asked("PAY")
 		ok("no second bet with him", not options().any(func(x): return "BET" in x), options())
+		var tip: float = roundf(g.spins * maxf(2.0 * 2.1, 0.03 * g.debt_for(2)))
 		await answer("GO HOME")
 		await until(func():
 			if m.hud.speech.visible and m.hud.waiting: m.hud.click(); m.hud.click()
 			return m.picking, 30.0)
-		var tip: float = roundf(g.spins * maxf(2.0 * 2.1, 0.03 * g.debt_for(2)))
 		ok("Vince's bet %s" % ("won: nothing is taken" if rich else "lost: half is gone"), absf(g.cash - ((g.opened.owed * 3.0 + tip) if rich else 50.0 + tip)) <= 1.0 and g.pledge_won == rich, [g.cash, tip, g.pledge_won])
 		a = state(g)
 		await close()

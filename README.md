@@ -11,14 +11,14 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 ## The game
 
 - Spin a 5-reel slot machine and pay your debt every night, for five nights
-- The casino opens one table at a time: the machine, then roulette, then blackjack. The first win at a table brings extra spins, and your "next win" bonus works there too
+- The casino opens one table at a time: the machine, then roulette, then blackjack. The first real win at a table brings extra spins, and your "next win" bonus works there too
 - Between two nights the fortune teller lays three cards. You take one, and it is the rule of the night
 - Drink, smoke and make moonshine. It all fills one glass: the fuller it is, the bigger you win. When it is full, the night is over
 - 33 items, 6 characters, 21 achievements
 - 17 combos: two items that belong together multiply your wins
 - Upgrade the machine: more lines, bigger wins. Go double or nothing, chase the jackpot
 - Carry moonshine around the bar: drink it, pour it into the machine, or put Vince to sleep
-- Paid already? Vince bets that you can not show him three times the money when the night ends
+- Paid already? Vince bets that you cannot show him three times the money when the night ends
 - Four people with one job each: the dealer, the lender, the gambler and the smuggler
 - Pay five nights in a row to get a key. Five keys and the bar is yours
 - New characters and upgrades open when you reach a new best night

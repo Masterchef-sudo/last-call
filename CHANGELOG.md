@@ -5,11 +5,11 @@
 The casino is now the centre of the rules, not only of the room. 2.2 stays as it was, on its own branch and in its own file.
 
 ### The casino
-- **Tables pay in spins.** The first win of the night at the roulette and at the card table brings +2 spins for the machine (with the middle chip or a bigger one). Gold words on the felt say so, and go dark when the spins are taken.
+- **Tables pay in spins.** The first win of the night at the roulette and at the card table brings +2 spins for the machine (with the middle chip or a bigger one). Gold words on the felt say how much you must bet, and go dark when the spins are taken.
 - **"Next win +3x" works everywhere.** The bonus from vodka, moonshine and cards also multiplies a win at a table.
 - **The house gets braver.** The roulette takes half of the debt on nights 2 and 3, all of it on nights 4 and 5, and everything you own after night 5. The card table takes half of that. A blackboard at the entrance shows tonight's limits.
 - **Short of money?** The game now tells you that the tables are open ("One red pays it"), and the till has a button TO THE TABLE.
-- **Vince's bet.** You have paid and there are spins left: show him three times the money when you go home and you start tomorrow with +3 spins. If not, he takes half.
+- **Vince's bet**, from night 2. You have paid and there are spins left: show him three times the money when you go home and you start tomorrow with +3 spins. If not, he takes half.
 - Tomorrow's debt stands under your money as soon as you are safe tonight. Going home early is worth 3% of the debt for every spin you leave.
 
 ### One card between two nights
@@ -18,11 +18,14 @@ The casino is now the centre of the rules, not only of the room. 2.2 stays as it
 - The night begins where you stand: in the casino.
 
 ### People
-- Four people instead of fourteen. Everybody has one job and his own place: the DEALER, the LENDER, the GAMBLER (bets that you can not do something) and the SMUGGLER (one closed box a night). One deal a night each, nobody walks away while you play.
+- Four people instead of fourteen. Everybody has one job and his own place: the DEALER, the SMUGGLER (one closed box a night, from night 2), the LENDER (from night 3) and the GAMBLER (bets that you cannot do something, from night 4). One deal a night each, nobody walks away while you play. The night card says who is new.
+- The Gambler never sells a bet that cannot be won any more, and small change on a table does not count for it.
+- The character you can play called "The Gambler" is now "The High Roller", so there are not two of them.
 
 ### One glass
 - Everything you drink or smoke fills the glass, and the glass now says what it does: "9 / 14  wins +45%".
 - The still opens on night 4, so night 4 has something new. A bottle has three uses instead of five.
+- Your next win is full at x6. The bar tells you, and does not sell you another vodka for nothing.
 - The double picture starts at glass 8, is half as strong, and almost disappears while you sit at the machine or a table.
 
 ### The machine
@@ -31,6 +34,7 @@ The casino is now the centre of the rules, not only of the room. 2.2 stays as it
 - A click or Space hurries everything: lines, combos, counting, the roulette ball.
 - What a win brings over the limit of the night goes into the jackpot and is not lost. The limits are twice as high.
 - At the roulette the number comes at once when the ball lies still. In 2.2 you waited 2.2 seconds for it.
+- Your smokes were three rectangles drawn in code. Now it is a picture of the pack from the bar with a number.
 
 ### Sound
 - Five clear knocks for five drums, a heavier last one. Wins in steps: small is quiet, huge has a low hit and more coins.
@@ -39,7 +43,8 @@ The casino is now the centre of the rules, not only of the room. 2.2 stays as it
 - Winning the game no longer plays the sound of falling down.
 
 ### Balance (bots, see `docs/TESTS_2.3.md`)
-- Items follow the debt. In 2.2 they cost almost nothing from night 4.
+- The debts are 16, 220, 2000, 17000 and 160000 (were 16, 190, 1700, 15000, 150000), because the tables now help you more.
+- Items follow the debt, and drinks a little too. In 2.2 they cost almost nothing from night 4.
 - Money instead of the free item: 10% of the next debt (was 20%, which was always the best choice).
 - LUCKY ELEPHANT pays only when the whole ball loses. In 2.2 a chip on all 37 numbers could not lose.
 - Vince makes his deal at any glass.
@@ -52,9 +57,10 @@ The casino is now the centre of the rules, not only of the room. 2.2 stays as it
 - Moonshine could end the night without a warning.
 - Passing out could be undone by closing the game. Quit and Continue gave the small rat's money again.
 - The game lowered your graphics setting at every start on slower screens.
-- PLAY now says that your old game will be gone.
-- Old words "Health" and "Drunk" are gone. $1000M is $1.00B.
-- About 100 MB less graphics memory: people and hands are compressed now.
+- PLAY asks once before your old game is gone.
+- From night 5 the button that ends the whole game is called LEAVE FOR GOOD. In 2.2 it had the same words as going home for the night.
+- Old words "Health" and "Drunk" are gone. $1000M is $1.00B. One way to write a bonus: x4.
+- Textures of people and hands take 19 MB instead of 124 MB of graphics memory (calculated from the files, not measured on a graphics card).
 
 ### Removed, and why
 - 7 guests and 3 regulars: statues with one-line jokes, two rooms away from the game.

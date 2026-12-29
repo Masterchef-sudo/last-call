@@ -24,9 +24,9 @@ GALVENAIS IR KAZINO: ar to japrogrese.
 | Nakts | Kas jauns |
 |---|---|
 | 1 | automats, bars, mantas |
-| 2 | rulete (limits 50% parada), zilnieces karts, aizdeveja, spelmane, kontrabandists |
-| 3 | blekdzeks (25%) |
-| 4 | kandzas aparats, galdi nem dubulti (100% / 50%) |
+| 2 | rulete (limits 50% parada), zilnieces karts, kontrabandists, Vinsa deribas |
+| 3 | blekdzeks (25%), aizdeveja |
+| 4 | kandzas aparats, galdi nem dubulti (100% / 50%), spelmane |
 | 5 | CROWN, atslega |
 | 6+ | galdiem nav limita, parads aug atrak |
 
@@ -50,7 +50,7 @@ Viens noteikums dzerieniem un smekem: viss lejas viena glaze. Jo pilnaka, jo lie
 ## Gaida lietotaja izveli
 
 - **Vinsa modelis**: jaunu nelikt bez vina izveles (ieprieksejie 3 varianti nepatika)
-- 28 vecam skanam (0.6) nav atrodams avots, saraksts `docs/TESTS_2.3.md`. Pirms Steam atrast vai nomainit
+- Dalai veco skanu (kops 0.6) nav pierakstita avota lapa, saraksts `CREDITS.txt` pie "Open question". Pirms Steam atrast vai nomainit
 
 ## 2.3 (29.12., zars `casino/rc4`)
 
@@ -60,6 +60,7 @@ Komanda: dizains, kods, QA, vizualais, audio, ekonomika, GitHub izpete, neatkari
 - "SO CLOSE" bija 97% zaudejumu. Tagad tikai BAR, 7 un kronis (`near_big()`)
 - 59% griezienu notika, kad parads jau samaksats. Tapec: rits parads zem naudas, Vinsa deribas (`pledge`), galdi dod griezienus
 - Mantas no 4. nakts maksaja 0.1% parada. Tagad cena iet lidzi paradam (`item_scale()`)
+- Kritikis: ekrana noteikumiem jabut istajiem. Mazais zetons nedod griezienus un neskaitas deribas, tapec videjais ir izvelets jau sakuma un summa ir uzrakstita
 - ELEPHANT ar zetonu uz visiem 37 skaitliem nevareja zaudet
 
 Kur kas ir koda:
@@ -84,6 +85,7 @@ Kur kas ir koda:
 - Boti: `godot --headless --path . -s res://scripts/sim.gd -- <skill|tables|cards|pledge|runs|items|combos|endless> 0 1`. Bez argumentiem tikai pasaka, ka lietot
 - Bildes: `tools/tests/shots.sh`. Bez videokartes pirma bilde pec 6 min, tad 1 min katra, vajag ap 5 GB atminas. Viens renders reize
 - Programmatiska Vulkan bildes ReflectionProbe var but melns: tas ir datora, ne speles vaina
+- Wine darbojas tikai ar tiru vidi: `env -i PATH=/usr/bin:/bin HOME=... WINEPREFIX=... wine exe --headless`
 - Skanas neviens AI nav dzirdejis, tikai merijis
 
 ## Eksports

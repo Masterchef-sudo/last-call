@@ -59,7 +59,7 @@ const TRINKETS := {
 	"cheat": ["CHEAT CODE", "Every 3rd spin wins", 2],
 	"pot": ["SECOND POT", "Moonshine 2x faster, 2 more bottles", 0],
 	"can": ["JERRYCAN", "+1 bottle of moonshine every night", 0],
-	"apple": ["AN APPLE", "Your glass empties more every night. Empty glass: first win +2x", 0],
+	"apple": ["AN APPLE", "Glass -3 more every night. Empty glass: first win +2x", 0],
 	"medkit": ["FIRST AID BOX", "Stops you passing out once. Now: glass -3", 0],
 	"chest": ["SMALL CHEST", "+35% money every night", 0],
 	"book": ["TAX BOOK", "Debt -20%", 1],
@@ -373,9 +373,10 @@ func pay_scale() -> float:
 func night_scale() -> float:
 	return pow(2.1, night - 1)
 
-func debt_for(n: int) -> float:
+## `book`: with the TAX BOOK. The limits of the house do not care about it, or the item would hurt you in secret.
+func debt_for(n: int, book := true) -> float:
 	var d: float = DEBTS[n - 1] if n <= DEBTS.size() else DEBTS[-1] * pow(END_A, n - DEBTS.size()) * pow(END_B, pow(n - DEBTS.size(), 2))
-	return roundf((d * (1.25 if asc >= 1 else 1.0) * (0.8 if has("book") else 1.0) * (1.25 if kit == "nephew" else 1.0)))
+	return roundf((d * (1.25 if asc >= 1 else 1.0) * (0.8 if book and has("book") else 1.0) * (1.25 if kit == "nephew" else 1.0)))
 
 ## The same drink costs more every time you order it on the same night.
 func price(k: String) -> float:
@@ -386,7 +387,7 @@ func price(k: String) -> float:
 func limit() -> float:
 	if night > LIMIT.size():
 		return INF
-	return floorf(debt_for(night) * LIMIT[night - 1] * (1.0 + 0.25 * perk("limit")))
+	return floorf(debt_for(night, false) * LIMIT[night - 1] * (1.0 + 0.25 * perk("limit")))
 
 ## Multipliers add up. They do not multiply each other.
 func add_mult(x: float) -> void:
@@ -402,7 +403,7 @@ func cards_open() -> bool:
 ## What the roulette takes on one spin. The house gets braver: half the debt, from night 4 all of it,
 ## and after night 5 everything you own.
 func table_max() -> float:
-	var top := debt_for(night) * (0.5 if night < 4 else 1.0) * (2.0 if event == "fortune" else 1.0)
+	var top := debt_for(night, false) * (0.5 if night < 4 else 1.0) * (2.0 if event == "fortune" else 1.0)
 	if night > LAST_NIGHT:
 		top = maxf(top, cash + staked + bj_bet)
 	return maxf(10, floorf(top))
@@ -427,7 +428,7 @@ func bj_chip(i: int) -> float:
 func table_bonus(profit: float) -> float:
 	if profit <= 0.0 or next_mult <= 1.0:
 		return 0.0
-	return floorf(minf(profit * (next_mult - 1.0), debt_for(night) * LIMIT[mini(night, LIMIT.size()) - 1]))
+	return floorf(minf(profit * (next_mult - 1.0), debt_for(night, false) * LIMIT[mini(night, LIMIT.size()) - 1]))
 
 ## Is there still a table for you tonight?
 func tables_left() -> bool:
@@ -452,7 +453,7 @@ func ball_result(bets: Dictionary, n: int) -> Dictionary:
 			r.back += bets[k] * bet_pays(k)
 	r.profit = r.back - r.all
 	r.bonus = table_bonus(r.profit)
-	r.elephant = floorf((r.all - r.stake) * 0.3) if has("elephant") else 0.0
+	r.elephant = floorf(-r.profit * 0.3) if has("elephant") and r.profit < 0.0 else 0.0 # only when the whole ball loses
 	return r
 
 ## Pays it. Called once, when the ball lies still (or when the game closes before that).

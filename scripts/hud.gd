@@ -649,6 +649,8 @@ func next_toast() -> void:
 	toast_waits = true
 	while quiet:
 		await get_tree().process_frame
+		if not is_inside_tree(): # the scene is gone
+			return
 	toast_waits = false
 	var d: Array = Goals.LIST[toasts[0]]
 	toast_box = Control.new()

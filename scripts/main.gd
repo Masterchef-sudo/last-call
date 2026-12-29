@@ -3143,6 +3143,8 @@ func bet_win() -> void:
 func short_text() -> String:
 	var need := g.debt - g.cash
 	var s := "You need %s more. " % Hud.money(need)
+	if g.passed:
+		return s + "You are too drunk to play."
 	if not g.tables_left():
 		return s + "A beer is one more spin."
 	if g.roulette_open() and g.balls > 0 and need <= g.cash and need <= g.table_max():
@@ -3207,6 +3209,7 @@ func smoke(c: int) -> void:
 	stop_fx()
 	await wait(0.15)
 	await resolve(c)
+	keep_run()
 
 func await_guard(msg: String) -> bool:
 	hud.tip("NO", msg)
@@ -3608,9 +3611,9 @@ func pay() -> void:
 			if g.deals == 0 and g.night < Rules.LAST_NIGHT and g.cash < floorf(g.debt * 0.5) and g.can_give_blood():
 				txt += " With %s Vince would make a deal." % Hud.money(floorf(g.debt * 0.5))
 		elif g.cash < g.debt:
-			txt = "You can pay a part now. Rats can not steal it from here."
+			txt = "You can pay a part now. Rats can not steal it from here." if g.cash > 1 else "You have nothing to pay with yet."
 		var r := await hud.ask("PAY", txt, opts)
-		if r == 0:
+		if r <= 0 or r >= opts.size():
 			busy = false
 			return
 		if broke:
@@ -3798,7 +3801,7 @@ func pick_trinket() -> void:
 	add_child(gift_root)
 	gift_l = omni(Vector3(-1.45, 1.62, 0.12), Color(1.0, 0.80, 0.45), 0.0, 1.7)
 	var of := g.gifts
-	var gap := 0.5 if of.size() < 4 else 0.36
+	var gap: float = { 4: 0.36, 5: 0.30 }.get(of.size(), 0.5)
 	for o in of:
 		var n := stand(prop(PROP[o][0], Vector3(-1.76, 1.06, z), PROP[o][1] * 1.25, 70), 0.33)
 		n.reparent(gift_root)
@@ -4015,7 +4018,7 @@ func finish(a: String, b: String, tipline := "", won := false) -> void:
 			hud.put(l, Rect2(x[1], y, x[2], 17), u, x[4])
 		y += 17
 	y = maxi(y + 10, 158)
-	for x in [["Best spin %s.   %d spins, %d drinks, %d smokes" % [Hud.money(g.stats.best), g.stats.spins, g.stats.drinks, g.stats.smokes], 12, Hud.FADED, 20], ["+%d cheese for upgrades" % run_cheese, 13, Hud.GOLD, 20], [news, 12, Hud.CREAM, 18 if news != "" else 0], [tipline, 13, Hud.CREAM, 36]]:
+	for x in [["Best spin %s.   %d spins, %d drinks, %d smokes" % [Hud.money(g.stats.best), g.stats.spins, g.stats.drinks, g.stats.smokes], 12, Hud.FADED, 20], ["+%d cheese for upgrades" % run_cheese, 13, Hud.GOLD, 20], [news, 12, Hud.CREAM, 18 * ceili(news.length() / 62.0)], [tipline, 13, Hud.CREAM, 36]]:
 		var l := hud.label(x[1], x[2])
 		l.text = x[0]
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

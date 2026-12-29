@@ -33,20 +33,6 @@ They were changed for the game: new colours, new signs, new poses, some parts re
     https://sketchfab.com/3d-models/dcf61f79745b47778ad10aa28199df50
   "Worn Padlock" by Planetrix23 (padlock in the menu)
     https://sketchfab.com/3d-models/d0de22a6f34e4694b089bab2aebd59df
-  "Boss Mafia Man character" by Ghulam.Rasool.Blouch (The Lender)
-    https://sketchfab.com/3d-models/3bdb67fd567546f3bf22ada378fe8356
-  "1970 Gangster Soldier" by rakshaan (The Smuggler)
-    https://sketchfab.com/3d-models/d902a608c8584f32b0fa11b67757ff4a
-  "realistic male face" by FredDrabble (Old Pete)
-    https://sketchfab.com/3d-models/fa1a9ae63b1348109aa4e89852a4e2bb
-  "GART150 Gangster" by rks.sdsk (The Thirsty Man)
-    https://sketchfab.com/3d-models/47987025844b48a6801903ea4b5a17b5
-  "Sitting Skeleton Anim" by aamoreland87 (The Bones)
-    https://sketchfab.com/3d-models/c4c99c66686c4c5889e4e5bc83b08c6c
-  "Plague Mask" by nomthewise (The Doctor)
-    https://sketchfab.com/3d-models/d4d12479b5bb4bfaa72dbcf1955d5eb7
-  "Plague Doctor bust" by DiGelOo (The Collector)
-    https://sketchfab.com/3d-models/5ac4392e306749958b123facc9818d73
   "Facade Skrivanova 8, Brno" by 3dhdscan (houses outside)
     https://sketchfab.com/3d-models/4be117df2df0425e82e8a9ed85a0302d
   "Facade Stankova 3, Brno" by 3dhdscan (houses outside)
@@ -83,12 +69,6 @@ They were changed for the game: new colours, new signs, new poses, some parts re
     https://sketchfab.com/3d-models/2b875c75e4ee429cbf3b0ba9e39188ca
   "Fedora Hat" by alexnoiseless (hat of Vince)
     https://sketchfab.com/3d-models/008a0b9867c241a190eb5941f5b4dffb
-  "Village head" by Paofu (Old Pete)
-    https://sketchfab.com/3d-models/600e821c90e74cc8ae1bb078609327f0
-  "Richard #NatureAndCivChallenge" by lukasartstudio (The Collector)
-    https://sketchfab.com/3d-models/7ef1214b02f44002a198976a4e67d6e8
-  "Character Design - Doctor Plague" by ParacetamolSmile (the doctor)
-    https://sketchfab.com/3d-models/781d981c109c4cd298221a8744fe8aa1
   "Street and City Props Dumpster Traffic Light" by spookyghostboo (street things)
     https://sketchfab.com/3d-models/27a6775c51e44bfda8e1ac8725eb3e9e
   "Fire Hydrant - Game Prop" by tpoveda (hydrant)
@@ -109,7 +89,7 @@ They were changed for the game: new colours, new signs, new poses, some parts re
 v1:
   "Delicious Polish vodka bottle", "Wurlitzer Jukebox 412" and "Cigar and Ashtray": the labels were changed to names made up for this game.
   "Fortune Teller": the doll was taken out, another woman sits there now.
-  Microsoft Rocketbox Avatars (you, the fortune teller, and since v2 the seven regulars and all their
+  Microsoft Rocketbox Avatars (you, the fortune teller, the dealer, the lender, the gambler, the smuggler and all their
   movements, recorded from real people), MIT licence
     https://github.com/microsoft/Microsoft-Rocketbox
     Copyright (c) Microsoft Corporation.
@@ -135,7 +115,7 @@ Posters (public domain, images CC0 from the Art Institute of Chicago):
   Pierre Bonnard: France-Champagne, 1889-91.  Jules Cheret: Palais de Glace, 1891
 
 Music by Kevin MacLeod (incompetech.com), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
-  Tango de Manzana, Spy Groove, Five Card Shuffle, Kool Kats, Danse of Questionable Tuning, No Frills Cumbia, Unity, As I Figure
+  Tango de Manzana, Spy Groove, Five Card Shuffle, Danse of Questionable Tuning, No Frills Cumbia, Unity
   Changed for the game: volume, quiet ends cut, smaller files
 
 Other 3D models, textures and the night sky light: Poly Haven (CC0)
@@ -153,6 +133,8 @@ Pictures on the reels: rendered from 3D models (Sketchfab, Poly Haven); the sun 
   the rat on the glass is Openclipart 313618 (CC0)
 Piano key: "Upright Piano Remeau up close XY - G4", by Sadiquecat, freesound.org/s/794463 (CC0)
 Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
+  2.3: new drum stops, heartbeat, payout, low hit, steps on carpet and the voices behind the hall wall were cut and mixed
+  only from the sounds that are listed here (tools/make_sounds.py)
 0.12 sounds (all CC0, cut and levelled for the game):
   Rain: "Rainy night" by Azrael1905, https://freesound.org/s/652359/
   Coins: "Couple of coins on wood top" by nicoproson, https://freesound.org/s/776504/

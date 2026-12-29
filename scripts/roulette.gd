@@ -16,7 +16,7 @@ var spots := {}
 var bets := {}
 var last := {}
 var stacks: Array = []
-var chip_i := 0
+var chip_i := 1 # the middle one: it is the smallest that brings the two spins
 var ui := HBoxContainer.new()
 var chip_btns: Array = []
 var spin_btn: Button
@@ -187,6 +187,7 @@ func chip(i: int) -> float:
 var rail_l: Label3D
 func rail() -> void:
 	rail_l.visible = m.g.roulette_open()
+	rail_l.text = "FIRST WIN WITH %s: +%d SPINS" % [Hud.money(chip(1)), Rules.TABLE_SPINS]
 	rail_l.modulate = Color(0.30, 0.25, 0.17) if m.g.first_win.has("roulette") else Color(0.95, 0.74, 0.36)
 
 func total() -> float:

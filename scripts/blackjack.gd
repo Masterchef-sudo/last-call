@@ -118,6 +118,7 @@ func _label(at: Vector3) -> Label3D:
 var rail_l: Label3D
 func rail() -> void:
 	rail_l.visible = m.g.cards_open()
+	rail_l.text = "FIRST WIN\nWITH %s\n+%d SPINS" % [Hud.money(m.g.bj_chip(1)), Rules.TABLE_SPINS]
 	rail_l.modulate = Color(0.30, 0.25, 0.17) if m.g.first_win.has("cards") else Color(0.95, 0.74, 0.36)
 
 func refresh() -> void:

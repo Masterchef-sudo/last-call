@@ -15,6 +15,7 @@ var deal: Array = []
 var cards: Array = []
 var up := 0.0 # how far the cards are out
 var busy := false
+var dealing := false # a click makes the cards come faster
 var words: Control # what the three cards do, under them on the screen
 var woman: Node3D
 var sk: Skeleton3D
@@ -142,6 +143,7 @@ func show_deal(ids: Array) -> void:
 	deal = ids.duplicate()
 	stir = 1.0
 	busy = true
+	dealing = true
 	hide_cards()
 	m.play("whoosh", -14, 0.55)
 	await m.wait(1.1)
@@ -165,6 +167,8 @@ func show_deal(ids: Array) -> void:
 		return
 	stir = 0.45
 	busy = false
+	dealing = false
+	m.fast = false
 	m.busy = false
 	for i in deal.size():
 		cards[i].hot.area.collision_layer = 1
@@ -262,6 +266,7 @@ func put_away(i: int) -> void:
 func reset() -> void:
 	round_ += 1
 	busy = false
+	dealing = false
 	deal = []
 	stir = 0.3
 	hide_cards()

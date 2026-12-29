@@ -105,9 +105,9 @@ func choose_fate(g: Rules) -> String:
 	return d[0]
 ## start = true: the night begins, the deals that need time come first.
 func people(g: Rules, start: bool) -> void:
-	if start and g.job("gambler")[2] and g.offer in ["lines", "streak", "hat"] and g.cash > g.stake() * 2.0: g.take_job("gambler")
-	if not g.met.has("smuggler") and g.job("smuggler")[2] and g.cash > g.box_price() * 2.0: g.take_job("smuggler")
-	if not g.met.has("lender") and g.job("lender")[2] and g.spins >= 6 and g.fed < 3 and g.cash < g.feed_cost(): g.take_job("lender")
+	if start and g.job_open("gambler") and g.job("gambler")[2] and g.offer in ["lines", "streak", "hat"] and g.cash > g.stake() * 2.0: g.take_job("gambler")
+	if not g.met.has("smuggler") and g.job_open("smuggler") and g.job("smuggler")[2] and g.cash > g.box_price() * 2.0: g.take_job("smuggler")
+	if not g.met.has("lender") and g.job_open("lender") and g.job("lender")[2] and g.spins >= 6 and g.fed < 3 and g.cash < g.feed_cost(): g.take_job("lender")
 ## short = true: only while money is missing, and only as much as is missing.
 func play_tables(g: Rules, short: bool) -> void:
 	while g.roulette_open() and g.balls > 0 and g.cash >= 1 and not g.passed:

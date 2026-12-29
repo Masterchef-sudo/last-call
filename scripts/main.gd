@@ -677,12 +677,6 @@ func hot(node: Node3D, center: Vector3, size: Vector3, v: String, title: Callabl
 	hots.append(h)
 	return h
 
-func drop_hot(h: Dictionary) -> void:
-	hots.erase(h)
-	if hovered == h:
-		hovered = null
-	h.area.queue_free()
-
 # ---------------------------------------------------------------- the orange line around things you can use
 
 const GHOST_LAYER := 1 << 19
@@ -1068,7 +1062,7 @@ func build_room() -> void:
 	prop("bottles:B7", Vector3(-1.2, 1.027, 1.15), 1.0, 60)
 	prop("ashtray2", Vector3(-1.1, 1.027, 0.25), 1.0)
 	hot(piano, Vector3(-1.1, 0.85, 0.72), Vector3(0.6, 0.7, 1.5), "walk", func(): return "PIANO", func(): return "Broken. Click it anyway.", func(): play("piano", -9, [0.375, 0.445, 0.5, 0.56, 0.667, 0.75][randi() % 6]))
-	hot(pub.find_child("P_FrontDoor", true, false), Vector3(-1.72, 1.0, 4.5), Vector3(0.3, 2.0, 0.95), "walk", func(): return "THE DOOR", func(): return "Closed. You can not leave.", knock)
+	hot(pub.find_child("P_FrontDoor", true, false), Vector3(-1.72, 1.0, 4.5), Vector3(0.3, 2.0, 0.95), "walk", func(): return "THE DOOR", func(): return "Closed. You cannot leave.", knock)
 	# dust in the light
 	var dust := smoke_fx(Vector3(0.6, 1.5, 1.8), 46, 0.011, 0.45, 0.03)
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -2520,7 +2514,7 @@ func night_news() -> void:
 		ic.scale = Vector3.ONE
 	var rows := [["Debt: %s" % Hud.money(g.debt), Hud.CREAM]]
 	if g.night == 1 and int(save.asc) == 0 and not save.owner:
-		rows.append(["3 same from the left = win", Hud.CREAM])
+		rows.append(["3 in a row from the left = win", Hud.CREAM])
 		rows.append(["3 rats steal your money", Hud.CREAM])
 	if xmas and g.night == 1:
 		rows.append(["Merry Christmas. +1 smoke", Hud.CREAM])
@@ -2531,9 +2525,12 @@ func night_news() -> void:
 	if g.event != "":
 		rows.append(["Your card: %s" % Rules.FATES[g.event][0].capitalize(), Hud.GOLD])
 		rows.append([Rules.FATES[g.event][1], Hud.CREAM])
-	var opens_ := { 2: "New: ROULETTE", 3: "New: BLACKJACK", 4: "New: MOONSHINE.  The tables take double", 6: "New: no limit at the tables" }
-	if opens_.has(g.night) and not (g.night < 4 and g.event == "justice"):
-		rows.append([opens_[g.night], Hud.GOLD])
+	var shut: bool = g.event == "justice"
+	var new_ := { 2: [["New: ROULETTE", shut], ["THE SMUGGLER is in the pub", false]], 3: [["New: BLACKJACK", shut], ["THE LENDER is in the hall", false]],
+		4: [["New: MOONSHINE", false], ["The tables take double", shut], ["THE GAMBLER is in the hall", false]], 6: [["New: bet all you have at roulette", shut]] }
+	for x in new_.get(g.night, []):
+		if not x[1]:
+			rows.append([x[0], Hud.GOLD])
 	if new_sym >= 0:
 		rows.append([{ Rules.HAT: "New: WILD fits every line", Rules.DUCK: "New: 3 DUCKS = free spin", Rules.WATCH: "New: WATCH = bigger win", Rules.CUP: "New: CROWN pays the most" }[new_sym], Color("8fd0ff")])
 	hud.night_card("Night %d" % g.night, rows)
@@ -2641,7 +2638,7 @@ func table_tip(wheel: bool) -> String:
 	if wheel and g.roulette_open() or not wheel and g.cards_open():
 		var n: int = g.balls if wheel else g.hands
 		var s := "%d %s left.  Up to %s" % [n, "spins" if wheel else "hands", Hud.money(g.table_max() if wheel else g.bj_max())]
-		return s + ("\nFirst win tonight: +%d spins" % Rules.TABLE_SPINS if not g.first_win.has("roulette" if wheel else "cards") else "")
+		return s + ("\nFirst win with %s: +%d spins" % [Hud.money(g.chip(1) if wheel else g.bj_chip(1)), Rules.TABLE_SPINS] if not g.first_win.has("roulette" if wheel else "cards") else "")
 	var from := 2 if wheel else 3
 	return "Click: pull the sheet off" if g.night >= from else "Opens on night %d" % from
 
@@ -2658,7 +2655,7 @@ func pull_table() -> void:
 	g.uncovered.append("table")
 	save_run()
 	refresh()
-	hud.note("Roulette: %d spins a night. The first win brings +%d spins on the machine." % [g.balls, Rules.TABLE_SPINS], 7.0)
+	hud.note("Roulette: %d spins a night. The first win with %s brings +%d spins on the machine." % [g.balls, Hud.money(g.chip(1)), Rules.TABLE_SPINS], 7.0)
 	busy = false
 
 ## The bottle, the chips and the deck are not there to poke through the sheet.
@@ -2869,7 +2866,7 @@ func show_result(col: int) -> void:
 			play("coin9", -12 + minf(cn, 4) * 1.5, 0.9 + cn * 0.14)
 			shake = minf(0.8, 0.2 + 0.12 * cn)
 			await wait(0.34)
-			led_t = Hud.times(c[1])
+			led_t = Hud.times(c[1]).to_upper()
 			play("coin4", -6, 1.0 + cn * 0.14)
 			await wait(0.34)
 			cn += 1
@@ -3263,7 +3260,7 @@ func buy(k: String) -> void:
 	if busy:
 		return
 	if not g.can_buy(k):
-		await_guard("You passed out. Pay Vince." if g.passed else ("Not enough money." if g.cash < g.price(k) else "Only one a night."))
+		await_guard("You passed out. Pay Vince." if g.passed else ("Your next win is full: x%d. Use it first." % int(Rules.MAX_MULT) if k == "vodka" and g.next_full() else ("Not enough money." if g.cash < g.price(k) else "Only one a night.")))
 		return
 	busy = true
 	play("register", -12)
@@ -3378,6 +3375,9 @@ func use_bottle(what: String) -> void:
 		return
 	if what == "drink" and g.passed:
 		await_guard("You passed out. Pay Vince.")
+		return
+	if what == "drink" and g.next_full():
+		await_guard("Your next win is full: x%d. Use it first." % int(Rules.MAX_MULT))
 		return
 	if what == "drink" and g.drunk + 4 >= g.blackout_at() and not g.has("medkit"):
 		await_guard("You would pass out.")
@@ -3548,7 +3548,7 @@ func pay_desc() -> String:
 		return "Paid." + ("  +%s for %d spins left" % [Hud.money(g.tip()), g.spins] if g.spins > 0 else "")
 	if g.cash >= g.debt:
 		return "You have enough"
-	return "You can pay a part now. Rats can not steal it from here."
+	return "You can pay a part now. Rats cannot steal it from here."
 
 ## Your last chance: straight to a table that is still open.
 func quick_table() -> void:
@@ -3616,7 +3616,7 @@ func pay() -> void:
 			if g.deals == 0 and g.night < Rules.LAST_NIGHT and g.cash < floorf(g.debt * 0.5):
 				txt += " With %s Vince would make a deal." % Hud.money(floorf(g.debt * 0.5))
 		elif g.cash < g.debt:
-			txt = "You can pay a part now. Rats can not steal it from here." if g.cash > 1 else "You have nothing to pay with yet."
+			txt = "You can pay a part now. Rats cannot steal it from here." if g.cash > 1 else "You have nothing to pay with yet."
 		var r := await hud.ask("PAY", txt, opts)
 		if r <= 0 or r >= opts.size():
 			busy = false
@@ -3781,12 +3781,12 @@ func night_over() -> void:
 			g.deed_done = true
 			await win_deed()
 			save_run()
-			var r := await hud.ask("YOU WON A KEY", "The key is yours. Go home, or stay? The debt gets much bigger.", ["GO HOME", "STAY"], -1)
+			var r := await hud.ask("YOU WON A KEY", "The key is yours. Leave for good, or stay? The debt gets much bigger.", ["LEAVE FOR GOOD", "STAY"], -1)
 			if r == 0:
 				await walk_out()
 				return
 		else:
-			var r3 := await hud.ask("NIGHT %d DONE" % g.night, "Paid. Tomorrow: %s." % Hud.money(g.debt_for(g.night + 1)), ["GO HOME", "STAY"], -1)
+			var r3 := await hud.ask("NIGHT %d DONE" % g.night, "Paid. Tomorrow: %s." % Hud.money(g.debt_for(g.night + 1)), ["LEAVE FOR GOOD", "STAY"], -1)
 			if r3 == 0:
 				await walk_out()
 				return
@@ -4015,7 +4015,7 @@ func lose_tip() -> String:
 		return "You had %d smokes left. Click a reel: 1 smoke spins it again." % g.cigs
 	if g.combos().is_empty():
 		return "Items work in pairs. Look for \"Best with\" in the menu."
-	return "Pay a part early. Rats can not steal it from the till."
+	return "Pay a part early. Rats cannot steal it from the till."
 
 func finish(a: String, b: String, tipline := "", won := false) -> void:
 	save.top = maxf(float(save.get("top", 0.0)), g.stats.best)
@@ -4243,9 +4243,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if pause_ui.visible or panels.visible or test.visible:
 		return
-	if (showing or hud.book_on or rou.spinning) and not hud.speech.visible and e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey and e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_E]):
+	if (showing or hud.book_on or rou.spinning or hall.teller.dealing) and not hud.speech.visible and e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey and e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_E]):
 		if rou.spinning:
 			rou.hurry()
+		if hall.teller.dealing:
+			fast = true
 		hurry()
 		hud.book_skip = true
 		return
@@ -4593,7 +4595,7 @@ func machine_lights() -> void:
 		elif g.sure_win and fmod(t, 5.0) > 3.4:
 			say = "SURE WIN"
 		elif g.next_mult > 1.0 and fmod(t, 5.0) > 3.4:
-			say = "NEXT %s" % Hud.times(g.next_mult)
+			say = "NEXT %s" % Hud.times(g.next_mult).to_upper()
 		led_t = say
 	# this font has no real space and no real point width
 	led.text = led_t.replace(" ", "!")

@@ -409,7 +409,7 @@ func paying() -> void:
 
 	# a debt with the lender, a bet with the Gambler, a box
 	for who in ["p_lady", "p_party", "p_fisher"]:
-		g = await fresh(3, 2000.0)
+		g = await fresh(4, 2000.0)
 		g.new_offer()
 		m.save_run()
 		m.people.talk(who)

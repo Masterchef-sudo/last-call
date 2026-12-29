@@ -273,7 +273,7 @@ func people() -> void:
 
 func tables() -> void:
 	var g := fresh([], 3)
-	ok("limits: half the debt on night 3, all of it on night 4", fresh([], 3).table_max() == 850.0 and fresh([], 4).table_max() == 15000.0, [g.table_max(), fresh([], 4).table_max()])
+	ok("limits: half the debt on night 3, all of it on night 4", fresh([], 3).table_max() == 1000.0 and fresh([], 4).table_max() == 17000.0, [g.table_max(), fresh([], 4).table_max()])
 	g = fresh([], 7); g.cash = 1e12
 	ok("after night 5 the table takes all you have", g.table_max() == 1e12, g.table_max())
 	for n in range(1, 12):
@@ -302,7 +302,7 @@ func tables() -> void:
 
 func vince() -> void:
 	var g := fresh([], 2); g.debt = 0.0; g.cash = 100.0; g.spins = 3
-	ok("Vince's bet: 3 times the debt", g.can_pledge() and g.pledge_target() == 570.0, g.pledge_target())
+	ok("Vince's bet: 3 times the debt", g.can_pledge() and g.pledge_target() == 660.0, g.pledge_target())
 	g.cash = 1000.0
 	ok("Vince's bet: a rich man must show half more", g.pledge_target() == 1500.0)
 	g.spins = 2; ok("not with 2 spins", not g.can_pledge())

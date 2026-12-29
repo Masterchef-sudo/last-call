@@ -9,7 +9,7 @@ const TALK := [
 	"There are no rats in this bar. I wrote that paper myself.",
 	"I do not trust hamsters. They run all night and go nowhere.",
 	"I like cats. I count the spoons after they leave.",
-	"Pigeons drink here for free. You can not win against a pigeon.",
+	"Pigeons drink here for free. You cannot win against a pigeon.",
 	"A mouse is not a small rat. A mouse is a rat who went to art school.",
 	"Do not call me a big mouse.",
 	"Feed the machine early. Late is too late.",
@@ -59,7 +59,7 @@ static func about(g: Rules) -> Array:
 	elif g.drunk >= 4: o.append("How many of me do you see? Pay all of them.")
 	if g.cash >= g.debt * 2 and g.debt > 0: o.append("You have enough. Pay me, then play.")
 	if g.cash < 3 and g.bottles.is_empty(): o.append("No money? I know. I checked your pockets.")
-	if g.spins == 0 and g.cash < g.debt: o.append("No spins, no money. The tables are still open. Or buy a beer.")
+	if g.spins == 0 and g.cash < g.debt: o.append("No spins, no money. " + ("The tables are still open. Or buy a beer." if g.tables_left() else "Buy a beer. Or sell something."))
 	if g.stats.stolen > 0: o.append("My rats took %s from you. Thank you." % Hud.money(g.stats.stolen))
 	if g.bottles.size() >= 2: o.append("%d bottles, and none for me? I see." % g.bottles.size())
 	if g.streak >= 3: o.append("%d wins in a row. Slow down." % g.streak)
@@ -81,7 +81,7 @@ const BLACKOUT := ["You wake up on the floor. The night is over. Someone drew a 
 const CUT := ["That is me. That is my money.", "Three rats. Thank you.", "The rats say thank you.", "I love that picture."]
 const PAID := ["Good. Take one thing.", "Good. I counted it two times.", "Money. From you. Nice.", "Good. Same time tomorrow."]
 const PLEDGE_WON := ["All of it. I counted twice. I hate this.", "Fine. Three spins. Do not smile.", "You have it. Now I feel poor."]
-const PLEDGE_LOST := ["That is not enough. I take half. Fair is fair.", "Half for me. You keep the pockets.", "I can count. You can not."]
+const PLEDGE_LOST := ["That is not enough. I take half. Fair is fair.", "Half for me. You keep the pockets.", "I can count. You cannot."]
 const LOST := ["No money? Then we close. Good night.", "You tried. It was not good. But you tried.", "That is fine. I need a new chair."]
 ## How you paid: with your last coin, much too early, or with full pockets.
 const PAID_CLOSE := ["That was close. I already picked your chair.", "Your hand is shaking. The money is fine.", "Your last coin. My favourite one."]

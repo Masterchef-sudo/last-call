@@ -320,7 +320,7 @@ func talk() -> void:
 		["PAY", "\"You have more in there. I can hear it.\"\n12 spins left. Tomorrow you owe $999,999. Play on, or go home for +$999,999?", ["PLAY", "VINCE'S BET", "GO HOME"]],
 		["VINCE", "Show me $999,999 when you go home. Then you get +3 spins tomorrow. If not, I take half of your money.", ["NO", "BET"]],
 		["VINCE", "One time. I take your money, your magnifying glass, and I hit you a little. Glass +3. Tomorrow you owe 25% more. No free item.", ["NO", "DEAL"]],
-		["YOU WON A KEY", "The key is yours. Go home, or stay? The debt gets much bigger.", ["GO HOME", "STAY"]],
+		["YOU WON A KEY", "The key is yours. Leave for good, or stay? The debt gets much bigger.", ["LEAVE FOR GOOD", "STAY"]],
 	]
 	for id in m.people.JOBS:
 		for rich in [true, false]:

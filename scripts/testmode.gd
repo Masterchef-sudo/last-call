@@ -151,7 +151,7 @@ func open_page(p: String) -> void:
 			add("Roulette + 5 balls", func(): g.balls += 5)
 			add("Blackjack + 5 hands", func(): g.hands += 5)
 			add("First win again", func(): g.first_win = {})
-			add("Next win X4", func(): g.next_mult = 4.0)
+			add("Next win x4", func(): g.next_mult = 4.0)
 		"Items":
 			for id in Rules.TRINKETS:
 				add(Rules.TRINKETS[id][0].to_lower(), item.bind(id))

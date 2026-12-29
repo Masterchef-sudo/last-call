@@ -35,8 +35,8 @@ func _ready() -> void:
 				var seen := await aim(m.people.all[id].get_meta("hot"))
 				await use()
 				await w(0.6)
-				if night == 1:
-					ok("night 1: %s only talks" % People.WHO[id][0], seen and not m.hud.speech.visible and m.hud.bark_t > 0.0)
+				if night < Rules.PEOPLE[People.JOBS[id]][1]:
+					ok("night %d: %s only talks" % [night, People.WHO[id][0]], seen and not m.hud.speech.visible and m.hud.bark_t > 0.0)
 					continue
 				var o := options()
 				ok("night %d: %s, %s" % [night, People.WHO[id][0], "a deal" if rich or id == "p_lady" else "says why not"], seen and m.hud.speech.visible and o.size() == (2 if rich or id == "p_lady" else 1), [seen, o, m.hud.full])

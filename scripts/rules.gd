@@ -20,7 +20,7 @@ const COLS := 5
 const LINES := [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1], [1, 2, 1, 0, 1]]
 ## What 3, 4 and 5 in a row are worth.
 const RUN_X := [0.0, 0.0, 0.0, 1.0, 3.0, 12.0]
-const DEBTS := [16, 190, 1700, 15000, 150000]
+const DEBTS := [16, 220, 2000, 17000, 160000]
 const LAST_NIGHT := 5
 ## After night 5 the debt grows faster every night.
 const END_A := 6.0
@@ -46,7 +46,7 @@ const TRINKETS := {
 	"goblet": ["BIG CUP", "Beer gives 2 spins", 1],
 	"duck": ["IRON LIVER", "Your glass holds 5 more", 0],
 	"cake": ["BIRTHDAY CAKE", "First 2 wins a night: +1x", 0],
-	"ashtray": ["ASHTRAY", "First 3 smokes a night: glass +0", 0],
+	"ashtray": ["ASHTRAY", "3 smokes a night do not fill the glass", 0],
 	"lighter": ["LUCKY LIGHTER", "Every smoke: next win +1x", 1],
 	"glasses": ["OLD GLASSES", "Twice a night: fixes one wrong reel", 0],
 	"bucket": ["TIP BUCKET", "Every lost spin pays $3+", 0],
@@ -95,14 +95,14 @@ const ITEM_PRICE := [9, 18, 40]
 const FATES := {
 	"chariot": ["THE CHARIOT", "+3 spins", 2],
 	"tower": ["THE TOWER", "+5 spins.  Debt +20%", 2],
-	"strength": ["STRENGTH", "All wins +25%", 2],
-	"moon": ["THE MOON", "More rats.  All wins +40%", 2],
-	"hermit": ["THE HERMIT", "-2 spins.  Every win +1x", 2],
+	"strength": ["STRENGTH", "Machine wins +25%", 2],
+	"moon": ["THE MOON", "More rats.  Machine wins +40%", 2],
+	"hermit": ["THE HERMIT", "-2 spins.  Every machine win +1x", 2],
 	"death": ["DEATH", "Next win +5x.  Glass +4", 2],
-	"magician": ["THE MAGICIAN", "+5 smokes.  The first 3: glass +0", 2],
+	"magician": ["THE MAGICIAN", "+5 smokes.  3 of them do not fill the glass", 2],
 	"empress": ["THE EMPRESS", "Your glass is empty", 2],
 	"justice": ["JUSTICE", "Debt -20%.  The tables are closed", 3],
-	"fortune": ["THE WHEEL", "Tables: double bets, +3 balls and hands.  -1 spin", 3],
+	"fortune": ["THE WHEEL", "Tables: double limits, 3 more rounds each.  -1 spin", 3],
 }
 ## The bets of the Gambler. id: [what you have to do, how many times, first night]
 const BETS := {
@@ -110,15 +110,15 @@ const BETS := {
 	"streak": ["win 3 spins in a row", 3, 2],
 	"big": ["win half the debt in one spin", 1, 2],
 	"hat": ["win a line with a WILD", 1, 2],
-	"red": ["win 3 times at roulette", 3, 2],
-	"cards": ["win 2 hands of blackjack", 2, 3],
+	"red": ["win 3 times at roulette with the middle chip", 3, 2],
+	"cards": ["win 2 hands of blackjack with the middle bet", 2, 3],
 }
 ## Who you play as. id: [name, text, opens after you beat this night]
 const KITS := {
 	"regular": ["THE REGULAR", "Good for a first game.", 0],
 	"smoker": ["THE SMOKER", "7 smokes, an ashtray. Smaller glass.", 2],
 	"fisher": ["THE FISHERMAN", "Moonshine from night 1. -2 spins.", 3],
-	"gambler": ["THE GAMBLER", "Roulette from night 1. +$20. -1 spin.", 4],
+	"gambler": ["THE HIGH ROLLER", "Roulette from night 1. +$20. -1 spin.", 4],
 	"drunk": ["THE DRUNK", "Always a bit drunk. Drunk pays 50% more.", 5],
 	"nephew": ["THE NEPHEW", "Rats pay you. Debt +25%.", 7],
 }
@@ -155,14 +155,14 @@ const FEED := ["lines", "pay", "rats", "grease", "pay", "lines", "pay", "grease"
 const FEED_TEXT := {
 	"pay": ["BIGGER WINS", "All lines pay +40%"],
 	"lines": ["MORE LINES", "+2 lines"],
-	"rats": ["LESS RATS", "Less rats"],
+	"rats": ["FEWER RATS", "Fewer rats"],
 	"grease": ["MORE LUCK", "Better luck"],
 	"over": ["DOUBLE", "All wins x2"],
 }
 ## The people in the bar. Everybody has his own place, one job, and one deal a night. id: [name, first night]
 const PEOPLE := {
-	"lender": ["THE LENDER", 2],
-	"gambler": ["THE GAMBLER", 2],
+	"lender": ["THE LENDER", 3],
+	"gambler": ["THE GAMBLER", 4],
 	"smuggler": ["THE SMUGGLER", 2],
 }
 var asc := 0
@@ -188,7 +188,7 @@ var glasses_used := 0
 var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
-var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
+var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0 }
 const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "drip", "asc", "perks", "kit", "event", "fates", "reading", "offer", "wager", "met", "box", "first_win", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "used", "smokes_tonight", "dry", "deed_done", "streak", "wins_tonight", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "pledge", "pledge_won", "dead_spin", "grid", "spun_once", "paid", "paid_rats", "paid_sum", "lemon_now", "paid_ducks", "paid_jackpot", "last_win", "doubles"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
@@ -385,7 +385,7 @@ func debt_for(n: int, book := true) -> float:
 ## The same drink costs more every time you order it on the same night.
 func price(k: String) -> float:
 	var grow: float = { "beer": 1.3, "vodka": 1.6, "smokes": 1.3 }.get(k, 1.0)
-	return roundf((PRICE[k] * (1.25 if asc >= 2 else 1.0) * night_scale() * pow(grow, bought.get(k, 0))))
+	return roundf((PRICE[k] * (1.25 if asc >= 2 else 1.0) * maxf(night_scale(), 0.002 * debt_for(night, false)) * pow(grow, bought.get(k, 0))))
 
 ## The house only dares to say no on the first nights. After night 5 the sky is the limit.
 func limit() -> float:
@@ -428,7 +428,7 @@ func bj_chip(i: int) -> float:
 	return floorf(maxf(1.0, v))
 
 ## "Next win +3x" also works on a table: it multiplies what you win, not your own money.
-## The bonus alone never brings more than the biggest slot win of the night (after night 5 five times the debt).
+## The bonus alone never brings more than the biggest slot win of the night (after night 5 ten times the debt).
 func table_bonus(profit: float) -> float:
 	if profit <= 0.0 or next_mult <= 1.0:
 		return 0.0
@@ -470,7 +470,7 @@ func ball_pay(r: Dictionary) -> Dictionary:
 		if r.bonus > 0.0:
 			next_mult = 1.0
 		r.spins = table_spins("roulette", r.stake)
-		r.bet = note("red")
+		r.bet = r.stake >= chip(1) and note("red") # small change is no bet
 	return r
 
 # ---------------------------------------------------------------- blackjack
@@ -583,7 +583,7 @@ func bj_end() -> Dictionary:
 		if bonus > 0.0:
 			next_mult = 1.0
 		r.spins = table_spins("cards", bet)
-		r.done = note("cards")
+		r.done = bet >= bj_chip(1) and note("cards")
 	return r
 
 ## Leaving the table or closing the game in the middle of a hand: you stand.
@@ -788,12 +788,15 @@ func job(id: String) -> Array:
 	match id:
 		"lender":
 			var n := loan()
-			return ["+%s now. Debt +%s." % [_m(n), _m(ceilf(n * 1.4))], "BORROW %s" % _m(n), debt > 0 and not passed, "You can not even stand. No money for you." if passed else "You owe nothing tonight. Come back when you do."]
+			return ["+%s now. Debt +%s." % [_m(n), _m(ceilf(n * 1.4))], "BORROW %s" % _m(n), debt > 0 and not passed, "You cannot even stand. No money for you." if passed else "You owe nothing tonight. Come back when you do."]
 		"gambler":
 			if wager.size() > 0:
 				return ["", "", false, "The bet is on: %s." % BETS[wager.id][0]]
 			var n := stake()
-			return ["You can not %s. %s says so. Do it and get %s." % [BETS[offer][0], _m(n), _m(n * 3)], "BET %s" % _m(n), n >= 1 and cash >= n and spins > 0, "No spins left." if spins < 1 else "You need %s more." % _m(n - cash)]
+			var left: int = { "red": balls, "cards": hands, "streak": spins }.get(offer, 99)
+			if left < BETS[offer][1]:
+				return ["", "", false, "Too late for a bet tonight. Come early tomorrow."]
+			return ["You cannot %s. %s says so. Do it and get %s." % [BETS[offer][0], _m(n), _m(n * 3)], "BET %s" % _m(n), n >= 1 and cash >= n and spins > 0, "No spins left." if spins < 1 else "You need %s more." % _m(n - cash)]
 		"smuggler":
 			var n := box_price()
 			return ["One closed box, one item in it. Often a good one.", "BUY BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and box != "", "The box is empty tonight." if box == "" else ("No space. Sell an item first." if trinkets.size() >= slots() else "You need %s more." % _m(n - cash))]
@@ -1368,7 +1371,11 @@ func add_drunk(n: int) -> bool:
 
 
 func can_buy(k: String) -> bool:
-	return not passed and cash >= price(k) and not (k == "lime" and lime_used)
+	return not passed and cash >= price(k) and not (k == "lime" and lime_used) and not (k == "vodka" and next_full())
+
+## "Next win" cannot grow any more. Another drink would only fill the glass.
+func next_full() -> bool:
+	return next_mult >= MAX_MULT
 
 func buy(k: String) -> bool:
 	cash -= price(k)
@@ -1456,7 +1463,7 @@ var pledge := 0.0 # the money you promised to show when the night ends, 0 = no b
 var pledge_won := false # brings spins tomorrow
 
 func can_pledge() -> bool:
-	return debt <= 0 and pledge <= 0 and spins >= 3 and not passed and not asleep
+	return night >= 2 and debt <= 0 and pledge <= 0 and spins >= 3 and not passed and not asleep
 
 func pledge_target() -> float:
 	return maxf(floorf(opened.get("owed", debt_for(night)) * PLEDGE_X), ceilf(cash * 1.5))

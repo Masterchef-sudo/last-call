@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## 2D layer. Rule: the bar itself shows things, this layer only shows what the bar can not.
+## 2D layer. Rule: the bar itself shows things, this layer only shows what the bar cannot.
 ## No boxes: light words on a soft shadow, one text font, one poster font, one hand.
 signal advanced
 signal chosen(i: int)
@@ -426,20 +426,19 @@ func _draw_pips() -> void:
 		var frame := clampi(int(round(vis_drunk / full * 20.0)), 0, 20)
 		pips.draw_texture_rect_region(GLASS, GLASS_AT.grow(beat * 1.5), Rect2(frame * 96, 0, 96, 187))
 		_word("%d / %d" % [g.drunk, full], Vector2(50, 351), RED.lightened(0.25 * beat) if near else DIM, 11)
-		_word("wins +%d%%" % int(round((g.drunk_mult() - 1.0) * 100.0)), Vector2(50, 338), DIM, 11)
+		if not at_table: # it helps the machine, not the tables
+			_word("wins +%d%%" % int(round((g.drunk_mult() - 1.0) * 100.0)), Vector2(50, 338), DIM, 11)
 		if near:
 			_word("out cold" if g.passed else "almost out", Vector2(50, 325), RED.lightened(0.25 * beat), 12)
-	# every smoke you own, as a real cigarette. Not at a table and not under a question: there they are in the way
-	if at_table or speech.visible:
+	# your smokes: a picture of the pack from the bar and how many are in it. Not at a table and not under a question
+	if at_table or speech.visible or g.cigs <= 0:
 		return
 	pips.draw_set_transform(root.position)
-	var n := mini(g.cigs, 14)
-	for i in n:
-		var x := 622.0 - i * 5.5
-		var top := 332.0 + (i % 3) * 0.8
-		pips.draw_rect(Rect2(x, top, 3.2, 10), Color("f3ecdc"))
-		pips.draw_rect(Rect2(x + 2.2, top, 1.0, 10), Color("c9bfa8"))
-		pips.draw_rect(Rect2(x, top + 10, 3.2, 5), Color("c98a45"))
+	pips.draw_texture_rect_region(GOODS, SMOKES_AT, Rect2(2 * 192, 0, 192, 192))
+	_word(str(g.cigs), Vector2(SMOKES_AT.position.x - 5 - 8 * str(g.cigs).length(), 351), CREAM, 14)
+
+const GOODS: Texture2D = preload("res://assets/tex/goods.png")
+const SMOKES_AT := Rect2(592, 318, 38, 38)
 
 func _word(s: String, at: Vector2, col := DIM, size := 11) -> void:
 	pips.draw_string(f20, at + Vector2(1, 1), s, 0, -1, size, Color(0, 0, 0, 0.85))
@@ -519,7 +518,7 @@ static func money(v: float) -> String:
 	return "$%se%d" % [String.num(v / pow(10.0, e), 2), e]
 
 static func times(x: float) -> String:
-	return "X%s" % (String.num(x, 1) if x < 1000 else money(x).right(-1))
+	return "x%s" % (String.num(x, 1).trim_suffix(".0") if x < 1000 else money(x).right(-1))
 
 ## A small paper tag with what you are looking at.
 func tip(t: String, d: String, price := "", ok := true, col := INK) -> void:

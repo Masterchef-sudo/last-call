@@ -129,7 +129,7 @@ func win() -> void:
 	ok("night 5 is paid: YOU WON A KEY", m.hud.speech.visible and m.hud.speech_n.text == "YOU WON A KEY" and int(m.save.asc) == 1, [m.hud.speech_n.text, m.save.asc])
 	ok("Esc does not answer it", await esc_keeps("YOU WON A KEY"))
 	var cash := g.cash
-	await answer("GO HOME")
+	await answer("LEAVE FOR GOOD")
 	var page := await last_page()
 	ok("you walk out: the last page", "YOU WON" in page and "Night 5." in page and "1 / 5 keys" in page and Hud.money(cash) in page, page)
 	ok("the game is over and saved", not FileAccess.file_exists(RUN) and int(m.save.best) == 5 and int(m.save.asc) == 1 and int(m.save.wins) == 1, [m.save.best, m.save.asc, m.save.wins])
@@ -145,7 +145,7 @@ func win() -> void:
 	g.cash = 1e7
 	await pay_up("YOU WON A KEY")
 	ok("the fifth key: the bar is yours", m.save.owner and int(m.save.asc) == 5, [m.save.owner, m.save.asc])
-	await answer("GO HOME")
+	await answer("LEAVE FOR GOOD")
 	page = await last_page()
 	ok("the last page says so", "THE BAR IS YOURS" in page and "5 / 5 keys" in page, page)
 	await press("Play again")
@@ -197,7 +197,7 @@ func stay() -> void:
 			await gift()
 			await take_card()
 	ok("night 8 gives its achievement", m.save.goals.has("night8"))
-	await answer("GO HOME")
+	await answer("LEAVE FOR GOOD")
 	var page := await last_page()
 	ok("going home after night 9", "YOU WON" in page and "Night 9." in page and int(m.save.best) == 9, page)
 	errors("nights 6 to 9")

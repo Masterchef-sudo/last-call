@@ -45,6 +45,7 @@ func setup(main) -> void:
 	m.box(Vector3(0, 0.829, 0), Vector3(1.68, 0.012, 0.84), felt, self)
 	var legs: Node3D = m.prop("WoodenTable_03", Vector3.ZERO, 1.0, 0, self)
 	legs.scale = Vector3(1.30, 0.92, 1.55)
+	m.paint(legs, m.mat(Color(0.34, 0.21, 0.145), 0.62, 0, "wood_table_worn", 1.1, true)) # it was a grey dresser under a casino table
 	for z in [-0.445, 0.445]:
 		m.box(Vector3(0, 0.84, z), Vector3(1.78, 0.03, 0.05), wood, self)
 	for x in [-0.865, 0.865]:

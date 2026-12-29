@@ -4400,6 +4400,8 @@ func update_hover() -> void:
 		pass
 	elif busy:
 		hud.tip("", "")
+	elif view == "seer": # the words stand under the cards already
+		hud.tip("", "")
 	elif hovered and closed(hovered):
 		hud.tip(hovered.title.call(), "Not yet. Click: go and take your free item.")
 	elif carry and hovered and bottle_on(hovered) != "":

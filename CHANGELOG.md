@@ -68,5 +68,8 @@ The casino is now the centre of the rules, not only of the room. 2.2 stays as it
 - The machine that asked questions three times a night: it stopped the game.
 - Cigar, selling bottles, throwing coins and darts for money: they were worth nothing or doubled something else.
 
+### File
+- Windows program: 342 MB (2.2 was 388 MB).
+
 ### Saves
 - Keys, cheese, upgrades and achievements from 2.2 stay. A game in progress from 2.2 can be continued: things that are gone are taken out, and money that was in a bet comes back.

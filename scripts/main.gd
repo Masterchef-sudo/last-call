@@ -2472,6 +2472,8 @@ func start_run() -> void:
 	if save.keep != "":
 		g.trinkets.append(save.keep if not g.has(save.keep) else g.best_of(1))
 		save.keep = ""
+		if g.has("can") or g.has("pot"): # an item for the still that you kept from the last game is of use at once
+			g.uncovered.append("still")
 		store_save()
 	in_run = true
 	knocks = 0
@@ -3761,6 +3763,7 @@ func night_over() -> void:
 		g.paid_night = g.night
 		var show := g.pledge_end()
 		g.cash += g.tip()
+		g.spins = 0 # they are paid, so nobody plays them again after Continue
 		g.close_book(true)["bet"] = show
 		if show != 0:
 			await pledge_scene(show > 0)

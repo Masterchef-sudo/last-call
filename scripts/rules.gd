@@ -281,9 +281,15 @@ func dump() -> Dictionary:
 	return d
 
 func restore(d: Dictionary) -> void:
-	for k in SAVE:
-		if d.has(k):
+	var num := [TYPE_INT, TYPE_FLOAT]
+	var fresh := stats.duplicate()
+	for k in SAVE: # a field of the wrong kind (a broken file) stays as it is in a new game
+		if d.has(k) and (typeof(d[k]) == typeof(get(k)) or typeof(d[k]) in num and typeof(get(k)) in num):
 			set(k, d[k])
+	stats.merge(fresh)
+	night = maxi(1, night)
+	if grid.size() != COLS or grid.any(func(c): return not c is Array or c.size() != 3 or c.any(func(v): return not v is int or v < 0 or v >= NAMES.size())):
+		grid = FIRST.duplicate(true)
 	# runs saved by an older version
 	for i in bottles.size():
 		if not bottles[i] is Array:
@@ -320,8 +326,6 @@ func restore(d: Dictionary) -> void:
 	if reading and fates.is_empty():
 		fates = deal_fates()
 		reading = fates.size() > 0
-	if grid.size() < COLS:
-		grid = FIRST.duplicate(true)
 
 ## Pockets grow: one more from night 3, 4 and every night after.
 func slots() -> int:
@@ -784,7 +788,7 @@ func job(id: String) -> Array:
 	match id:
 		"lender":
 			var n := loan()
-			return ["+%s now. Debt +%s." % [_m(n), _m(ceilf(n * 1.4))], "BORROW %s" % _m(n), debt > 0 and not passed, "You owe nothing tonight. She has no job here."]
+			return ["+%s now. Debt +%s." % [_m(n), _m(ceilf(n * 1.4))], "BORROW %s" % _m(n), debt > 0 and not passed, "You can not even stand. No money for you." if passed else "You owe nothing tonight. Come back when you do."]
 		"gambler":
 			if wager.size() > 0:
 				return ["", "", false, "The bet is on: %s." % BETS[wager.id][0]]
@@ -855,7 +859,7 @@ func _roll_item(skip: Array) -> String:
 	for t in TRINKETS:
 		if has(t) or skip.has(t):
 			continue
-		if t in ["lens"] and night < 2 or t in ["bread"] and night < 3 or t == "elephant" and night < 2 or t == "pot" and not still_open():
+		if t in ["lens"] and night < 2 or t in ["bread"] and night < 3 or t == "elephant" and night < 2 or t in ["pot", "can"] and not still_open(): # moonshine waits under the sheet
 			continue
 		pool.append(t)
 		w.append([60.0, 28.0, 4.0 + 2.0 * night][TRINKETS[t][2]] * (1.5 if finishes(t).size() > 0 else 1.0))

@@ -20,7 +20,7 @@ The casino is now the centre of the rules, not only of the room. 2.2 stays as it
 ### People
 - Four people instead of fourteen. Everybody has one job and his own place: the DEALER, the SMUGGLER (one closed box a night, from night 2), the LENDER (from night 3) and the GAMBLER (bets that you cannot do something, from night 4). One deal a night each, nobody walks away while you play. The night card says who is new.
 - The Gambler never sells a bet that cannot be won any more, and small change on a table does not count for it.
-- The character you can play called "The Gambler" is now "The High Roller", so there are not two of them.
+- The character you can play called "The Gambler" is now "High Roller", so there are not two of them.
 
 ### One glass
 - Everything you drink or smoke fills the glass, and the glass now says what it does: "9 / 14  wins +45%".

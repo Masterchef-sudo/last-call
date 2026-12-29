@@ -118,7 +118,7 @@ const KITS := {
 	"regular": ["THE REGULAR", "Good for a first game.", 0],
 	"smoker": ["THE SMOKER", "7 smokes, an ashtray. Smaller glass.", 2],
 	"fisher": ["THE FISHERMAN", "Moonshine from night 1. -2 spins.", 3],
-	"gambler": ["THE HIGH ROLLER", "Roulette from night 1. +$20. -1 spin.", 4],
+	"gambler": ["HIGH ROLLER", "Roulette from night 1. +$20. -1 spin.", 4],
 	"drunk": ["THE DRUNK", "Always a bit drunk. Drunk pays 50% more.", 5],
 	"nephew": ["THE NEPHEW", "Rats pay you. Debt +25%.", 7],
 }

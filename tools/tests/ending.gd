@@ -338,7 +338,7 @@ func glass() -> void:
 ## Short of money, the machine is empty: the last chance is a table.
 func table() -> void:
 	var g := await fresh(3)
-	g.cash = 900.0
+	g.cash = 1050.0
 	g.spins = 0
 	await key(KEY_Q)
 	await asked("PAY")
@@ -352,12 +352,12 @@ func table() -> void:
 		if Rules.RED.has(r.randi_range(0, 36)):
 			g.rng.seed = i
 			break
-	m.rou.add("red", 850.0)
-	ok("the bet is on the table", g.cash == 50.0 and g.staked == 850.0, [g.cash, g.staked])
+	m.rou.add("red", 1000.0)
+	ok("the bet is on the table", g.cash == 50.0 and g.staked == 1000.0, [g.cash, g.staked])
 	await key(KEY_SPACE)
 	await w(0.3)
 	await until(func(): return not m.busy, 40.0)
-	ok("one red pays the night and brings 2 spins", g.cash == 1750.0 and g.spins == 2 and g.first_win.has("roulette"), [g.cash, g.spins])
+	ok("one red pays the night and brings 2 spins", g.cash == 2050.0 and g.spins == 2 and g.first_win.has("roulette"), [g.cash, g.spins])
 	await pay_up()
 	await gift(false)
 	ok("and the night is paid", g.night == 4 and g.ledger[-1].paid, g.night)

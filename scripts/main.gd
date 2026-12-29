@@ -176,7 +176,7 @@ var led_t := ""
 var idle_t := 0.0
 var carry: Node3D
 var till_hot := {}
-var board_l: Label3D
+var board_l: Array[Label3D] = [] # both sides: you pass it on the way in and see it from the tables
 var stock_nodes: Array = []
 var stock_key := []
 var own_key := []
@@ -1873,11 +1873,14 @@ func build_extras() -> void:
 	# the blackboard stands where you come into the casino: what the tables take tonight
 	base = Transform3D(Basis(Vector3.UP, deg_to_rad(-34.0)), BOARD_AT)
 	var chalk := prop("standing_chalkboard_01", Vector3.ZERO, 0.72, 0)
-	board_l = text3("", Vector3(0.0, 0.72, 0.153), 0, 60, Color(1.0, 0.95, 0.78), 0.0009, hud.hand)
-	board_l.rotation.x = -0.2
-	board_l.shaded = false
+	board_l.clear()
+	for side in [1, -1]:
+		var chalk_l := text3("", Vector3(0.0, 0.72, 0.153 * side), 0 if side == 1 else 180, 60, Color(1.0, 0.95, 0.78), 0.0009, hud.hand)
+		chalk_l.rotation.x = -0.2
+		chalk_l.shaded = false
+		chalk_l.line_spacing = -8
+		board_l.append(chalk_l)
 	omni(Vector3(0.1, 1.25, 0.55), Color(1.0, 0.82, 0.55), 0.7, 1.3)
-	board_l.line_spacing = -8
 	hot(chalk, Vector3(0, 0.6, 0.05), Vector3(0.6, 1.0, 0.35), "walk", func(): return "THE HOUSE", func(): return "What the tables take tonight", func(): pass)
 	base = Transform3D.IDENTITY
 	solid(BOARD_AT + Vector3(0, 0.5, 0), Vector3(0.5, 1.0, 0.5))
@@ -4119,7 +4122,8 @@ func refresh() -> void:
 		fit_card(price_tags[k])
 		price_tags[k].modulate = Hud.GOLD if g.can_buy(k) else Hud.RED
 	refresh_things()
-	board_l.text = board_text()
+	for l in board_l:
+		l.text = board_text()
 	rou.rail()
 	bj.rail()
 	people.refresh()

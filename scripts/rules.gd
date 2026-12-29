@@ -845,7 +845,7 @@ func wager_text() -> String:
 	if wager.is_empty() or wager.won:
 		return ""
 	var need: int = BETS[wager.id][1]
-	return "Bet %s: %s%s" % [_m(wager.n * 3), BETS[wager.id][0], "   %d/%d" % [mini(int(wager.have), need), need] if need > 1 else ""]
+	return "Bet %s%s\n%s" % [_m(wager.n * 3), "   %d/%d" % [mini(int(wager.have), need), need] if need > 1 else "", BETS[wager.id][0]]
 
 # ---- the suitcase
 

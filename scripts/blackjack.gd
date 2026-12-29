@@ -37,9 +37,10 @@ func setup(main) -> void:
 		deck.append(c)
 	you_l = _label(Vector3(-0.19, TOP + 0.004, YOU_Z))
 	house_l = _label(Vector3(-0.19, TOP + 0.004, HOUSE_Z))
-	rail_l = _label(Vector3(0.01, TOP + 0.0015, HOUSE_Z - 0.145)) # over the cards of the dealer: at your side the buttons cover it
-	rail_l.text = "FIRST WIN TONIGHT: +%d SPINS" % Rules.TABLE_SPINS
-	rail_l.pixel_size = 0.00026
+	rail_l = _label(Vector3(0.285, TOP + 0.0015, 0.02)) # on the free felt: at your side the buttons cover it
+	rail_l.text = "FIRST WIN\nTONIGHT\n+%d SPINS" % Rules.TABLE_SPINS
+	rail_l.pixel_size = 0.00040
+	rail_l.line_spacing = -14
 	rail_l.outline_size = 0
 	# the bet: the chips of the chip model without the cards that lie beside them
 	chips = Node3D.new()

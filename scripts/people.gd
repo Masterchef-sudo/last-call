@@ -110,7 +110,7 @@ func talk(id: String) -> void:
 	if id == "p_dealer" and p.said % 3 == 0:
 		s = "Night three. Then we play." if g.night < 3 else ("Closed tonight. Not my idea." if g.event == "justice" else "Up to %s a hand. I stop at seventeen." % Hud.money(g.bj_max()))
 	elif j == "gambler" and g.wager.size() > 0:
-		s = "Fine. You can. Do not tell anybody." if g.wager.won else "Still my money. %s." % g.wager_text()
+		s = "Fine. You can. Do not tell anybody." if g.wager.won else "Still my money. You have to %s." % Rules.BETS[g.wager.id][0]
 	m.play("click", -14, 0.9)
 	m.hud.note("\"%s\"" % s, 4.0)
 

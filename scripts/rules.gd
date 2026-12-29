@@ -1452,7 +1452,7 @@ var pledge := 0.0 # the money you promised to show when the night ends, 0 = no b
 var pledge_won := false # brings spins tomorrow
 
 func can_pledge() -> bool:
-	return debt <= 0 and pledge <= 0 and spins >= 3 and not passed
+	return debt <= 0 and pledge <= 0 and spins >= 3 and not passed and not asleep
 
 func pledge_target() -> float:
 	return maxf(floorf(opened.get("owed", debt_for(night)) * PLEDGE_X), ceilf(cash * 1.5))

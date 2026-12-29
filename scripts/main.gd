@@ -3639,7 +3639,10 @@ func pay() -> void:
 		var o2 := ["PLAY", "GO HOME"]
 		if g.can_pledge():
 			o2.insert(1, "VINCE'S BET")
-		var r2 := await hud.ask("PAY", "%s%d spin%s left. Tomorrow you owe %s. Play on, or go home for +%s?" % ["\"%s\"\n" % last if last != "" else "Paid. ", g.spins, "" if g.spins == 1 else "s", Hud.money(g.debt_for(g.night + 1)), Hud.money(g.tip())], o2)
+		var ask_ := "Play on, or go home for +%s?"
+		if g.pledge > 0: # his bet is on: say what happens at the door
+			ask_ = "You can show him the money. Go home for +%s?" if g.cash >= g.pledge else "For Vince's bet you still need " + Hud.money(g.pledge - g.cash) + ". Go home for +%s?"
+		var r2 := await hud.ask("PAY", ("%s%d spin%s left. Tomorrow you owe %s. " + ask_) % ["\"%s\"\n" % last if last != "" else "Paid. ", g.spins, "" if g.spins == 1 else "s", Hud.money(g.debt_for(g.night + 1)), Hud.money(g.tip())], o2)
 		if o2[r2] == "VINCE'S BET":
 			var goal_ := g.pledge_target()
 			if await hud.ask("VINCE", "Show me %s when you go home. Then you get +%d spins tomorrow. If not, I take half of your money." % [Hud.money(goal_), Rules.PLEDGE_SPINS], ["NO", "BET"]) == 1:

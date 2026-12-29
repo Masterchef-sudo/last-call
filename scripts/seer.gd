@@ -1,35 +1,21 @@
 class_name Seer
 extends Node3D
 ## The fortune teller. She sits behind the glass, moves her hands over the ball and looks at you.
-## A coin in, three old tarot cards come up. The first one is open. Take it, or risk a closed one.
+## Between two nights three old tarot cards come up, all open. You take one, and it is the rule of the coming night.
+## The card you took stays on the rail till morning. What the cards do is in rules.gd (FATES).
 ## Woman: Microsoft Rocketbox (MIT). Cards: Pamela Colman Smith, 1909.
-const SLOT := Vector3(0.218, 0.98, 0.352) # everything here is in the measure of the cabinet
-const RAIL := Vector3(0.0, 1.112, 0.376)
+const RAIL := Vector3(0.0, 1.112, 0.376) # everything here is in the measure of the cabinet
 const CARD := Vector2(0.104, 0.178)
 const GAP := 0.128
 const BALL := Vector3(0.012, 1.262, 0.10)
-## picture, name, what you get
-const CARDS := {
-	"fool": ["THE FOOL", "Your money back. Ask me again."],
-	"magician": ["THE MAGICIAN", "+5 smokes. The first 3 do not hurt."],
-	"priestess": ["THE HIGH PRIESTESS", "Next win +3x"],
-	"empress": ["THE EMPRESS", "Your glass is empty again."],
-	"chariot": ["THE CHARIOT", "+3 spins"],
-	"strength": ["STRENGTH", "All wins +25% tonight"],
-	"hermit": ["THE HERMIT", "He gives you money"],
-	"fortune": ["WHEEL OF FORTUNE", "Your next spin wins, +2x"],
-	"justice": ["JUSTICE", "Debt -20%"],
-	"death": ["DEATH", "Glass +1.  Next spin wins, +5x"],
-	"moon": ["THE MOON", "+2 moonshine"],
-	"tower": ["THE TOWER", "+6 spins.  Debt +15%"],
-}
+signal chosen(id: String)
 var m
 var box: Node3D
 var deal: Array = []
 var cards: Array = []
 var up := 0.0 # how far the cards are out
 var busy := false
-var showing := false # one card is taken, the others are turned over: they stay until you click
+var words: Control # what the three cards do, under them on the screen
 var woman: Node3D
 var sk: Skeleton3D
 var right: Limb
@@ -56,8 +42,6 @@ func setup(main, cabinet: Node3D) -> void:
 	m.box(RAIL + Vector3(0, -0.014, 0), Vector3(0.42, 0.010, 0.034), brass, self)
 	for i in 3:
 		cards.append(make_card(i))
-	var h: Dictionary = m.hot(box, to_global(Vector3(0.0, 0.93, 0.36)), Vector3(0.14, 0.24, 0.8), "seer", title, desc, ask)
-	h["price"] = func(): return [m.seer_price(), m.g.cash >= m.seer_price()] if not m.seer_used and deal.is_empty() else []
 
 func sit_her() -> void:
 	woman = load("res://assets/models/seer.glb").instantiate()
@@ -138,7 +122,7 @@ func make_card(i: int) -> Dictionary:
 		n.add_child(q)
 	n.rotation.y = PI
 	n.visible = false
-	var h: Dictionary = m.hot(n, to_global(Vector3((i - 1) * GAP, RAIL.y + CARD.y / 2, RAIL.z)), Vector3(0.05, CARD.y, GAP * 0.94), "seer", func(): return card_title(i), func(): return card_text(i), func(): take(i))
+	var h: Dictionary = m.hot(n, to_global(Vector3((i - 1) * GAP, RAIL.y + CARD.y / 2, RAIL.z)), Vector3(0.05, CARD.y, GAP * 0.94), "seer", func(): return Rules.FATES[cards[i].id][0] if cards[i].id != "" else "", func(): return Rules.FATES[cards[i].id][1] if cards[i].id != "" else "", func(): take(i))
 	h.area.collision_layer = 0
 	c["hot"] = h
 	return c
@@ -146,94 +130,80 @@ func make_card(i: int) -> Dictionary:
 func eye() -> Array:
 	return [to_global(Vector3(0, 1.49, 1.28)), to_global(Vector3(0, 1.315, 0.25)), 48.0]
 
-func title() -> String:
-	return "FORTUNE TELLER"
+## What the box says when you walk past.
+func tag() -> String:
+	if m.g.event != "":
+		return "Tonight: %s\n%s" % [Rules.FATES[m.g.event][0], Rules.FATES[m.g.event][1]]
+	return "She reads when the night is paid." if m.g.night < 2 else "She is tired. Come back when the night is paid."
 
-func desc() -> String:
-	if m.seer_used:
-		return "She sleeps. Come back tomorrow."
-	return "Take one card" if not deal.is_empty() else "Put a coin in"
-
-func card_title(i: int) -> String:
-	return CARDS[cards[i].id][0] if cards[i].open else "CLOSED CARD"
-
-func card_text(i: int) -> String:
-	if cards[i].id == "":
-		return ""
-	return CARDS[cards[i].id][1] if cards[i].open else "It can be better. It can be worse."
-
-## Coin in. If it falls on the floor she waits.
-func ask() -> void:
-	if busy or m.busy:
-		return
-	if m.g.passed:
-		m.await_guard("She does not read for a man who sleeps.")
-		return
-	if m.seer_used:
-		m.await_guard("She sleeps. Come back tomorrow.")
-		return
-	if not deal.is_empty():
-		return
-	var cost: float = m.seer_price()
-	if m.g.cash < cost:
-		m.await_guard("You need %s." % Hud.money(cost))
-		return
-	busy = true
-	m.busy = true
-	m.g.cash -= cost
-	m.refresh()
-	var g = m.g
-	var is_in: bool = await m.toss.throw(to_global(SLOT), global_basis.z.normalized(), cost)
-	busy = false
-	if g != m.g or not m.in_run:
-		return
-	m.busy = false
-	if not is_in:
-		m.hud.note("You missed. The coin is on the floor.", 3.0)
-		m.hall.keep()
-		return
-	m.goal("fortune")
-	var d := Casino.note_book(g)
-	d["deal"] = g.deal_cards()
-	d["paid"] = cost
-	m.hall.keep()
-	show_deal(d.deal)
-
-func show_deal(ids: Array, now := false) -> void:
+func show_deal(ids: Array) -> void:
 	round_ += 1
 	var my := round_
 	deal = ids.duplicate()
 	stir = 1.0
 	busy = true
-	if not now:
-		m.play("whoosh", -14, 0.55)
-		await m.wait(1.5)
-		if my != round_:
-			return
-	for i in 3:
-		var c: Dictionary = cards[i]
-		c.open = false
-		c.id = deal[i]
-		c.tex.albedo_texture = load("res://assets/tarot/%s.jpg" % deal[i])
-		var n: Node3D = c.node
+	hide_cards()
+	m.play("whoosh", -14, 0.55)
+	await m.wait(1.1)
+	if my != round_:
+		return
+	for i in deal.size():
+		put(i, deal[i])
+		var n: Node3D = cards[i].node
 		n.rotation = Vector3(0, PI, 0)
 		n.position = Vector3((i - 1) * GAP, RAIL.y - CARD.y / 2 - 0.02, RAIL.z)
-		n.visible = true
 		var tw := create_tween()
-		tw.tween_property(n, "position:y", RAIL.y + CARD.y / 2 - 0.006, 0.01 if now else 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.0 if now else 0.16 * i)
-		if not now:
-			m.play("cards", -12, 0.9 + 0.1 * i)
-	await m.wait(0.05 if now else 1.0)
+		tw.tween_property(n, "position:y", RAIL.y + CARD.y / 2 - 0.006, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.14 * i)
+		m.play("cards", -12, 0.9 + 0.1 * i)
+	await m.wait(0.85)
+	for i in deal.size():
+		if my != round_:
+			return
+		flip(i)
+		await m.wait(0.28)
 	if my != round_:
 		return
-	flip(0)
-	await m.wait(0.05 if now else 0.5)
-	if my != round_:
-		return
-	busy = false
 	stir = 0.45
+	busy = false
+	m.busy = false
+	for i in deal.size():
+		cards[i].hot.area.collision_layer = 1
+	tell()
+
+func put(i: int, id: String) -> void:
+	var c: Dictionary = cards[i]
+	c.open = false
+	c.id = id
+	c.tex.albedo_texture = load("res://assets/tarot/%s.jpg" % id)
+	c.node.visible = true
+
+func hide_cards() -> void:
 	for c in cards:
-		c.hot.area.collision_layer = 1
+		c.hot.area.collision_layer = 0
+		c.node.visible = false
+	if words:
+		words.queue_free()
+		words = null
+
+## Name and rule of all three at once: you compare them, you do not hunt for them with the mouse.
+func tell() -> void:
+	var h: Hud = m.hud
+	words = Control.new()
+	words.size = Vector2(640, 360)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.root.add_child(words)
+	h.root.move_child(words, 1)
+	h.paper(Rect2(60, 268, 520, 60), words)
+	for i in deal.size():
+		var d: Array = Rules.FATES[deal[i]]
+		var r := Rect2(62 + i * 174, 262, 168, 64)
+		h.card_button(r, words, take.bind(i))
+		for x in [["%d  %s" % [i + 1, d[0]], 12, Hud.GOLD, h.f40, 6, 18], [d[1], 13, Hud.INK, null, 25, 36]]:
+			var l := h.label(x[1], x[2], x[3])
+			l.text = x[0]
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			h.put(l, Rect2(r.position + Vector2(6, x[4]), Vector2(r.size.x - 12, x[5])), words, HORIZONTAL_ALIGNMENT_CENTER)
+	h.fade_in(words)
 
 func flip(i: int) -> void:
 	var c: Dictionary = cards[i]
@@ -247,91 +217,64 @@ func flip(i: int) -> void:
 	tw.tween_property(c.node, "position:z", RAIL.z, 0.14)
 
 func take(i: int) -> void:
-	if busy or showing or m.busy or i >= deal.size() or m.seer_used:
+	if busy or m.busy or not m.g.reading or i < 0 or i >= deal.size():
 		return
 	busy = true
 	m.busy = true
+	var my := round_
 	for c in cards:
 		c.hot.area.collision_layer = 0
-	var g = m.g
+	if words:
+		words.queue_free()
+		words = null
 	var id: String = deal[i]
-	var again := id == "fool"
-	give(id)
-	var d := Casino.note_book(g)
-	d.erase("deal")
-	m.seer_used = not again
 	deal = []
-	m.hall.keep()
+	m.g.take_fate(id)
+	m.save_run()
 	m.hud.tip("", "")
 	var n: Node3D = cards[i].node
-	m.me.grab(func(): return n.global_position + Vector3(0, -0.10, 0) + global_basis.z * 0.10, Limb.hand((-global_basis.z + Vector3(0, 0.75, 0)).normalized(), -global_basis.x), "pinch", 1.5, "R", 9.0)
+	m.me.grab(func(): return n.global_position + Vector3(0, -0.10, 0) + global_basis.z * 0.10, Limb.hand((-global_basis.z + Vector3(0, 0.75, 0)).normalized(), -global_basis.x), "pinch", 1.3, "R", 9.0)
 	await m.wait(0.3)
-	flip(i)
-	await m.wait(0.5)
 	stir = 1.0
-	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(n, "position", Vector3((i - 1) * 0.05, RAIL.y + 0.17, RAIL.z + 0.22), 0.45)
-	m.play("bell" if m.sfx.has("bell") else "coin9", -12, 0.7)
-	var mine := "%s.  %s" % [CARDS[id][0].capitalize(), CARDS[id][1]]
-	m.hud.note(mine, 4.5)
-	m.hud.bump()
-	m.refresh()
-	await m.wait(1.0)
-	var my := round_
 	for k in 3:
 		if k != i:
-			flip(k)
-	await m.wait(0.5)
-	# no timer: look as long as you like. Hover a card to read it, click to put them away.
-	showing = true
-	for k in 3:
-		cards[k].hot.area.collision_layer = 1
-	while showing and my == round_:
-		await get_tree().process_frame
+			put_away(k)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(n, "position", Vector3((i - 1) * 0.05, RAIL.y + 0.17, RAIL.z + 0.22), 0.45)
+	tw.tween_interval(0.5)
+	tw.tween_property(n, "position", Vector3(0, RAIL.y + CARD.y / 2 - 0.006, RAIL.z), 0.45)
+	m.play("bell", -14, 0.7)
+	await m.wait(1.5)
 	if my != round_:
 		return
-	put_away()
-	await m.wait(0.5)
 	stir = 0.3
 	busy = false
-	if g == m.g and m.in_run:
-		m.busy = false
-		m.refresh()
+	chosen.emit(id)
 
-func look_done() -> void:
-	showing = false
+func put_away(i: int) -> void:
+	var n: Node3D = cards[i].node
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(n, "position:y", RAIL.y - CARD.y / 2 - 0.02, 0.35)
+	tw.tween_callback(func(): n.visible = false)
 
-func put_away() -> void:
-	for c in cards:
-		c.hot.area.collision_layer = 0
-		var n: Node3D = c.node
-		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		tw.tween_property(n, "position:z", RAIL.z, 0.18)
-		tw.tween_property(n, "position:y", RAIL.y - CARD.y / 2 - 0.02, 0.3)
-		tw.tween_callback(func(): n.visible = false)
-
-func give(id: String) -> void:
-	m.g.take_card(id, float(Casino.note_book(m.g).get("paid", 0.0)))
-
-## A new night or a loaded game.
+## A new night or a loaded game: the card of tonight stands on the rail.
 func reset() -> void:
 	round_ += 1
 	busy = false
-	showing = false
 	deal = []
 	stir = 0.3
-	for c in cards:
-		c.hot.area.collision_layer = 0
-		c.node.visible = false
-	var d: Dictionary = m.g.stats.get("hall", {})
-	if d.get("night", 0) == m.g.night and d.has("deal"):
-		show_deal(d.deal, true)
+	hide_cards()
+	if m.in_run and Rules.FATES.has(m.g.event):
+		put(1, m.g.event)
+		cards[1].open = true
+		cards[1].node.rotation = Vector3.ZERO
+		cards[1].node.position = Vector3(0, RAIL.y + CARD.y / 2 - 0.006, RAIL.z)
 
 func live(t: float) -> void:
 	var on: bool = m.in_run and m.cam.global_position.z < -1.4
 	if not on:
 		return
-	var sleeps: bool = m.seer_used and not busy
+	var sleeps: bool = m.in_run and not m.g.reading and not busy and m.g.night > 1
 	var dt := minf(get_process_delta_time(), 0.05)
 	# breathing and a slow lean
 	sk.set_bone_pose_rotation(spine_i, sk.get_bone_rest(spine_i).basis.get_rotation_quaternion() * Quaternion(Vector3(0, 0, 1), 0.012 * sin(t * 1.4)))

@@ -119,6 +119,14 @@ func setup(main) -> void:
 	info.rotation.x = -PI / 2
 	info.position = Vector3(-0.54, 0.842, 0.375)
 	add_child(info)
+	rail_l = Label3D.new()
+	rail_l.text = "FIRST WIN TONIGHT: +%d SPINS" % Rules.TABLE_SPINS
+	rail_l.font = m.hud.f40
+	rail_l.font_size = 90
+	rail_l.pixel_size = 0.00036
+	rail_l.rotation.x = -PI / 2
+	rail_l.position = Vector3(BX, 0.8375, 0.400)
+	add_child(rail_l)
 	cover = load("res://assets/models/tarp2.glb").instantiate()
 	var cloth = m.mat(Color(0.6, 0.3, 0.26), 1.0, 0, "hessian_230", 2.2, true)
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -172,10 +180,13 @@ func center(spot: String) -> Vector2:
 	return Vector2(BX - BOARD.x / 2 + p.x * BOARD.x / 13.0, -BOARD.y / 2 + p.y * BOARD.y / 5.0)
 
 func chip(i: int) -> float:
-	var base := maxf(1.0, m.g.table_max() / 50.0)
-	var e := pow(10.0, floor(log(base) / log(10.0)))
-	base = (1.0 if base / e < 2.0 else (2.0 if base / e < 5.0 else 5.0)) * e
-	return floorf(base * [1, 5, 20][i])
+	return m.g.chip(i)
+
+## Gold words on the felt. They go dark when the two spins are taken.
+var rail_l: Label3D
+func rail() -> void:
+	rail_l.visible = m.g.roulette_open()
+	rail_l.modulate = Color(0.30, 0.25, 0.17) if m.g.first_win.has("roulette") else Color(0.95, 0.74, 0.36)
 
 func total() -> float:
 	var s := 0.0
@@ -184,6 +195,7 @@ func total() -> float:
 	return s
 
 func refresh() -> void:
+	m.g.staked = total()
 	for i in 3:
 		chip_btns[i].text = ("[ %s ]" if i == chip_i else "%s") % Hud.money(chip(i)) # the same sign as at the card table
 		chip_btns[i].add_theme_color_override("font_color", Hud.GOLD if i == chip_i else Hud.INK)
@@ -303,19 +315,7 @@ func outline(spot: String) -> void:
 			k += 1
 
 
-var owed := -1.0 # what the ball will bring, known before you see it
-var owed_win := 0.0 # the part of it that is a win
-
-func pays(n: int) -> float:
-	var win := 0.0
-	var lost := 0.0
-	for k in bets:
-		if Rules.bet_wins(k, n):
-			win += bets[k] * Rules.bet_pays(k)
-		else:
-			lost += bets[k]
-	owed_win = win
-	return win + (floorf(lost * 0.3) if m.g.has("elephant") else 0.0)
+var owed := {} # what the ball will bring (Rules.ball_result), known before you see it
 
 func spin() -> void:
 	if spinning or m.busy:
@@ -332,7 +332,7 @@ func spin() -> void:
 	refresh()
 	var n: int = m.g.rng.randi_range(0, 36)
 	pocket_a = Rules.WHEEL.find(n) * TAU / 37.0
-	owed = pays(n)
+	owed = m.g.ball_result(bets, n)
 	m.unsaved = true
 	tt = 0.0
 	spinning = true
@@ -346,17 +346,11 @@ func spin() -> void:
 	m.chat(["No more bets. No more hope.", "Round and round. Like my nephew.", "Do not blow on the ball. It is a health thing."][randi() % 3])
 	await stopped
 	# the answer comes at once, while you still look at the wheel. The money right after it.
-	var win := 0.0
-	var lost := 0.0
+	var res := owed
+	var win: float = res.back + res.bonus
 	for k in bets:
-		if Rules.bet_wins(k, n):
-			win += bets[k] * Rules.bet_pays(k)
-			if String(k).is_valid_int():
-				m.goal("number")
-		else:
-			lost += bets[k]
-	var staked := win_stake(n)
-	var back := floorf(lost * 0.3) if m.g.has("elephant") else 0.0
+		if String(k).is_valid_int() and Rules.bet_wins(k, n):
+			m.goal("number")
 	hist.push_front("RAT" if n == 0 else str(n))
 	hist = hist.slice(0, 7)
 	info.text = "  ".join(hist)
@@ -373,26 +367,28 @@ func spin() -> void:
 		m.coins.position = to_global(Vector3(BX, 1.0, 0.0))
 		m.coins.amount = 40
 		m.coins.restart()
-		m.dare_note("red")
-	m.g.cash += win + back
-	owed = -1.0
-	m.g.total_won += win
+	m.g.ball_pay(res)
+	owed = {}
 	if n == 0 and win == 0:
 		m.play("squeak2", -8, 0.8)
 		m.hud.note("RAT. You lose it all.")
 	elif win > 0:
-		var straight := win >= staked * 30.0 # one number
-		m.play("payout" if win > total() * 2 else "coin4", 0 if straight else -5)
+		var straight: bool = res.back >= res.stake * 30.0 # one number
+		m.play("payout" if win > total() * 2 else "coin4", 0 if straight or res.bonus > 0.0 else -5)
 		if straight:
 			m.play("win_low", -1)
 			m.party(1.8, "clap")
 		m.hud.bump()
-		m.hud.note("%s.  +%s" % [label(str(n)), Hud.money(win)])
+		m.hud.note("%s.  +%s%s%s" % [label(str(n)), Hud.money(win), ",  with your bonus" if res.bonus > 0.0 else "", ",  +%d spins" % res.spins if res.spins > 0 else ""], 4.0)
 	else:
 		m.play("chips", -8, 0.7)
 		m.hud.note("%s.  Lost." % label(str(n)))
-	if back > 0:
-		m.hud.note("Lucky Elephant: +%s back." % Hud.money(back))
+	if res.elephant > 0:
+		m.hud.note("Lucky Elephant: +%s back." % Hud.money(res.elephant))
+	if res.spins > 0:
+		m.spins_show(res.spins)
+	if res.bet:
+		m.bet_win()
 	var idx := 0
 	for s in stacks:
 		var won: bool = Rules.bet_wins(bets.keys()[idx], n)
@@ -407,14 +403,6 @@ func spin() -> void:
 	refresh()
 	m.busy = false
 	m.keep_run() # like the machine: a finished ball is in the file
-
-## The chips that stood on the right places.
-func win_stake(n: int) -> float:
-	var s := 0.0
-	for k in bets:
-		if Rules.bet_wins(k, n):
-			s += bets[k]
-	return s
 
 ## A click while the ball rolls: it goes on just before it drops, picture and sound together.
 func hurry() -> void:

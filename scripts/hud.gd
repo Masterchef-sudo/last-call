@@ -43,7 +43,6 @@ var bonus_l: Label
 var spins_t: Label
 var last_spins := -1
 var bottle_box := Control.new()
-var bottle_sell: Label
 var vis_drunk := 0.0
 var tip_bg: NinePatchRect
 var tip_bg2: NinePatchRect
@@ -131,7 +130,7 @@ func _ready() -> void:
 	shade_r = paper(Rect2(536, 0, 100, 78), stats)
 	bark_bg = paper(Rect2(140, 14, 360, 22), stats)
 	for i in 2: # the glass hangs in front of the price tags, that needs two
-		shade_b.append(paper(Rect2(-10, 280, 80, 96), stats))
+		shade_b.append(paper(Rect2(-10, 280, 130, 96), stats))
 	for s in [shade_l, shade_r]:
 		s.self_modulate.a = 0.62
 	cash_l = float_label(26, CREAM, f40); put(cash_l, Rect2(14, 6, 300, 32), stats)
@@ -153,13 +152,12 @@ func _ready() -> void:
 	bottle_box.size = Vector2(640, 360)
 	bottle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats.add_child(bottle_box)
-	paper(Rect2(12, 146, 196, 92), bottle_box)
-	for i in 5:
+	paper(Rect2(12, 146, 196, 75), bottle_box)
+	for i in 4:
 		var a := float_label(12, GOLD if i == 0 else CREAM); put(a, Rect2(16, 148 + i * 17, 64, 16), bottle_box)
 		var b := float_label(12, FADED); put(b, Rect2(84, 148 + i * 17, 130, 16), bottle_box)
-		a.text = ["Moonshine", "Right click", "Machine", "Vince", "Till"][i]
-		b.text = ["", "next win +3x, glass +4", "5 lucky spins", "sleeps, no stealing", ""][i]
-		bottle_sell = b
+		a.text = ["Moonshine", "Right click", "Machine", "Vince"][i]
+		b.text = ["", "next win +3x, glass +4", "5 lucky spins", "sleeps, no stealing"][i]
 	bottle_box.hide()
 	stats.add_child(pips)
 	pips.draw.connect(_draw_pips)
@@ -403,9 +401,8 @@ func hold(secs: float) -> void:
 		e += get_process_delta_time()
 
 ## Moonshine in your hand: what each thing in the bar does with it.
-func bottle_help(on: bool, price: String) -> void:
+func bottle_help(on: bool) -> void:
 	bottle_box.visible = on
-	bottle_sell.text = "sell it for %s" % price
 
 ## The glass: everything you drink, smoke and bleed goes into it. Full, and you pass out.
 ## It shows up only when there is something in it.
@@ -425,7 +422,7 @@ func _draw_pips() -> void:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008) if near and not g.passed else 0.0
 		var frame := clampi(int(round(vis_drunk / full * 20.0)), 0, 20)
 		pips.draw_texture_rect_region(GLASS, GLASS_AT.grow(beat * 1.5), Rect2(frame * 96, 0, 96, 187))
-		_word("%d / %d" % [g.drunk, full], Vector2(50, 351), RED.lightened(0.25 * beat) if near else DIM, 11)
+		_word("%d / %d   wins +%d%%" % [g.drunk, full, int(round((g.drunk_mult() - 1.0) * 100.0))], Vector2(50, 351), RED.lightened(0.25 * beat) if near else DIM, 11)
 		if near:
 			_word("out cold" if g.passed else "almost out", Vector2(50, 338), RED.lightened(0.25 * beat), 12)
 	# every smoke you own, as a real cigarette
@@ -451,7 +448,7 @@ func longest(d: String, size := 12) -> float:
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tip_side else HORIZONTAL_ALIGNMENT_CENTER
-	hint_l.position = Vector2(110 if glass_shown() else 14, 334) + root.position * Vector2(-1, 1) if tip_side else Vector2(120, 340 + root.position.y)
+	hint_l.position = Vector2(150 if glass_shown() else 14, 334) + root.position * Vector2(-1, 1) if tip_side else Vector2(120, 340 + root.position.y)
 
 func bark(s: String, who := "VINCE") -> void:
 	note("\"%s\"" % s if who == "VINCE" else s, 3.6)
@@ -690,6 +687,8 @@ func _process(dt: float) -> void:
 			shown_cash = lerpf(shown_cash, (g.cash - held), 1.0 - pow(0.002, dt))
 		cash_l.text = money(maxf(0.0, shown_cash))
 		debt_l.text = ("debt %s" % money(g.debt)) if g.debt > 0 else "paid"
+		if g.debt <= 0 or g.cash - held >= g.debt: # you are safe tonight, so here is why you play on
+			debt_l.text += "     tomorrow %s" % money(g.debt_for(g.night + 1))
 		debt_l.add_theme_color_override("font_color", Color("a9c777") if g.cash - held >= g.debt else DIM)
 		spins_l.text = str(g.spins)
 		spins_t.text = "spin left" if g.spins == 1 else "spins left"
@@ -698,7 +697,7 @@ func _process(dt: float) -> void:
 				spins_l.scale = Vector2.ONE * (1.35 if g.spins > last_spins else 1.15)
 				create_tween().tween_property(spins_l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			last_spins = g.spins
-		bonus_l.text = "Bonus %s:\n%s" % [money(g.dare_prize()), Rules.DARES[g.dare][0].to_lower()] if g.dare != "" and not g.dare_done else ""
+		bonus_l.text = g.wager_text()
 		vis_drunk = lerpf(vis_drunk, g.drunk, 1.0 - exp(-6.0 * dt))
 		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)
 		night_l.text = "night %d%s" % [g.night, " / 5" if g.night <= 5 else ""]
@@ -707,8 +706,6 @@ func _process(dt: float) -> void:
 			bits.append("lucky spins: %d" % g.slosh)
 		if g.asleep:
 			bits.append("Vince sleeps")
-		if g.bet.size() > 0:
-			bits.append("bet: %s" % ("last chance" if g.bet.left <= 0 else ("1 spin" if g.bet.left == 1 else "%d spins" % g.bet.left)))
 		extra_l.text = ",  ".join(bits)
 		pips.queue_redraw()
 		cross.queue_redraw()

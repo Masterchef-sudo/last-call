@@ -129,8 +129,7 @@ func things() -> void:
 	seer_sign()
 	m.solid(SEER_AT + Vector3(0, 1.0, 0), Vector3(0.98, 2.0, 0.92))
 	seer_l = warm(SEER_AT + Vector3(0.62, 1.35, 0), 0.6, 1.3, Color(0.75, 0.35, 1.0))
-	var fh: Dictionary = m.hot(seer, SEER_AT + Vector3(0, 1.0, 0), Vector3(1.0, 2.0, 0.92), "walk", func(): return "FORTUNE TELLER", func(): return "Take one of three cards" if not m.seer_used else "She sleeps. Come back tomorrow.", sit_seer)
-	fh["price"] = func(): return [m.seer_price(), m.g.cash >= m.seer_price()] if not m.seer_used and teller.deal.is_empty() else []
+	m.hot(seer, SEER_AT + Vector3(0, 1.0, 0), Vector3(1.0, 2.0, 0.92), "walk", func(): return "FORTUNE TELLER", teller.tag, func(): m.hud.note(teller.tag().replace("\n", ":  "), 4.0))
 	teller.setup(m, seer)
 	m.views["seer"] = teller.eye()
 	# the card table, in the middle of the hall. The dealer stands behind it (people.gd), blackjack.gd deals.
@@ -145,6 +144,11 @@ func things() -> void:
 	on_table.append(m.prop("ashtray2", TABLE_AT + Vector3(-0.56, 0.782, 0.14), 1.0, 40, self))
 	on_table.append(m.prop("bottles:B9", TABLE_AT + Vector3(-0.60, 0.782, -0.16), 0.95, 10, self))
 	on_table.append(m.prop("shot", TABLE_AT + Vector3(0.58, 0.782, 0.12), 1.0, 0, self))
+	# the Lender works at a barrel by the wall
+	m.prop("wine_barrel_01", Vector3(3.55, 0, -2.52), 0.95, 60, self)
+	m.solid(Vector3(3.55, 0.45, -2.52), Vector3(0.6, 0.9, 0.6))
+	m.prop("chips:chips", Vector3(3.68, 0.796, -2.44), 0.8, 200, self)
+	m.prop("shot", Vector3(3.40, 0.796, -2.40), 1.0, 0, self)
 	# a record player on a barrel
 	m.prop("wine_barrel_01", Vector3(5.95, 0, -2.02), 0.95, 0, self)
 	m.prop("gramophone:gramophone", Vector3(5.95, 0.796, -2.02), 1.0, -140, self) # on the lid of the barrel
@@ -180,11 +184,6 @@ func suits() -> void:
 			q.set_surface_override_material(k, m.glow(Color(1.0, 0.10, 0.06) if k % 2 == 1 else Color(1.0, 0.72, 0.36), 2.2))
 		i += 1
 	warm(Vector3(2.55, 2.2, Z1 + 0.4), 0.7, 1.8, Color(1.0, 0.40, 0.22))
-
-func sit_seer() -> void:
-	if m.busy or m.picking or not m.in_run or m.view != "walk":
-		return
-	m.set_view("seer", 0.6)
 
 ## The same thing with a darker paint on one part of it.
 func dim(n: Node3D, part: String, c: Color) -> void:
@@ -234,24 +233,3 @@ func live(t: float) -> void:
 		m.light_neon(signs[i], signs[i].get_meta("c"), 1.0 + (0.6 * float(int(t * 5.0 + i) % 2) if m.party_t > 0.0 and not m.cfg.calm else 0.0))
 	seer_l.light_energy = 0.55 + 0.25 * sin(t * 1.3)
 	teller.live(t)
-
-# ---------------------------------------------------------------- what was done in the hall tonight
-
-## Lives in g.stats, because that is saved.
-static func note_book(g) -> Dictionary:
-	var d: Dictionary = g.stats.get("hall", {})
-	if d.get("night", 0) != g.night:
-		d = { "night": g.night }
-	g.stats["hall"] = d
-	return d
-
-func new_night() -> void:
-	var d: Dictionary = m.g.stats.get("hall", {})
-	if d.get("night", 0) == m.g.night:
-		m.seer_used = d.get("seer", false)
-
-func keep() -> void:
-	if not m.in_run or m.picking or m.run_over:
-		return
-	note_book(m.g)["seer"] = m.seer_used
-	m.save_run()

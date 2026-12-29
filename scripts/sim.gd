@@ -1,5 +1,5 @@
 extends SceneTree
-# Balance bot. args: mode (items | runs | skill | combos | endless | cards) part parts
+# Balance bot. args: mode (items | runs | skill | combos | endless | cards | tables) part parts
 ## skill: 0 = never touches tools, guests or the still. 1 = plays sensibly.
 func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true, skill := 1) -> Rules:
 	var g := Rules.new()
@@ -9,10 +9,12 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 		for x in give.split("+"): g.gain(x)
 	while g.night <= last:
 		g.start_night()
-		if g.night >= 2: g.uncovered.append("still")
-		if g.night >= 2: g.uncovered.append("table")
-		if g.night >= 3: g.uncovered.append("cards")
-		if cards != 0 and g.cash > g.card_price() * 2.5: ask_her(g)
+		if g.night >= Rules.STILL_NIGHT and not g.uncovered.has("still"): g.uncovered.append("still")
+		if g.night == 2: g.uncovered.append("table")
+		if g.night == 3: g.uncovered.append("cards")
+		if g.reading: g.take_fate(choose_fate(g))
+		if skill > 0 and g.night > 1: people(g, true)
+		if tables == 2: play_tables(g, false)
 		var guard := 0
 		while g.spins > 0 and guard < 120:
 			guard += 1
@@ -28,27 +30,20 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 				if skill > 0 and g.bottles.size() > 1 and g.slosh == 0 and g.spins >= 4: g.pour_bottle()
 				elif g.bottles.size() > 0 and g.drunk + 4 < g.blackout_at(): g.drink_bottle(); go = true
 				elif g.can_buy("vodka") and g.drunk + 2 < g.blackout_at() and g.cash > g.price("vodka") * 4: g.buy("vodka"); go = true
-			if g.can_buy("cigar") and g.drunk + 3 < g.blackout_at() and g.next_mult >= 3.0: g.buy("cigar")
 			while g.can_buy("beer") and g.drunk + 1 < g.blackout_at() and g.cash > g.price("beer") * 3.0 and g.rng.randf() < 0.4: g.buy("beer")
 			if g.can_buy("lime") and g.cash > g.price("lime") * 2 and g.drunk > g.blackout_at() - 5: g.buy("lime")
 			if g.cigs == 0 and g.drunk < g.blackout_at() - 5 and g.cash > g.price("smokes") * 2: g.buy("smokes")
-			if skill > 0 and g.guest.size() > 0 and not g.guest.done:
-				var d := g.guest_deal()
-				var want: bool = { "duck": g.spins >= 3 and g.fed < 3, "head": true, "horse": true, "gnome": g.cash > g.guest.n * 1.5, "lion": g.trinkets.size() >= 3, "bull": true, "elephant": g.drunk <= 3 }[g.guest.id]
-				if d[2] and want: g.take_deal()
-			g.bet_lost()
+			if skill > 0 and g.night > 1: people(g, false)
 			g.spin()
 			var r := g.settle()
 			if r.has("again"): g.free_reel(r.again); r = g.settle(r.again)
-			g.guest_due()
 			for i in 12: g.tick(1.0)
 			while r.total == 0 and g.cigs > 0 and (g.drunk < g.blackout_at() - 3 or g.free_smokes > 0) and g.near_miss() >= 0:
 				var c := g.near_miss()
 				g.smoke_reel(c); g.note("smoke"); r = g.settle(c)
 			if r.total > 0: wins += 1
 			spun += 1
-		if tables: card_table(g) # short at the end of the night: try the cards
-		while g.cash < g.debt and g.bottles.size() > 0: g.sell_bottle()
+			if g.spins == 0 and tables > 0 and g.cash < g.debt: play_tables(g, true) # short at the end of the night: the tables may help, and bring spins
 		if g.cash < g.debt and shop:
 			for t in g.trinkets.duplicate():
 				if g.cash < g.debt: g.sell_item(t)
@@ -68,36 +63,65 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 					if g.finishes(o).size() > 0: ch = o
 			g.gain(ch)
 	return g
-## cards: 0 = never goes to the fortune teller, 1 = always takes the open card, 2 = takes it only if it is good, 3 = always a closed one
-var cards := 0
-## Blackjack with the plain strategy, only while you are short and only as much as is missing.
-var tables := false
-func card_table(g: Rules) -> void:
-	while g.cards_open() and g.cash < g.debt and g.hands > 0 and g.cash >= 1:
-		if not g.bj_deal(maxf(1.0, g.debt - g.cash)): # the table takes at most bj_max()
-			return
-		while not g.bj_over():
-			var t: Array = Rules.bj_total(g.bj_you)
-			var up: int = g.bj_dealer[0] % 13
-			var u := 11 if up == 0 else mini(10, up + 1)
-			if g.bj_can_double() and not t[1] and (t[0] == 11 or t[0] == 10 and u <= 9):
-				g.bj_double()
-				break
-			var hit: bool = t[0] <= 11 or (not t[1] and t[0] < 17 and not (t[0] >= 13 and u <= 6) and not (t[0] == 12 and u >= 4 and u <= 6)) or (t[1] and (t[0] <= 17 or t[0] == 18 and u >= 9))
-			if not hit:
-				break
-			g.bj_hit()
-		g.bj_dealer_play()
-		g.bj_end()
-const GOOD := ["justice", "chariot", "tower", "fortune", "strength", "priestess", "fool"]
-func ask_her(g: Rules) -> void:
-	for again in 3:
-		var p := g.card_price()
-		g.cash -= p
-		var d := g.deal_cards()
-		var c: String = only if only != "" else (d[0] if cards == 1 or cards == 2 and GOOD.has(d[0]) else d[1])
-		g.take_card(c, p)
-		if c != "fool" or only != "": return
+## tables: 0 = never, 1 = only when the spins are gone and money is missing, 2 = goes there every night for the two spins
+var tables := 1
+## Blackjack with the plain strategy.
+func one_hand(g: Rules, b: float) -> void:
+	if not g.bj_deal(b): # the table takes at most bj_max()
+		g.hands = 0
+		return
+	while not g.bj_over():
+		var t: Array = Rules.bj_total(g.bj_you)
+		var up: int = g.bj_dealer[0] % 13
+		var u := 11 if up == 0 else mini(10, up + 1)
+		if g.bj_can_double() and not t[1] and (t[0] == 11 or t[0] == 10 and u <= 9):
+			g.bj_double()
+			break
+		var hit: bool = t[0] <= 11 or (not t[1] and t[0] < 17 and not (t[0] >= 13 and u <= 6) and not (t[0] == 12 and u >= 4 and u <= 6)) or (t[1] and (t[0] <= 17 or t[0] == 18 and u >= 9))
+		if not hit:
+			break
+		g.bj_hit()
+	g.bj_dealer_play()
+	var r := g.bj_end()
+	tab += r.back + r.bonus - r.bet
+const GOOD := ["chariot", "justice", "strength", "fortune", "tower", "moon", "death", "magician", "empress", "hermit"]
+## The one that helps most, as far as this bot knows. `only` = always this one, "random" = the first one.
+func choose_fate(g: Rules) -> String:
+	if only != "" and only != "random":
+		return only
+	var d: Array = g.fates
+	if only == "random":
+		return d[0]
+	for k in GOOD:
+		if d.has(k) and not (k == "justice" and tables == 2) and not (k == "fortune" and tables == 0):
+			return k
+	return d[0]
+## start = true: the night begins, the deals that need time come first.
+func people(g: Rules, start: bool) -> void:
+	if start and g.job("gambler")[2] and g.offer in ["lines", "streak", "hat"] and g.cash > g.stake() * 2.0: g.take_job("gambler")
+	if not g.met.has("smuggler") and g.job("smuggler")[2] and g.cash > g.box_price() * 2.0: g.take_job("smuggler")
+	if not g.met.has("lender") and g.job("lender")[2] and g.spins >= 6 and g.fed < 3 and g.cash < g.feed_cost(): g.take_job("lender")
+## short = true: only while money is missing, and only as much as is missing.
+func play_tables(g: Rules, short: bool) -> void:
+	while g.roulette_open() and g.balls > 0 and g.cash >= 1 and not g.passed:
+		if short and (g.cash >= g.debt or g.spins > 0): break
+		if not short and g.first_win.has("roulette"): break
+		var b := minf(g.cash, minf(g.table_max(), maxf(g.chip(1), g.debt - g.cash) if short else g.chip(1)))
+		if not short and g.cash < b * 3.0: break
+		g.balls -= 1
+		g.cash -= b
+		g.staked = b
+		var r := g.ball_result({ "red": b }, g.rng.randi_range(0, 36))
+		g.staked = 0.0
+		g.ball_pay(r)
+		tab += r.back + r.bonus - b
+	while g.cards_open() and g.hands > 0 and g.cash >= 1 and not g.passed:
+		if short and (g.cash >= g.debt or g.spins > 0): break
+		if not short and g.first_win.has("cards"): break
+		var b := maxf(g.bj_chip(1), g.debt - g.cash) if short else g.bj_chip(1)
+		if not short and g.cash < b * 3.0: break
+		one_hand(g, b)
+var tab := 0.0
 var only := ""
 var wins := 0
 var begged := 0
@@ -110,6 +134,10 @@ func score(N: int, f: Callable) -> Array:
 	return d
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
+	if a.size() < 3:
+		print("usage: godot --headless --path . -s res://scripts/sim.gd -- <mode> <part> <parts>")
+		quit(1)
+		return
 	var mode: String = a[0]; var part := int(a[1]); var parts := int(a[2])
 	if mode == "combos":
 		# what each combo is worth when you own both halves on night 1
@@ -132,20 +160,16 @@ func _init() -> void:
 				nights.append(q.night); best.append(q.stats.best)
 			nights.sort(); best.sort()
 			print("skill %d  night reached 50%%:%d 75%%:%d 90%%:%d 99%%:%d max:%d   best win 50%%:%s 75%%:%s 90%%:%s 99%%:%s max:%s  past5 %d%%" % [sk, nights[150], nights[225], nights[270], nights[297], nights[299], Hud.money(best[150]), Hud.money(best[225]), Hud.money(best[270]), Hud.money(best[297]), Hud.money(best[299]), nights.filter(func(n): return n > 5).size() / 3])
-	elif mode == "cards":
-		for c in [0, 1, 2, 3]:
-			cards = c
-			print("cards %d  lost n1-5/won: %s" % [c, score(1500, func(s): return run(s, 0, {}, "regular", "", true, 1)).slice(1).map(func(v): return "%d%%" % (100 * v / 1500))])
-		cards = 1
-		for c in Rules.DECK:
+	elif mode == "cards": # one card every night, the bot that takes the best, and the bot that takes any
+		for c in ["", "random"] + Rules.FATES.keys():
 			only = c
 			var q := score(1200, func(s): return run(s, 0, {}, "regular", "", true, 1))
-			print("only %-10s past n3 %d%%  won %d%%" % [c, 100 * (q[4] + q[5] + q[6]) / 1200, 100 * q[6] / 1200])
+			print("card %-10s lost n1-5/won: %s" % [c if c != "" else "(best)", q.slice(1).map(func(v): return "%d%%" % (100 * v / 1200))])
 	elif mode == "tables":
 		for sk in [0, 1, 2]:
-			for tb in [false, true]:
+			for tb in [0, 1, 2]:
 				tables = tb
-				print("skill %d %s  lost n1-5/won: %s" % [sk, "with cards " if tb else "no cards   ", score(900, func(s): return run(s, 0, {}, "regular", "", true, sk)).slice(1).map(func(v): return "%d%%" % (100 * v / 900))])
+				print("skill %d tables %s  lost n1-5/won: %s" % [sk, ["never     ", "when short", "every night"][tb], score(900, func(s): return run(s, 0, {}, "regular", "", true, sk)).slice(1).map(func(v): return "%d%%" % (100 * v / 900))])
 	elif mode == "skill":
 		for sk in [0, 1, 2]:
 			wins = 0; spun = 0

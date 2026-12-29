@@ -27,13 +27,13 @@ const LEVER_PALM := Vector3(-0.45, -0.89, 0.0)
 const TRAY_HOLD := Vector3(0.235, 0.185, 0.425) # by the edge of the tray, ready for the money
 static var TRAY_HAND := Limb.hand(Vector3(-0.55, -0.42, -0.8), Vector3(-0.35, -0.75, -0.2))
 const VINCE_AT := Vector3(5.12, 2.16, 0.03)
+const BOARD_AT := Vector3(1.42, 0.0, -2.12)
 const VINCE_YAW := -PI / 2
 const BAR_SPOT := Vector3(3.62, 0.62, 0.0)
 ## The front of the bar, seen from the bar itself (bar_base).
 const SIGN_AT := Vector2(-1.488, 1.022)
 const TILL_AT := Vector3(4.64, 1.98, 1.18)
 const TILL_SPOT := Vector3(3.60, 0.62, 0.92)
-const GUEST_AT := Vector3(1.98, 0.0, 4.45)
 const STILL_AT := Vector3(4.55, 1.5, 5.15)
 const FACE := Transform3D(Basis(Vector3.RIGHT, -0.1753), Vector3(0, 0.7235, 0.0243))
 const CW := 0.1345
@@ -42,8 +42,7 @@ const LINE_COL := [Color("ffd23a"), Color("4fd1ff"), Color("7dff6a"), Color("ff7
 const GOODS := {
 	"beer": ["BEER", "+1 spin.  Glass +1"],
 	"vodka": ["VODKA", "Next win +1x.  Glass +2"],
-	"smokes": ["SMOKES", "+3 smokes.  1 smoke = 1 reel again"],
-	"cigar": ["CIGAR", "Next spin wins.  Glass +3"],
+	"smokes": ["SMOKES", "+3 smokes.  1 smoke: 1 reel again, glass +1"],
 	"lime": ["LIME", "Glass -4"],
 }
 const PROP := {
@@ -83,7 +82,6 @@ var rou := Roulette.new()
 var bj := Blackjack.new()
 var hall := Casino.new()
 var views := VIEWS.duplicate(true)
-var seer_used := false
 var me := Me.new()
 var people := People.new()
 var street := Street.new()
@@ -91,10 +89,8 @@ var stains := Dirt.new()
 var tray := Tray.new()
 var paying := false # the camera looks at the tray
 var woke := false # you have already come round from tonight's full glass
-var toss := Toss.new()
 var test := TestMode.new()
 var run_over := false # after "you lost" nothing may write the run back
-var force_miss := -1 # test mode: 1 = the next coin misses, 0 = it does not
 var pay_icons: Array = []
 var new_sym := -1
 var tv_on := false
@@ -104,8 +100,6 @@ var tv_label: Label3D
 var tv_screen: MeshInstance3D
 var clock_node: Node3D
 var knocks := 0
-var darts: Array = []
-var dart_n := 0
 var nephew_hot := {}
 var nephew_caught := false
 var late_told := false
@@ -143,8 +137,6 @@ var fps_f := 0
 var fps_wait := 6.0
 var said := {}
 var chat_wait := 0.0
-var guest_node: Node3D
-var guest_hot := {}
 var win_seq := 0
 var offer_hots: Array = []
 signal picked(id: String)
@@ -283,8 +275,6 @@ func _ready() -> void:
 	build_bar()
 	build_still()
 	build_extras()
-	add_child(toss)
-	toss.setup(self)
 	add_child(hall)
 	hall.setup(self)
 	build_outline()
@@ -356,7 +346,7 @@ func store_save() -> void:
 		f.store_string(JSON.stringify(save))
 
 func setup_audio() -> void:
-	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "dart", "knock", "bell", "clap", "cheer", "stamp",
+	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "knock", "bell", "clap", "cheer", "stamp",
 			"stop_last", "win_low", "stepc1", "stepc2", "stepc3", "stepc4", "stepc5"]:
 		sfx[n] = load("res://assets/sfx/%s.ogg" % n)
 		for i in range(2, int(TAKES.get(n, 1)) + 1):
@@ -724,7 +714,7 @@ func outline(n) -> void:
 	ghosts.clear()
 	if n == null or not is_instance_valid(n):
 		return
-	rail_mask.visible = n == guest_node or n is Patron
+	rail_mask.visible = n is Patron
 	var list: Array = n.find_children("*", "MeshInstance3D", true, false)
 	if n is MeshInstance3D:
 		list.append(n)
@@ -736,19 +726,16 @@ func outline(n) -> void:
 		var q := MeshInstance3D.new()
 		q.mesh = s.mesh
 		var gm: Material
-		if n == guest_node or n is Patron or n == vince_hot.node:
+		if n is Patron or n == vince_hot.node:
 			gm = ShaderMaterial.new() # no line through the table
 			gm.shader = load("res://scripts/ghost.gdshader")
 			if n is Patron:
 				gm.set_shader_parameter("area", n.spot.get("hide", Vector4.ONE))
 				gm.set_shader_parameter("top", n.spot.get("hide_y", -100.0))
 				gm.set_shader_parameter("disc", n.spot.has("disc"))
-			elif n == vince_hot.node: # the whole bar is in front of him
+			else: # the whole bar is in front of Vince
 				gm.set_shader_parameter("area", Vector4(-20.0, -4.0, 4.87, 1.45))
 				gm.set_shader_parameter("top", BAR_Y)
-			else:
-				gm.set_shader_parameter("area", Vector4(0.23, 4.04, TABLE.x, 5.40))
-				gm.set_shader_parameter("top", TABLE.y)
 		else:
 			gm = StandardMaterial3D.new()
 			gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -778,7 +765,7 @@ func outline(n) -> void:
 func outline_live(dt: float) -> void:
 	var n = null
 	if hovered != null and hovered.has("node"):
-		n = guest_node if hovered == guest_hot else hovered.node
+		n = hovered.node
 	elif hover_reel >= 0:
 		n = reels[hover_reel].get_node_or_null("pane")
 	if n == null and picking and gift_root:
@@ -1658,7 +1645,7 @@ func build_bar() -> void:
 	suit_hot = hot(suitcase, Vector3(-1.86, 1.22, 1.03), Vector3(0.4, 0.36, 0.40), "walk", func(): return "RESTOCK", func(): return "3 new items", reroll)
 	suit_hot["price"] = func(): return [g.reroll_price(), g.cash >= g.reroll_price()]
 	# goods
-	var zs := { "beer": 0.045, "vodka": -0.13, "smokes": -0.305, "cigar": -0.48, "lime": -0.655 }
+	var zs := { "beer": 0.025, "vodka": -0.195, "smokes": -0.415, "lime": -0.635 }
 	for k in zs:
 		var n := Node3D.new()
 		n.transform = base * Transform3D(Basis.IDENTITY, Vector3(-1.75, 1.06, zs[k]))
@@ -1671,16 +1658,12 @@ func build_bar() -> void:
 				clear_bottle(prop("vodka", Vector3(-0.055, 0, 0.01), 1.12, 90, n))
 			"smokes":
 				prop("cigarette_pack", Vector3.ZERO, 1.5, 70, n)
-			"cigar":
-				for ci in [[Vector3(-0.012, 0.0125, 0.082), PI / 2, 0.06], [Vector3(0.022, 0.0125, 0.078), PI / 2, -0.03], [Vector3(0.004, 0.0335, 0.080), PI / 2, 0.16]]:
-					var c := prop("cigar", ci[0], 1.05, 0, n)
-					c.rotation = Vector3(-ci[1], ci[2], 0)
 			"lime":
 				prop("food_lime_01", Vector3(0, 0, 0.02), 1.15, 0, n)
 				prop("food_lime_01", Vector3(0.02, 0, -0.06), 1.0, 80, n)
 		goods[k] = n
 		price_tags[k] = price_card(GOODS[k][0], zs[k])
-		goods_hots[k] = hot(n, Vector3(-1.72, 1.15, zs[k]), Vector3(0.24, 0.24, 0.172), "walk", func(): return GOODS[k][0], func(): return good_desc(k), func(): buy(k))
+		goods_hots[k] = hot(n, Vector3(-1.72, 1.15, zs[k]), Vector3(0.24, 0.24, 0.215), "walk", func(): return GOODS[k][0], func(): return good_desc(k), func(): buy(k))
 		goods_hots[k]["price"] = func(): return [g.price(k), g.can_buy(k)]
 	var reg := prop("CashRegister_01", Vector3(-2.028, 1.06, -0.991), 0.78, 68)
 	for m in reg.find_children("*", "MeshInstance3D", true, false):
@@ -1732,11 +1715,10 @@ func build_still() -> void:
 	still_card = card.get_parent()
 	card.queue_free()
 	var y := 0.365
-	for r in [["MOONSHINE", 104, Hud.GOLD, hud.f40, 0.105], ["Take a bottle, then click:", 60, Hud.CREAM, hud.f20, 0.095],
-		["Drink it", 62, Hud.GOLD, hud.f40, 0.066], ["next win +3x, glass +4", 64, Hud.INK, hud.f20, 0.088],
-		["Slot machine", 62, Hud.GOLD, hud.f40, 0.066], ["5 lucky spins: more wins", 64, Hud.INK, hud.f20, 0.088],
-		["Vince", 62, Hud.GOLD, hud.f40, 0.066], ["he sleeps: no stealing, items -40%", 64, Hud.INK, hud.f20, 0.088],
-		["Till", 62, Hud.GOLD, hud.f40, 0.066], ["sell it, older = more money", 64, Hud.INK, hud.f20, 0.0]]:
+	for r in [["MOONSHINE", 104, Hud.GOLD, hud.f40, 0.115], ["Take a bottle, then click:", 60, Hud.CREAM, hud.f20, 0.110],
+		["Drink it", 62, Hud.GOLD, hud.f40, 0.070], ["next win +3x, glass +4", 64, Hud.INK, hud.f20, 0.105],
+		["Slot machine", 62, Hud.GOLD, hud.f40, 0.070], ["5 lucky spins: more wins", 64, Hud.INK, hud.f20, 0.105],
+		["Vince", 62, Hud.GOLD, hud.f40, 0.070], ["he sleeps, his rats do not steal", 64, Hud.INK, hud.f20, 0.0]]:
 		var l := text3(r[0], Vector3(0, y, 0.003), 0, r[1], r[2], 0.0008, r[3], still_card)
 		l.name = "row"
 		y -= r[4]
@@ -1766,7 +1748,7 @@ func build_still() -> void:
 	tarp.position = Vector3(2.15, 0.0, 0.05)
 	tarp.transform = base * tarp.transform
 	tarp_home = tarp.transform
-	var th := hot(tarp, Vector3(2.1, 0.7, 0.05), Vector3(1.0, 1.5, 1.6), "walk", func(): return "WHAT IS THIS?", func(): return "Pull it off" if g.night >= 2 else "Opens on night 2", pull_still)
+	var th := hot(tarp, Vector3(2.1, 0.7, 0.05), Vector3(1.0, 1.5, 1.6), "walk", func(): return "WHAT IS THIS?", func(): return "Pull it off" if g.night >= Rules.STILL_NIGHT else "Opens on night %d" % Rules.STILL_NIGHT, pull_still)
 	th.area.collision_layer = 16
 	var still_tx := func(): return "Next bottle: %d%%.  %d left tonight" % [int(g.drip * 100), g.mash] if g.mash > 0 else "Empty until tomorrow"
 	hot(stove, Vector3(2.15, 0.7, 0.42), Vector3(0.6, 1.4, 0.6), "walk", func(): return "YOUR STILL", still_tx, func(): hud.note(still_tx.call()))["still"] = true
@@ -1787,7 +1769,7 @@ func build_extras() -> void:
 	rou.setup(self)
 	for k in ["roulette", "wheel"]:
 		views[k] = [rou.transform * VIEWS[k][0], rou.transform * VIEWS[k][1], VIEWS[k][2]]
-	var rh := hot(rou, Casino.WHEEL_AT + Vector3(0, 0.6, 0), Vector3(1.0, 1.2, 1.8), "walk", func(): return "PLAY ROULETTE" if g.roulette_open() else "ANOTHER SHEET", func(): return ("%d spins left tonight" % g.balls) if g.roulette_open() else ("Click to pull it off." if g.night >= 3 else "Something round under it. Night 3."), func():
+	var rh := hot(rou, Casino.WHEEL_AT + Vector3(0, 0.6, 0), Vector3(1.0, 1.2, 1.8), "walk", func(): return "PLAY ROULETTE" if g.roulette_open() else "ROULETTE", func(): return table_tip(true), func():
 		if g.roulette_open():
 			sit_roulette()
 		else:
@@ -1799,7 +1781,7 @@ func build_extras() -> void:
 	bj.setup(self)
 	var eye: Array = VIEWS.blackjack
 	views["blackjack"] = [Casino.TABLE_AT + eye[0], Casino.TABLE_AT + eye[1], eye[2]]
-	var ch := hot(bj, Casino.TABLE_AT + Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 1.8), "walk", func(): return "PLAY BLACKJACK" if g.cards_open() else "ANOTHER SHEET", func(): return (("%d hands left tonight" % g.hands) if g.cards_open() else ("Click to pull it off" if g.night >= 3 else "Opens on night 3.")), func():
+	var ch := hot(bj, Casino.TABLE_AT + Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 1.8), "walk", func(): return "PLAY BLACKJACK" if g.cards_open() else "BLACKJACK", func(): return table_tip(false), func():
 		if g.cards_open():
 			sit_cards()
 		else:
@@ -1861,16 +1843,17 @@ func build_extras() -> void:
 		play("lever", -10, 0.5)
 		var c := "Go to sleep." if n.hour < 6 else ("It is early for a drink." if n.hour < 12 else ("You should be at work." if n.hour < 18 else "A good time to play."))
 		bark("%02d:%02d. %s" % [n.hour, n.minute, c], "CLOCK"))
-	guest_hot = hot(null, Vector3(1.75, 1.2, 4.45), Vector3(0.9, 0.9, 0.9), "walk", func(): return Rules.GUESTS[g.guest.id][0] if g.guest.size() > 0 else "AN EMPTY BOOTH", func(): return ("Talk" if not g.guest.done else "Done for tonight") if g.guest.size() > 0 else "Somebody will sit here later.", meet_guest)
-	# the blackboard: what is special tonight
-	var chalk := prop("standing_chalkboard_01", Vector3(-1.12, 0, -0.52), 0.72, 20)
-	solid(Vector3(-1.12, 0.5, -0.56), Vector3(0.6, 1.0, 0.4))
-	board_l = text3("", Vector3(-1.065, 0.72, -0.375), 20, 60, Color(1.0, 0.95, 0.78), 0.0009, hud.hand)
+	# the blackboard stands where you come into the casino: what the tables take tonight
+	base = Transform3D(Basis(Vector3.UP, deg_to_rad(-34.0)), BOARD_AT)
+	var chalk := prop("standing_chalkboard_01", Vector3.ZERO, 0.72, 0)
+	board_l = text3("", Vector3(0.0, 0.72, 0.153), 0, 60, Color(1.0, 0.95, 0.78), 0.0009, hud.hand)
 	board_l.rotation.x = -0.2
 	board_l.shaded = false
-	omni(Vector3(-0.85, 1.15, 0.05), Color(1.0, 0.82, 0.55), 0.9, 1.3)
+	omni(Vector3(0.1, 1.25, 0.55), Color(1.0, 0.82, 0.55), 0.7, 1.3)
 	board_l.line_spacing = -8
-	hot(chalk, Vector3(-1.1, 0.6, -0.45), Vector3(0.6, 1.0, 0.35), "walk", func(): return "TONIGHT", func(): return board_text(), func(): pass)
+	hot(chalk, Vector3(0, 0.6, 0.05), Vector3(0.6, 1.0, 0.35), "walk", func(): return "THE HOUSE", func(): return "What the tables take tonight", func(): pass)
+	base = Transform3D.IDENTITY
+	solid(BOARD_AT + Vector3(0, 0.5, 0), Vector3(0.5, 1.0, 0.5))
 	# a tin sign on the front door
 	base = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-1.70, 1.62, 4.5))
 	var sm := QuadMesh.new()
@@ -1896,45 +1879,12 @@ func build_extras() -> void:
 	wall_box(2.86, 3.98, 4.70, 5.6)
 	juke_l = omni(Vector3(3.42, 1.75, 4.45), Color(1.0, 0.5, 0.22), 0.8, 1.5)
 	juke_hot = hot(jb, Vector3(3.42, 1.35, 5.0), Vector3(1.0, 1.5, 0.8), "walk", func(): return "JUKEBOX", func(): return "%s\nNext song: click or M" % (SONGS[radio_now] if SONGS.has(radio_now) else "..."), use_radio)
-	# darts
+	# an old dartboard, only to look at
 	base = dart_base
-	var dbd := prop("dartboard", Vector3(-1.45, 1.55, -1.44), 1.0)
-	hot(dbd, Vector3(-1.45, 1.55, -1.42), Vector3(0.5, 0.5, 0.08), "walk", func(): return "DARTS", func(): return "%d left.  Hit the middle = money" % (3 - dart_n) if dart_n < 3 else "No darts left", throw_dart)
+	prop("dartboard", Vector3(-1.45, 1.55, -1.44), 1.0)
 	base = Transform3D.IDENTITY
 	# nephew
 	nephew_hot = hot(nephew, Vector3(-9, 0.1, 0), Vector3(0.5, 0.35, 0.5), "walk", func(): return "VINCE'S NEPHEW", func(): return "Catch him!" if not nephew_caught else "He has no more money", catch_nephew)
-
-func throw_dart() -> void:
-	if dart_n >= 3:
-		await_guard("No darts left.")
-		return
-	dart_n += 1
-	var d := Node3D.new()
-	add_child(d)
-	cyl(Vector3(0, 0, 0.035), 0.004, 0.07, mat(Color(0.8, 0.65, 0.3), 0.3, 0.7), d).rotation.x = PI / 2
-	cyl(Vector3(0, 0, 0.09), 0.012, 0.045, mat([Color(0.8, 0.1, 0.1), Color(0.1, 0.4, 0.8), Color(0.9, 0.8, 0.2)][dart_n - 1], 0.8), d, 0.002).rotation.x = -PI / 2
-	d.position = cam.global_position - cam.global_basis.z * 0.3 - cam.global_basis.y * 0.12
-	var spread := 0.09 + 0.012 * g.drunk
-	var off := Vector2(g.rng.randfn(0, spread), g.rng.randfn(0, spread))
-	var hit := dart_base * Vector3(-1.45 + off.x, 1.55 + off.y, -1.39)
-	d.rotation.y = PI / 2
-	darts.append(d)
-	play("whoosh", -14, 1.6)
-	var tw := create_tween()
-	tw.tween_property(d, "position", hit, 0.22)
-	await tw.finished
-	play("dart", -4)
-	if off.length() < 0.028:
-		var prize := roundf(10 * g.night_scale())
-		g.cash += prize
-		hud.bump()
-		play("payout", -8)
-		goal("dart")
-		bark("The middle! Fine. %s." % Hud.money(prize))
-	elif off.length() > 0.225:
-		bark("That is the wall.")
-	else:
-		chat(["Almost.", "My nephew throws better.", "Not bad. Not good."][randi() % 3])
 
 func knock() -> void:
 	knocks += 1
@@ -2251,11 +2201,8 @@ func start_test() -> void:
 	await start_run()
 	hud.note("Test mode. Nothing is saved.  F1: panel", 5.0)
 
-func seer_price() -> float:
-	return g.card_price()
-
 func stand_up() -> void:
-	if busy or not view in SEATS:
+	if busy or g.reading or not view in SEATS: # her card comes first
 		return
 	leave_seat()
 	play("creak", -14, 1.1)
@@ -2327,10 +2274,9 @@ func end_now() -> bool:
 		rolling = -2
 	elif true_cash >= 0.0:
 		g.cash = true_cash
-	elif rou.owed >= 0.0:
-		g.cash += rou.owed
-		g.total_won += rou.owed_win
-		rou.owed = -1.0
+	elif not rou.owed.is_empty():
+		g.ball_pay(rou.owed)
+		rou.owed = {}
 	elif g.bj_live():
 		g.bj_finish()
 	elif not unsaved:
@@ -2356,7 +2302,6 @@ func continue_run() -> void:
 	g = Rules.new()
 	g.rng.randomize()
 	g.restore(d.g)
-	toss.found_later(g)
 	run_cheese = int(d.cheese)
 	hud.g = g
 	hud.shown_cash = g.cash
@@ -2371,28 +2316,21 @@ func continue_run() -> void:
 		await pick_trinket()
 		next_night(g.ledger[-1] if g.ledger.size() > 0 else {})
 		return
+	if g.reading:
+		await fade(1.0, 0.3)
+		await read_fate()
+		return
 	hud.night_card("Night %d" % g.night, [["Debt: %s" % Hud.money(g.debt), Hud.CREAM]])
-	show_guest(false)
 	busy = false
 
 func reset_night_things() -> void:
 	bell_rang = g.spins <= 2
 	doom = false
-	dart_n = 0
 	nephew_caught = false
 	till_rang = false
-	seer_used = false
-	hall.new_night()
 	hall.teller.reset()
 	clear_lines() # yesterday's win does not shine today
-	if not g.stats.has("face"):
-		g.stats["face"] = randi() % 100000 # this game has its own regulars
-	people.tonight(view != "title")
 	tray.empty()
-	toss.clear()
-	for d in darts:
-		d.queue_free()
-	darts.clear()
 
 ## Piano with drums, bass, cello, accordion or guitar. Dark, not sleepy. One song at a time, never two.
 const SONGS := {
@@ -2493,10 +2431,8 @@ func start_run() -> void:
 		store_save()
 	in_run = true
 	knocks = 0
-	dart_n = 0
 	nephew_caught = false
 	new_sym = -1
-	show_guest(false)
 	late_told = false
 	for ic in pay_icons:
 		ic.scale = Vector3.ONE
@@ -2515,7 +2451,7 @@ func start_run() -> void:
 	save["best_start"] = int(save.best)
 	var lv := mini(int(save.asc), 4)
 	if lv == 0 and int(save.best) == 0 and not save.owner:
-		await vince("You owe me %s. Win it on that machine. Then pay me." % Hud.money(g.debt))
+		await vince("You owe me %s. The machine is in the back. Win. Then pay me." % Hud.money(g.debt))
 	else:
 		# never the same hello two times in a row
 		var hi := (int(save.get("hello", randi() % 8)) + 1 + randi() % (Lines.HELLO.size() - 1)) % Lines.HELLO.size()
@@ -2524,6 +2460,8 @@ func start_run() -> void:
 		await vince(Lines.HELLO[hi] if not save.owner or randf() < 0.5 else "Hello, boss. You still owe me %s." % Hud.money(g.debt))
 	if xmas:
 		g.cigs += 1
+	if int(save.best) == 0: # the way to the casino, so nobody looks for it
+		player.face(Vector3(-0.1, 1.5, -1.5), 1.1)
 	night_news()
 	led_t = "PULL ME"
 	hud.bark_hint("WASD: walk     Mouse: look     Click: use")
@@ -2545,18 +2483,16 @@ func night_news() -> void:
 		for j in range(1, g.asc + 1):
 			rows.append([Rules.LEVELS[j], Hud.CREAM])
 	if g.event != "":
-		rows.append([Rules.EVENTS[g.event][0].capitalize() + ":", Hud.GOLD])
-		rows.append([Rules.EVENTS[g.event][1], Hud.CREAM])
-	if g.dare != "":
-		rows.append(["Bonus %s:" % Hud.money(g.dare_prize()), Hud.GOLD])
-		rows.append([Rules.DARES[g.dare][0], Hud.CREAM])
+		rows.append(["Your card: %s" % Rules.FATES[g.event][0].capitalize(), Hud.GOLD])
+		rows.append([Rules.FATES[g.event][1], Hud.CREAM])
+	var opens_ := { 2: "New: ROULETTE", 3: "New: BLACKJACK", 4: "New: MOONSHINE.  The tables take double", 6: "New: no limit at the tables" }
+	if opens_.has(g.night) and not (g.night < 4 and g.event == "justice"):
+		rows.append([opens_[g.night], Hud.GOLD])
 	if new_sym >= 0:
 		rows.append([{ Rules.HAT: "New: WILD fits every line", Rules.DUCK: "New: 3 DUCKS = free spin", Rules.WATCH: "New: WATCH = bigger win", Rules.CUP: "New: CROWN pays the most" }[new_sym], Color("8fd0ff")])
-	if g.night == 2 and not (g.still_open() and g.roulette_open()) or g.night == 3 and not g.cards_open():
-		rows.append(["Look under the sheet", Hud.CREAM])
 	hud.night_card("Night %d" % g.night, rows)
 
-## The lights go out, the book of the night is read, and it is evening again.
+## The lights go out, the book of the night is read, then the fortune teller lays three cards.
 func next_night(book := {}) -> void:
 	busy = true
 	var left := g.cash
@@ -2568,16 +2504,36 @@ func next_night(book := {}) -> void:
 		await fade(1.0, 0.45)
 		await read_book(book, left)
 	reset_night_things()
-	show_guest(false)
 	refresh()
 	hud.shown_cash = g.cash
+	if g.reading:
+		if book.is_empty():
+			await fade(1.0, 0.2)
+		await read_fate()
+		return
 	hud.stats.show()
 	if not book.is_empty():
 		player.place(BAR_SPOT, -PI / 2)
 		player.face(VINCE_AT, 0.01)
 		fade(0.0, 0.7)
 	night_news()
-	till_rang = false
+	busy = false
+
+## You stand in front of her. One of three open cards is the rule of the night, and the night begins right there, in the casino.
+func read_fate() -> void:
+	busy = true
+	hud.stats.show()
+	set_view("seer", 0.0)
+	fade(0.0, 0.7)
+	hall.teller.show_deal(g.fates)
+	var id: String = await hall.teller.chosen
+	refresh()
+	hud.bump()
+	player.place(Casino.SEER_AT + Vector3(1.38, 0.02, 0), PI / 2)
+	set_view("walk", 0.8)
+	player.face(Vector3(0.0, 1.45, -0.88 + DEEP), 1.0)
+	goal("fortune")
+	night_news()
 	busy = false
 
 func fade(to: float, secs: float) -> void:
@@ -2617,8 +2573,8 @@ func pull_sheet(sheet: Node3D, look: Vector3, off: Vector3) -> void:
 func pull_still() -> void:
 	if busy or tarp_moving:
 		return
-	if g.night < 2:
-		await_guard("Opens on night 2.")
+	if g.night < Rules.STILL_NIGHT:
+		await_guard("Opens on night %d." % Rules.STILL_NIGHT)
 		return
 	busy = true
 	tarp_moving = true
@@ -2630,8 +2586,19 @@ func pull_still() -> void:
 	hud.note("It makes moonshine. Read the card over the small table.", 8.0)
 	busy = false
 
+## What a table says before you sit down.
+func table_tip(wheel: bool) -> String:
+	if g.event == "justice":
+		return "Closed tonight. You took JUSTICE."
+	if wheel and g.roulette_open() or not wheel and g.cards_open():
+		var n: int = g.balls if wheel else g.hands
+		var s := "%d %s left.  Up to %s" % [n, "spins" if wheel else "hands", Hud.money(g.table_max() if wheel else g.bj_max())]
+		return s + ("\nFirst win tonight: +%d spins" % Rules.TABLE_SPINS if not g.first_win.has("roulette" if wheel else "cards") else "")
+	var from := 2 if wheel else 3
+	return "Click: pull the sheet off" if g.night >= from else "Opens on night %d" % from
+
 func pull_table() -> void:
-	if busy or tarp_moving:
+	if busy or tarp_moving or g.event == "justice":
 		return
 	if g.night < 2:
 		await_guard("Opens on night 2.")
@@ -2643,7 +2610,7 @@ func pull_table() -> void:
 	g.uncovered.append("table")
 	save_run()
 	refresh()
-	hud.note("Roulette: %d spins a night." % g.balls, 7.0)
+	hud.note("Roulette: %d spins a night. The first win brings +%d spins on the machine." % [g.balls, Rules.TABLE_SPINS], 7.0)
 	busy = false
 
 ## The bottle, the chips and the deck are not there to poke through the sheet.
@@ -2652,7 +2619,7 @@ func set_table(on: bool) -> void:
 		n.visible = on
 
 func pull_cards() -> void:
-	if busy or tarp_moving:
+	if busy or tarp_moving or g.event == "justice":
 		return
 	if g.night < 3:
 		await_guard("Opens on night 3.")
@@ -2665,109 +2632,7 @@ func pull_cards() -> void:
 	g.uncovered.append("cards")
 	save_run()
 	refresh()
-	hud.note("Blackjack: %d hands a night. The dealer stands on 17." % g.hands, 7.0)
-	busy = false
-
-# ---------------------------------------------------------------- people on the sofa
-
-## Some of them are short: how much bigger, and how far down in the seat.
-## Far edge of the booth table (x) and how high it is.
-const TABLE := Vector2(1.56, 1.0)
-const GUEST_FIT := { "horse": [1.12, -0.15], "lion": [1.10, -0.27], "elephant": [1.10, -0.29] }
-const GUEST_PROP := { "duck": "g_boss", "head": "g_bones", "horse": "g_oldman", "gnome": "g_soldier", "lion": "g_collector", "bull": "g_gart", "elephant": "g_doctor" }
-
-## These models end at the seat. They borrow the trousers of the big man: [colour, width, forward].
-const LEGS := { "horse": [Color(0.16, 0.13, 0.10), 0.82, 0.0], "duck": [Color(0.10, 0.10, 0.11), 0.80, 0.0], "elephant": [Color(0.09, 0.08, 0.08), 0.80, 0.0], "gnome": [Color(0.20, 0.21, 0.15), 0.74, 0.0], "bull": [Color(0.17, 0.15, 0.14), 0.80, 0.0] }
-
-func legs(l: Array) -> void:
-	var sc: Node3D = load("res://assets/models/g_collector.glb").instantiate()
-	var j: MeshInstance3D = sc.find_child("Jeans_Spodnie_tshirtt_0", true, false)
-	var t := Transform3D.IDENTITY
-	var p: Node = j
-	while p is Node3D:
-		t = p.transform * t
-		p = p.get_parent()
-	j.owner = null
-	j.get_parent().remove_child(j)
-	sc.free()
-	var bm: BaseMaterial3D = j.mesh.surface_get_material(0).duplicate()
-	bm.albedo_color = l[0] * 2.2
-	bm.roughness = 0.95
-	bm.metallic = 0.0
-	j.set_surface_override_material(0, bm)
-	var seat := Transform3D(Basis(Vector3.UP, -PI / 2).scaled_local(Vector3(l[1], 1.1, 1.0)), GUEST_AT + Vector3(-l[2], -0.27, 0))
-	guest_node.add_child(j)
-	j.transform = guest_node.transform.affine_inverse() * seat * t
-
-func show_guest(arrive := true) -> void:
-	if guest_node:
-		guest_node.queue_free()
-		guest_node = null
-	if g.guest.is_empty() or not in_run:
-		return
-	var fit: Array = GUEST_FIT.get(g.guest.id, [1.0, 0.0])
-	guest_node = prop(GUEST_PROP[g.guest.id], GUEST_AT + Vector3(0, fit[1], 0), fit[0], -90)
-	if g.guest.id == "horse":
-		# old clothes, not new ones
-		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
-			for i in m.mesh.get_surface_count():
-				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
-				for k in { "08": Color(0.30, 0.24, 0.20), "03": Color(0.32, 0.26, 0.24), "07": Color(0.3, 0.3, 0.3), "09": Color(0.4, 0.4, 0.4) }:
-					if bm.resource_name.begins_with(k):
-						bm.albedo_color = { "08": Color(0.30, 0.24, 0.20), "03": Color(0.32, 0.26, 0.24), "07": Color(0.3, 0.3, 0.3), "09": Color(0.4, 0.4, 0.4) }[k]
-				m.set_surface_override_material(i, bm)
-	elif g.guest.id in ["head", "bull"]: # dull bones, dull cloth
-		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
-			for i in m.mesh.get_surface_count():
-				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
-				bm.albedo_color = Color(0.50, 0.45, 0.37) if g.guest.id == "head" else Color(0.50, 0.46, 0.42)
-				bm.metallic = 0.0
-				bm.metallic_texture = null
-				bm.roughness_texture = null
-				bm.roughness = 0.85
-				bm.metallic_specular = 0.25
-				m.set_surface_override_material(i, bm)
-	elif g.guest.id == "lion":
-		for m in guest_node.find_children("*", "MeshInstance3D", true, false):
-			for i in m.mesh.get_surface_count():
-				var bm: BaseMaterial3D = m.mesh.surface_get_material(i).duplicate()
-				bm.albedo_color *= Color(0.16, 0.17, 0.20) if "tshirtt" in bm.resource_name else Color(0.60, 0.53, 0.48)
-				bm.roughness = 0.9
-				bm.metallic = 0.0
-				m.set_surface_override_material(i, bm)
-	if LEGS.has(g.guest.id):
-		legs(LEGS[g.guest.id])
-	if arrive:
-		play("creak", -10, 0.9)
-		play("step2", -8, 0.8)
-		var to := guest_node.position
-		guest_node.position = to + Vector3(0.0, -0.25, 0.55)
-		create_tween().tween_property(guest_node, "position", to, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		hud.note("%s is in the booth." % Rules.GUESTS[g.guest.id][0].capitalize(), 4.5)
-
-func meet_guest() -> void:
-	if busy or g.guest.is_empty() or picking:
-		return
-	busy = true
-	player.face(GUEST_AT + Vector3(0, 1.4, 0))
-	var gd: Array = Rules.GUESTS[g.guest.id]
-	if g.guest.done:
-		hud.note("%s is done for tonight." % gd[0])
-		busy = false
-		return
-	var d := g.guest_deal()
-	var r := await hud.ask(gd[0], "%s\n%s" % [gd[2][g.guest.line], d[0] if d[2] else d[0] + "  " + g.guest_no()], ["NO", d[1]] if d[2] else ["LATER"])
-	if r == 1:
-		var had: String = g.guest.x if g.guest.id == "gnome" else ""
-		hud.note(g.take_deal(), 5.0)
-		if g.bottles.is_empty():
-			drop_bottle() # he drank the one in your hand
-		if had != "":
-			found(had)
-		play("register", -8)
-		hud.bump()
-		save_run()
-	refresh()
+	hud.note("Blackjack: %d hands a night. The dealer stops at 17." % g.hands, 7.0)
 	busy = false
 
 func wait(s: float) -> void:
@@ -2795,8 +2660,6 @@ func pull() -> void:
 	tw.tween_property(lever, "rotation:x", 0.0, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	set_view("spin", 0.9)
 	last_told = false
-	if g.bet_lost():
-		hud.note("Bet lost.")
 	g.spin()
 	rolling = -1
 	unsaved = true
@@ -3025,15 +2888,15 @@ func show_result(col: int) -> void:
 			near_flash() # shows which drum a smoke would help, that is a hint and not a drama
 		await wait(0.1)
 	true_cash = -1.0
-	if res.dare:
-		dare_win()
+	if res.bet:
+		bet_win()
 	if res.has("idea"):
 		play("click", -4, 1.4)
 		hud.note("Light Bulb: free spin.")
 	if res.get("duck_stop", false):
 		hud.note("The ducks are tired. No more free spins tonight.", 3.5)
 	if res.spins > 0:
-		if res.dare:
+		if res.bet:
 			await wait(0.25)
 		play("coin9", -10, 1.2)
 		pop(4, "+%d SPIN%s" % [res.spins, "" if res.spins == 1 else "S"], Vector3(0, 0.0, 0.09), Color("8fd0ff"), 0.8)
@@ -3056,20 +2919,12 @@ func show_result(col: int) -> void:
 	refresh()
 	paying = false
 	set_view("machine", 0.6)
-	if res.bet > 0:
-		play("coin9", -9, 1.3)
-		hud.note("Bet won. +%s" % Hud.money(res.bet))
-		hud.bump()
 	if res.stolen > 0:
 		hud.note("Rats took %s." % Hud.money(res.stolen))
 		chat(Lines.CUT[randi() % Lines.CUT.size()], 0.6)
 	elif res.total == 0 and g.near_miss() >= 0 and not tried_smoke_hint and not auto:
 		tried_smoke_hint = true
 		hud.note("So close! Click a reel: 1 smoke, spin it again.", 7.0)
-	if g.guest_due():
-		show_guest()
-	if res.total == 0 and g.drunk >= 5 and col < 0 and g.rng.randf() < 0.45:
-		await machine_talks()
 	if g.spins in [1, 2] and g.debt > 0 and not bell_rang and not g.passed:
 		last_call()
 	if g.spins == 0 and not last_told and not g.passed:
@@ -3080,7 +2935,7 @@ func show_result(col: int) -> void:
 		elif g.cash >= g.debt:
 			hud.note("No spins left.  Q: pay", 6.0)
 		else:
-			hud.note("No spins left. You need %s more. Beer = 1 spin." % Hud.money(g.debt - g.cash), 8.0)
+			hud.note("No spins left. " + short_text(), 9.0)
 	busy = false
 
 ## The money ticks up on the display and coins fall. Bigger wins tick longer and higher.
@@ -3225,17 +3080,30 @@ func pop(i: int, txt: String, at: Vector3, col: Color, size: float) -> void:
 	tw.tween_property(p, "position:y", p.position.y + 0.03, 1.4)
 	tw.tween_callback(func(): if seq == win_seq: p.text = "")
 
-func dare_win() -> void:
+## The table gives you spins: the reason to come here.
+func spins_show(n: int) -> void:
+	play("coin9", -6, 1.1)
+	hud.stamp("+%d SPINS" % n, Hud.GOLD)
+	last_told = false
+
+## The Gambler pays. He never thought you could do it.
+func bet_win() -> void:
 	save.cheese = int(save.cheese) + 2
 	run_cheese += 2
 	store_save()
 	hud.bump()
 	play("coin9", -9, 1.3)
-	hud.note("Bonus done!  +%s, +2 cheese" % Hud.money(g.dare_prize()), 4.5)
+	hud.note("You won the bet!  +%s, +2 cheese" % Hud.money(g.wager.n * 3), 5.0)
 
-func dare_note(what: String, n := 1) -> void:
-	if g.note(what, n):
-		dare_win()
+## You are short and the machine is empty: say what still helps, the tables first.
+func short_text() -> String:
+	var need := g.debt - g.cash
+	var s := "You need %s more. " % Hud.money(need)
+	if not g.tables_left():
+		return s + "A beer is one more spin."
+	if g.roulette_open() and g.balls > 0 and need <= g.cash and need <= g.table_max():
+		return s + "One red pays it."
+	return s + "The tables are still open."
 
 func smoke(c: int) -> void:
 	if busy or not g.spun_once or g.cigs <= 0:
@@ -3285,7 +3153,6 @@ func smoke(c: int) -> void:
 	g.smoke_reel(c)
 	rolling = c
 	unsaved = true
-	dare_note("smoke")
 	if g.drunk >= g.blackout_at() - 3:
 		play("cough", -6)
 	drums_on()
@@ -3302,41 +3169,6 @@ func await_guard(msg: String) -> bool:
 	guard_until = t + 1.6
 	play("click", -4, 0.6)
 	return true
-
-func machine_talks() -> void:
-	var cash_deal := roundf(g.debt_for(g.night) * 0.2)
-	var deals := [
-		["Glass +2. Next win +2x.", "TAKE IT", func(): g.add_drunk(2); g.add_mult(2.0)],
-		["+3 spins. Debt +25%.", "3 SPINS", func(): g.spins += 3; g.debt += ceilf(g.debt_for(g.night) * 0.25)],
-		["+%s now. Your next spin loses." % Hud.money(cash_deal), "TAKE IT", func(): g.cash += cash_deal; g.dead_spin = true],
-		["Coin flip. Heads: money x2. Tails: you lose half.", "FLIP", flip],
-	]
-	var d: Array = deals[g.rng.randi() % deals.size()]
-	bulb_mode = 2
-	led_t = "HEY. YOU."
-	var r := await hud.ask("THE MACHINE", d[0], ["NO", d[1]])
-	if r == 1:
-		play("chips", -6)
-		await d[2].call()
-	else:
-		play("click", -6, 0.7)
-	led_t = "GOOD BOY" if r == 1 else "COWARD"
-	bulb_mode = 0
-	refresh()
-
-func flip() -> void:
-	play("coin9", -3, 0.8)
-	led_t = "..."
-	await wait(0.9)
-	if g.rng.randf() < 0.5:
-		g.cash += minf(g.cash, g.debt_for(g.night))
-		play("payout", -5)
-		coins.restart()
-		await hud.say("THE MACHINE", "Heads. You win.")
-	else:
-		g.cash = floorf(g.cash / 2.0)
-		play("squeak2", -10, 0.5)
-		await hud.say("THE MACHINE", "Tails. You lose.")
 
 func feed() -> void:
 	if busy or picking or not in_run:
@@ -3366,8 +3198,6 @@ func feed() -> void:
 	busy = false
 
 func good_desc(k: String) -> String:
-	if k == "cigar" and g.cigar_used:
-		return "Only one a night."
 	if k == "lime" and g.lime_used:
 		return "Only one a night."
 	var d: String = GOODS[k][1]
@@ -3383,28 +3213,18 @@ func buy(k: String) -> void:
 	if not g.can_buy(k):
 		await_guard("You passed out. Pay Vince." if g.passed else ("Not enough money." if g.cash < g.price(k) else "Only one a night."))
 		return
-	if k == "cigar" and g.drunk + 3 >= g.blackout_at():
-		await_guard("You would pass out.")
-		return
 	busy = true
 	play("register", -12)
 	hud.spent(g.price(k))
 	hud.note("+ %s" % GOODS[k][0].to_lower(), 2.2)
-	var out := g.buy(k)
+	g.buy(k)
 	if k in ["beer", "vodka", "lime"]:
 		await gulp(goods[k], k != "lime")
-	elif k == "cigar":
-		play("lighter", -3)
-		await wait(0.4)
-		play("sizzle", -8)
-		play("cough", -8)
 	else:
 		play("cards", -4)
 	refresh()
 	respawn(goods[k])
 	chat(Lines.BUY[k][randi() % Lines.BUY[k].size()], 0.35)
-	if k in ["beer", "vodka"] and not out:
-		dare_note("drunk", g.drunk)
 	busy = false
 
 func respawn(n: Node3D) -> void:
@@ -3492,16 +3312,12 @@ func bottle_on(h) -> String:
 		return ""
 	if h == sit: return "pour"
 	if h == vince_hot and not g.asleep: return "vince"
-	if h == guest_hot and g.guest.size() > 0 and g.guest.id == "bull" and not g.guest.done: return "bull"
-	if h == till_hot: return "sell"
 	return ""
 
 func bottle_tip(what: String) -> Array:
 	match what:
 		"pour": return ["POUR IT IN", "5 lucky spins: more wins"]
-		"vince": return ["GIVE IT TO VINCE", "He sleeps. No stealing. Items -40%"]
-		"bull": return ["SELL IT TO HIM", "Pays x3"]
-		"sell": return ["SELL IT  %s" % Hud.money(g.bottle_value(g.bottles[g.oldest()][0])), "Keep it a few nights = more money"]
+		"vince": return ["GIVE IT TO VINCE", "He sleeps. His rats do not steal"]
 	return ["", ""]
 
 func use_bottle(what: String) -> void:
@@ -3529,21 +3345,7 @@ func use_bottle(what: String) -> void:
 			var out := g.drink_bottle()
 			refresh()
 			if not out:
-				hud.note("Next win +3x.")
-				dare_note("drunk", g.drunk)
-		"sell":
-			b.queue_free()
-			var v := g.sell_bottle()
-			play("register", -6)
-			open_drawer()
-			hud.bump()
-			hud.note("+%s" % Hud.money(v))
-		"bull":
-			b.queue_free()
-			play("swallow2", -4, 0.6)
-			hud.note(g.take_deal())
-			play("register", -8)
-			hud.bump()
+				hud.note("Next win +3x. It works on the machine and at the tables.")
 		"pour", "vince":
 			var tw2 := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			play("pop", -4)
@@ -3560,7 +3362,7 @@ func use_bottle(what: String) -> void:
 			else:
 				g.serve_vince()
 				play("swallow1", -5, 1.3)
-				hud.note("Good night, Vince. No stealing, items -40%.", 5.0)
+				hud.note("Good night, Vince. No stealing tonight.", 5.0)
 	save_run()
 	refresh()
 	busy = false
@@ -3632,12 +3434,17 @@ func thing_text(id: String, with_combo := true) -> String:
 		s += "\n" + two_lines("With %s:  %s" % [Rules.TRINKETS[Rules.COMBOS[fin[0]][2] if Rules.COMBOS[fin[0]][1] == id else Rules.COMBOS[fin[0]][1]][0].to_lower(), Rules.COMBOS[fin[0]][3]])
 	return s
 
+## In chalk: the limits of the house.
 func board_text() -> String:
+	if not in_run:
+		return "\nCASINO\nin the back"
+	if g.event == "justice":
+		return "\nThe tables\nare closed\ntonight"
 	var a := []
-	if g.event != "":
-		a.append(Rules.EVENTS[g.event][1])
-	if g.dare != "":
-		a.append("Bonus: %s%s" % [Rules.DARES[g.dare][0].to_lower(), "  (done)" if g.dare_done else ""])
+	a.append("Roulette  %s" % Hud.money(g.table_max()) if g.night >= 2 or g.kit == "gambler" else "Roulette: night 2")
+	a.append("Cards  %s" % Hud.money(g.bj_max()) if g.night >= 3 else "Cards: night 3")
+	a.append("")
+	a.append("First win:\n+%d spins" % Rules.TABLE_SPINS)
 	return "\n".join(a)
 
 func talk() -> void:
@@ -3686,9 +3493,25 @@ func pay_desc() -> String:
 		return "You have enough"
 	return "You can pay a part now. Rats can not steal it from here."
 
+## Your last chance: straight to a table that is still open.
+func quick_table() -> void:
+	busy = true
+	var wheel: bool = g.roulette_open() and g.balls > 0
+	if wheel:
+		player.place(Casino.WHEEL_AT + Vector3(-0.95, 0.02, 0), -PI / 2)
+	else:
+		player.place(Casino.TABLE_AT + Vector3(0.1, 0.02, 1.4), 0.05)
+	set_view("walk", 0.9)
+	await wait(0.9)
+	busy = false
+	if wheel:
+		sit_roulette()
+	else:
+		sit_cards()
+
 ## [Q] walks you to the till from anywhere.
 func quick_till() -> void:
-	if busy or picking or not in_run or view == "title":
+	if busy or picking or g.reading or not in_run or view == "title":
 		return
 	busy = true
 	if view == "roulette":
@@ -3720,6 +3543,8 @@ func pay() -> void:
 		var broke := g.spins <= 0 and g.cash < g.debt
 		var opts := ["NOT NOW"]
 		if broke:
+			if g.tables_left():
+				opts.append("TO THE TABLE")
 			if g.can_beg():
 				opts.append("ASK FOR A DEAL")
 			opts.append("GIVE UP")
@@ -3730,7 +3555,7 @@ func pay() -> void:
 			opts.append("PAY ALL YOU HAVE")
 		var txt := "Pay %s?" % Hud.money(g.debt)
 		if broke:
-			txt = "You need %s more. Sell an item, or buy a beer (+1 spin)." % Hud.money(g.debt - g.cash)
+			txt = short_text() + " Or sell an item."
 			if g.deals == 0 and g.night < Rules.LAST_NIGHT and g.cash < floorf(g.debt * 0.5) and g.can_give_blood():
 				txt += " With %s Vince would make a deal." % Hud.money(floorf(g.debt * 0.5))
 		elif g.cash < g.debt:
@@ -3740,14 +3565,15 @@ func pay() -> void:
 			busy = false
 			return
 		if broke:
-			if opts[r] == "ASK FOR A DEAL":
+			if opts[r] == "TO THE TABLE":
+				busy = false
+				quick_table()
+			elif opts[r] == "ASK FOR A DEAL":
 				await deal()
 			else:
 				await lose()
 			return
 		await pay_show(g.debt if g.cash >= g.debt else (g.cash if r == 2 else floorf(g.cash / 2.0)))
-		if g.debt == 0 and g.spins >= 3:
-			dare_note("early")
 		refresh()
 		if g.debt > 0:
 			hud.note("%s left to pay." % Hud.money(g.debt))
@@ -3755,7 +3581,7 @@ func pay() -> void:
 			return
 		last = paid_line()
 	if g.spins > 0:
-		var r2 := await hud.ask("PAY", "%s%d spin%s left. Play, or go home for +%s." % ["\"%s\"\n" % last if last != "" else "Paid. ", g.spins, "" if g.spins == 1 else "s", Hud.money(g.tip())], ["PLAY", "GO HOME"])
+		var r2 := await hud.ask("PAY", "%s%d spin%s left. Tomorrow you owe %s. Play, or go home for +%s?" % ["\"%s\"\n" % last if last != "" else "Paid. ", g.spins, "" if g.spins == 1 else "s", Hud.money(g.debt_for(g.night + 1)), Hud.money(g.tip())], ["PLAY", "GO HOME"])
 		if r2 == 0:
 			busy = false
 			return
@@ -3832,8 +3658,6 @@ func deal() -> void:
 	if r == 0:
 		busy = false
 		return
-	if not g.bet.is_empty():
-		g.bet = {}
 	var took := g.beg()
 	play("chips", -4, 0.8)
 	await wait(0.5)
@@ -3848,7 +3672,6 @@ func deal() -> void:
 	book["took"] = took
 	drop_bottle()
 	g.end_night()
-	g.guest = {}
 	save_run()
 	next_night(book)
 
@@ -3863,12 +3686,7 @@ func open_drawer() -> void:
 	drawer_tw.tween_property(drawer, "position:z", drawer_z, 0.45).set_ease(Tween.EASE_IN_OUT)
 
 func night_over() -> void:
-	if g.drinks_tonight == 0:
-		dare_note("dry")
 	to_vince()
-	if not g.bet.is_empty():
-		g.bet = {}
-		hud.note("Bet lost.")
 	if g.paid_night != g.night:
 		g.paid_night = g.night
 		g.cash += g.tip()
@@ -3898,9 +3716,7 @@ func night_over() -> void:
 				return
 		to_vince() # you stood under your keys, the free items are on the bar
 	drop_bottle()
-	toss.clear(true)
 	g.end_night()
-	g.guest = {} # the booth is empty until tomorrow
 	g.gift = true
 	g.gifts = g.offers()
 	save_run()
@@ -3920,7 +3736,6 @@ func found(id: String) -> void:
 
 func pick_trinket() -> void:
 	picking = true
-	show_guest(false)
 	refresh()
 	for s in bar_signs:
 		s.get_parent().visible = s.get_meta("gift")
@@ -4100,8 +3915,10 @@ func lose_tip() -> String:
 		return "Press UPGRADE on the machine early. Every win gets bigger."
 	if g.trinkets.size() < 2:
 		return "Buy items at the bar early. They work on every spin."
+	if g.tables_left():
+		return "The tables were still open. One red can pay a whole night."
 	if g.bottles.size() > 0:
-		return "You had moonshine left. Carry a bottle to the till to sell it."
+		return "You had moonshine left. Drink it before a spin: next win +3x."
 	if g.cigs >= 2:
 		return "You had %d smokes left. Click a reel: 1 smoke spins it again." % g.cigs
 	if g.combos().is_empty():
@@ -4172,7 +3989,6 @@ func finish(a: String, b: String, tipline := "", won := false) -> void:
 	if again == 1:
 		start_run()
 		return
-	people.tonight()
 	set_view("title", 0.0)
 	title_refresh()
 	title_ui.show()
@@ -4205,18 +4021,14 @@ func refresh() -> void:
 			ls[0].text = { Rules.HAT: "wild", Rules.DUCK: "3 = free spin", Rules.WATCH: "win +1x", Rules.RAT: "3 steal 30%" if not g.has("poison") else "3 pay you" }[i] if known else "later"
 	lines_l.text = "%d lines" % g.line_count()
 	for k in price_tags:
-		price_tags[k].text = Hud.money(g.price(k)) if not ((k == "cigar" and g.cigar_used) or (k == "lime" and g.lime_used)) else "gone"
+		price_tags[k].text = Hud.money(g.price(k)) if not (k == "lime" and g.lime_used) else "gone"
 		fit_card(price_tags[k])
 		price_tags[k].modulate = Hud.GOLD if g.can_buy(k) else Hud.RED
 	refresh_things()
-	board_l.text = ""
-	if in_run:
-		var bt := []
-		if g.event != "":
-			bt.append(Rules.EVENTS[g.event][0].capitalize())
-		if g.dare != "":
-			bt.append("Bonus: " + Rules.DARES[g.dare][0].to_lower() + ("  - done" if g.dare_done else ""))
-		board_l.text = "\n\n".join(bt.map(func(x): return Hud.fold(x, 17)))
+	board_l.text = board_text()
+	rou.rail()
+	bj.rail()
+	people.refresh()
 	for n in bottle_nodes:
 		n.queue_free()
 	bottle_nodes.clear()
@@ -4229,7 +4041,6 @@ func refresh() -> void:
 func refresh_things() -> void:
 	var sk := g.stock.duplicate()
 	sk.append(picking or not in_run)
-	sk.append(g.cash >= 0 and g.asleep)
 	if sk != stock_key:
 		stock_key = sk
 		for n in stock_nodes:
@@ -4309,11 +4120,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.physical_keycode == KEY_F2:
 			test.report()
 			return
-	# the tarot cards wait for you: any click or key puts them away, and does nothing else
-	if hall.teller.showing and not pause_ui.visible and not test.visible and e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey):
-		hall.teller.look_done()
-		get_viewport().set_input_as_handled()
-		return
 	# the arrow keys wake up the menu
 	if title_ui.visible and not panels.visible and not pause_ui.visible and (e.is_action_pressed("ui_down") or e.is_action_pressed("ui_up")):
 		if get_viewport().gui_get_focus_owner() == null:
@@ -4379,7 +4185,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					else:
 						bj.stand()
 				elif view == "seer":
-					hall.teller.ask()
+					pass
 				else:
 					pull()
 			KEY_Q:
@@ -4390,6 +4196,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4:
 				if hud.speech.visible:
 					hud.choose(e.physical_keycode - KEY_1)
+				elif view == "seer":
+					hall.teller.take(e.physical_keycode - KEY_1)
 			KEY_F:
 				if view == "machine" and not hud.speech.visible:
 					feed()
@@ -4412,7 +4220,7 @@ func use() -> void:
 		return # the buttons do it
 	elif hovered != null and closed(hovered):
 		to_gifts()
-	elif carry and hovered != null and not hovered.has("still") and not (hovered == guest_hot and bottle_on(hovered) == ""):
+	elif carry and hovered != null and not hovered.has("still") and not hovered.node is Patron:
 		var what := bottle_on(hovered)
 		if what != "":
 			use_bottle(what)
@@ -4426,7 +4234,7 @@ func use() -> void:
 
 ## Your hand goes to the thing you use, when it is near enough and not a person or a seat.
 func reach(h: Dictionary) -> void:
-	if view != "walk" or h.node == null or h in [vince_hot, guest_hot, sit] or h.node is Patron or h.node == rou or h.node == hall.seer:
+	if view != "walk" or h.node == null or h in [vince_hot, sit] or h.node is Patron or h.node == rou or h.node == hall.seer:
 		return
 	var r := ray_hot(cam.global_position, -cam.global_basis.z)
 	if r.is_empty() or r.position.distance_to(cam.global_position) > 1.8:
@@ -4505,7 +4313,7 @@ func update_hover() -> void:
 	elif hud_own != null:
 		hud.tip(hud_own.title.call(), hud_own.desc.call(), "", true, hud_own.get("tint", Hud.INK))
 	elif view == "roulette" and rou.hover_spot != "":
-		hud.tip("%s  pays %d to 1" % [rou.label(rou.hover_spot), Rules.bet_pays(rou.hover_spot) - 1], "Bet %s.  Limit %s." % [Hud.money(rou.chip(rou.chip_i)), Hud.money(g.table_max())])
+		hud.tip("%s  pays %d to 1" % [rou.label(rou.hover_spot), Rules.bet_pays(rou.hover_spot) - 1], "Bet %s.  Limit %s.%s" % [Hud.money(rou.chip(rou.chip_i)), Hud.money(g.table_max()), "  Your next win: %s" % Hud.times(g.next_mult) if g.next_mult > 1.0 else ""])
 	elif hover_reel >= 0:
 		if g.cigs > 0:
 			hud.tip("SMOKE ONE", "This reel spins again. Only new or better lines pay.\n" + ("Glass +1" if g.free_smokes <= 0 else "This one is free: glass +0"))
@@ -4548,7 +4356,7 @@ func _process(dt: float) -> void:
 	hud.quiet = view == "spin" or panels.visible or pause_ui.visible or hud.card.visible
 	if hud.toast_box:
 		hud.toast_hold(panels.visible or pause_ui.visible)
-	hud.bottle_help(carry != null and view == "walk" and not sp, Hud.money(g.bottle_value(g.bottles[g.oldest()][0])) if g.bottles.size() > 0 else "")
+	hud.bottle_help(carry != null and view == "walk" and not sp)
 	update_hover()
 	life(dt)
 	watch_fps(dt)
@@ -4573,8 +4381,10 @@ func _process(dt: float) -> void:
 			bub.play()
 	# drunk look
 	drunk_vis = lerpf(drunk_vis, minf(1.0, g.drunk / float(g.blackout_at())), dt * 1.5)
-	post.set_shader_parameter("drunk", drunk_vis)
-	music.pitch_scale = 1.0 - drunk_vis * 0.08 + sin(t * 0.8) * 0.015 * drunk_vis
+	# the double picture: nothing till the glass is half full, and almost nothing while you play. You must be able to read the reels
+	var see := smoothstep(0.55, 1.0, drunk_vis) * (1.0 if view == "walk" else 0.3) * (0.0 if cfg.calm else 1.0)
+	post.set_shader_parameter("drunk", see)
+	music.pitch_scale = 1.0 - drunk_vis * 0.04
 	radio(dt)
 	# safety net: nothing takes this long, so if the game waits for something that never comes, let go
 	stuck_t = stuck_t + dt if in_run and busy and not sp and not picking and not pause_ui.visible else 0.0
@@ -4585,11 +4395,11 @@ func _process(dt: float) -> void:
 		heart.stop()
 		refresh()
 	# the record player stands in the pub: from the hall you hear it through the door
-	(AudioServer.get_bus_effect(2, 0) as AudioEffectLowPassFilter).cutoff_hz = minf(lerpf(9000, 1400, drunk_vis), lerpf(9000, 2600, hall_k()))
-	(AudioServer.get_bus_effect(5, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(9000, 1500, drunk_vis)
+	(AudioServer.get_bus_effect(2, 0) as AudioEffectLowPassFilter).cutoff_hz = minf(lerpf(9000, 4000, drunk_vis), lerpf(9000, 2600, hall_k()))
+	(AudioServer.get_bus_effect(5, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(9000, 3000, drunk_vis)
 	# camera life
 	shake = move_toward(shake, 0.0, dt * 1.6)
-	var sway := 0.0015 + drunk_vis * 0.018
+	var sway := 0.0015 + see * 0.010
 	var jolt := 0.0 if cfg.calm else 0.0085 * shake * shake # a wave, the same at every frame rate
 	cam.h_offset = sin(t * 0.9) * sway + sin(t * 51.0) * jolt
 	cam.v_offset = cos(t * 0.7) * sway * 0.7 + sin(t * 69.0 + 1.0) * jolt
@@ -4684,7 +4494,7 @@ func machine_lights() -> void:
 	led.text = led_t.replace(" ", "!")
 	var n := maxf(1.0, led_t.replace(".", "").length())
 	led.pixel_size = minf(0.00066, 0.35 / (n * 67.0))
-	jack_l.text = "jackpot\n%s" % Hud.money(g.jackpot)
+	jack_l.text = "jackpot\n%s\n4 sevens" % Hud.money(g.jackpot)
 	var here := view in ["machine", "spin"] and in_run and not busy
 	deck.dbl.mat.emission_energy_multiplier = 0.55 + 0.45 * sin(t * 9.0) if here and g.can_double() else 0.05
 	deck.feed.mat.emission_energy_multiplier = 0.40 + 0.20 * sin(t * 4.0) if here and g.cash >= g.feed_cost() else 0.05
@@ -4701,9 +4511,7 @@ func objective() -> String:
 	if view in ["roulette", "blackjack", "spin"]:
 		return ""
 	if view == "seer":
-		if hall.teller.showing:
-			return "Click to put the cards away"
-		return "Take one card" if not hall.teller.deal.is_empty() else ("Space: coin in     Esc: leave" if not seer_used else "Esc: leave")
+		return "Take one. It is the rule of tonight." if g.reading else ""
 	if g.passed:
 		return "You passed out.  Q: %s" % ("go home" if g.debt <= 0 else "pay Vince")
 	if view == "machine":
@@ -4715,9 +4523,7 @@ func objective() -> String:
 	if purse() >= g.debt:
 		return "Q: pay Vince"
 	if g.spins <= 0:
-		return "Q: pay"
-	if g.guest.size() > 0 and not g.guest.done:
-		return "%s is in the booth" % Rules.GUESTS[g.guest.id][0].capitalize()
+		return "The tables are open     Q: pay" if g.tables_left() else "Q: pay"
 	return ""
 
 ## Small things that move so the bar feels alive.

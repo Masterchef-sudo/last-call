@@ -37,6 +37,10 @@ func setup(main) -> void:
 		deck.append(c)
 	you_l = _label(Vector3(-0.19, TOP + 0.004, YOU_Z))
 	house_l = _label(Vector3(-0.19, TOP + 0.004, HOUSE_Z))
+	rail_l = _label(Vector3(0.0, TOP + 0.0015, YOU_Z + 0.155))
+	rail_l.text = "FIRST WIN TONIGHT: +%d SPINS" % Rules.TABLE_SPINS
+	rail_l.pixel_size = 0.00036
+	rail_l.outline_size = 0
 	# the bet: the chips of the chip model without the cards that lie beside them
 	chips = Node3D.new()
 	chips.position = BET_AT
@@ -109,28 +113,27 @@ func _label(at: Vector3) -> Label3D:
 	add_child(l)
 	return l
 
-## Three bets: small, bigger, the most the table takes.
-func bet(i: int) -> float:
-	var top: float = m.g.bj_max()
-	var v := top * float([0.1, 0.3, 1.0][i])
-	if i < 2: # round numbers
-		var e := pow(10.0, floor(log(maxf(v, 1.0)) / log(10.0)))
-		v = (1.0 if v / e < 2.0 else (2.0 if v / e < 5.0 else 5.0)) * e
-	return floorf(maxf(1.0, v))
+## Gold words printed on the felt. They go dark when the two spins are taken.
+var rail_l: Label3D
+func rail() -> void:
+	rail_l.visible = m.g.cards_open()
+	rail_l.modulate = Color(0.30, 0.25, 0.17) if m.g.first_win.has("cards") else Color(0.95, 0.74, 0.36)
 
 func refresh() -> void:
 	var live: bool = m.g.bj_live()
 	for i in 3:
 		bet_btns[i].add_theme_color_override("font_color", Hud.GOLD if i == pick else Hud.CREAM)
-		bet_btns[i].text = ("[ %s ]" if i == pick else "%s") % Hud.money(bet(i))
+		bet_btns[i].text = ("[ %s ]" if i == pick else "%s") % Hud.money(m.g.bj_chip(i))
 		bet_btns[i].visible = not live
-	deal_btn.text = "Deal %s  (%d left)" % [Hud.money(minf(bet(pick), floorf(m.g.cash))), m.g.hands]
+	deal_btn.text = "Deal %s  (%d left)" % [Hud.money(minf(m.g.bj_chip(pick), floorf(m.g.cash))), m.g.hands]
 	deal_btn.visible = not live
 	leave_btn.visible = not live
 	hit_btn.visible = live
 	stand_btn.visible = live
 	double_btn.visible = m.g.bj_can_double()
 	totals()
+	if not live and m.g.next_mult > 1.0: # the bonus works here too
+		deal_btn.text = "Deal %s, win %s  (%d left)" % [Hud.money(minf(m.g.bj_chip(pick), floorf(m.g.cash))), Hud.times(m.g.next_mult), m.g.hands]
 
 func totals() -> void:
 	you_l.text = _sum(m.g.bj_you.slice(0, you.size()))
@@ -148,6 +151,8 @@ func leave() -> void:
 	if m.g.bj_live():
 		var r: Dictionary = m.g.bj_finish()
 		m.hud.note("You stand up.  %s" % result(r), 4.0)
+		if r.done:
+			m.bet_win()
 		m.keep_run()
 	clear()
 	ui.hide()
@@ -200,7 +205,7 @@ func deal() -> void:
 		return
 	m.busy = true
 	clear()
-	if not g.bj_deal(bet(pick)):
+	if not g.bj_deal(g.bj_chip(pick)):
 		m.busy = false
 		return
 	m.unsaved = true
@@ -278,14 +283,20 @@ func settle() -> void:
 	if not r.is_empty():
 		var word := "BUST" if mine > 21 else ("PUSH" if r.back == r.bet else ("BLACKJACK" if natural and r.back > r.bet else ("YOU WIN" if r.back > r.bet else "DEALER WINS")))
 		big_text(word, Color("ffd84a") if r.back > r.bet else (Color("f4ead0") if r.back == r.bet else Color("ff6a50")))
+		if r.spins > 0:
+			m.spins_show(r.spins)
+		if r.done:
+			m.bet_win()
 		if r.back > r.bet:
 			m.coins.position = to_global(Vector3(0, 1.0, 0.1))
 			m.coins.amount = 40
 			m.coins.restart()
-			m.play("payout" if natural else "coin4", -5)
+			m.play("payout" if natural or r.bonus > 0 else "coin4", 0 if natural or r.bonus > 0 else -5)
+			if natural:
+				m.play("win_low", -3)
 			m.hud.bump()
-		elif r.back <= 0:
-			m.play("chips", -8, 0.7)
+		else: # lost, or the same: the chips move
+			m.play("chips", -8 if r.back <= 0 else -14, 0.7)
 		m.hud.note(result(r))
 		chips.visible = r.back > 0
 	await m.wait(1.0)
@@ -299,7 +310,7 @@ func settle() -> void:
 
 func result(r: Dictionary) -> String:
 	if r.back > r.bet:
-		return "+%s" % Hud.money(r.back - r.bet)
+		return "+%s" % Hud.money(r.back - r.bet + r.bonus) + (",  with your bonus" if r.bonus > 0 else "") + (",  +%d spins" % r.spins if r.spins > 0 else "")
 	if r.back == r.bet:
 		return "You get your %s back." % Hud.money(r.bet)
 	if r.elephant > 0:

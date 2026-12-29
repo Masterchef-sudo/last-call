@@ -213,8 +213,10 @@ func _things() -> void:
 	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(400, TOP + 2, 200, 18), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_RIGHT)
 
 const GOODS_TEX: Texture2D = preload("res://assets/tex/goods.png")
-const DAILY := [["Beer", "+1 spin.  Glass +1"], ["Vodka", "Next win +1x.  Glass +2"], ["Smokes", "3 smokes. Click a reel: 1 smoke spins it again.  Glass +1"], ["Cigar", "Next spin wins.  Glass +3.  One a night"], ["Lime", "Glass -4.  One a night"],
-	["Moonshine", "From your still, night 2.  Drink it: next win +3x.  Machine: 5 lucky spins.  Vince: sleeps, no stealing.  Till: sell it"]]
+const DAILY := [["Beer", "+1 spin.  Glass +1"], ["Vodka", "Next win +1x.  Glass +2"], ["Smokes", "3 smokes. Click a reel: 1 smoke spins it again.  Glass +1"], ["Lime", "Glass -4.  One a night"],
+	["Moonshine", "From your still, night 4.  Drink it: next win +3x, glass +4.  Machine: 5 lucky spins.  Vince: sleeps, no stealing"],
+	["The glass", "Every drink and smoke fills it. The fuller it is, the bigger your wins. Full: you pass out and the night is over"]]
+const DAILY_PIC := [0, 1, 2, 4, 5, -1] # places in goods.png, the glass has its own picture
 
 func _daily() -> void:
 	for i in DAILY.size():
@@ -225,10 +227,11 @@ func _daily() -> void:
 		m.hud.put(bg, Rect2(at, Vector2(276, 70)), body)
 		var pic := TextureRect.new()
 		var a := AtlasTexture.new()
-		a.atlas = GOODS_TEX
-		a.region = Rect2(i * 192, 0, 192, 192)
+		a.atlas = GOODS_TEX if DAILY_PIC[i] >= 0 else Hud.GLASS
+		a.region = Rect2(DAILY_PIC[i] * 192, 0, 192, 192) if DAILY_PIC[i] >= 0 else Rect2(12 * 96, 0, 96, 187)
 		pic.texture = a
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		m.hud.put(pic, Rect2(at + Vector2(6, 7), Vector2(56, 56)), body)

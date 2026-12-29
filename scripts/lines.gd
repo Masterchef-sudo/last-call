@@ -59,7 +59,7 @@ static func about(g: Rules) -> Array:
 	elif g.drunk >= 4: o.append("How many of me do you see? Pay all of them.")
 	if g.cash >= g.debt * 2 and g.debt > 0: o.append("You have enough. Pay me, then play.")
 	if g.cash < 3 and g.bottles.is_empty(): o.append("No money? I know. I checked your pockets.")
-	if g.spins == 0 and g.cash < g.debt: o.append("No spins, no money. Buy a beer. Or talk to the people in the booth.")
+	if g.spins == 0 and g.cash < g.debt: o.append("No spins, no money. The tables are still open. Or buy a beer.")
 	if g.stats.stolen > 0: o.append("My rats took %s from you. Thank you." % Hud.money(g.stats.stolen))
 	if g.bottles.size() >= 2: o.append("%d bottles, and none for me? I see." % g.bottles.size())
 	if g.streak >= 3: o.append("%d wins in a row. Slow down." % g.streak)
@@ -74,7 +74,6 @@ const BUY := {
 	"beer": ["Fresh. From Tuesday.", "Half of it is foam. You are welcome.", "Drink. Then play."],
 	"vodka": ["Do not smell it first.", "Good for the heart. Bad for the rest.", "It also cleans windows."],
 	"smokes": ["Breakfast.", "Three for you. I counted.", "Bad idea. Good price."],
-	"cigar": ["Now you look rich. You are not.", "Do not breathe it in. Ah. Too late."],
 	"lime": ["That is a fruit. Be careful.", "It was in a drink. Now it is medicine."],
 }
 const BIG := ["HEY. Who fixed that machine?!", "I am happy for you. This is my happy face.", "Nephew! Hide the money!", "Lucky. Only lucky."]

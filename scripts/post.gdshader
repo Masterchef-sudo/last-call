@@ -10,8 +10,8 @@ uniform float line = 0.0; // the orange line around the thing under the mouse
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	float d = drunk * drunk;
-	uv += vec2(sin(uv.y * 7.0 + TIME * 1.3), cos(uv.x * 6.0 + TIME * 1.1)) * 0.012 * drunk;
-	vec2 off = vec2(cos(TIME * 0.7), sin(TIME * 0.9) * 0.5) * 0.028 * d;
+	uv += vec2(sin(uv.y * 7.0 + TIME * 1.3), cos(uv.x * 6.0 + TIME * 1.1)) * 0.006 * drunk;
+	vec2 off = vec2(cos(TIME * 0.7), sin(TIME * 0.9) * 0.5) * 0.014 * d;
 	vec3 a = texture(screen, uv).rgb;
 	vec3 b = texture(screen, uv + off).rgb;
 	vec3 c = mix(a, max(a, b) * 0.6 + b * 0.4, min(0.6, drunk));

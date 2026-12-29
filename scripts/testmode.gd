@@ -64,13 +64,13 @@ func _process(_dt: float) -> void:
 func state() -> String:
 	var g = m.g
 	var p: Vector3 = m.player.global_position
-	return "%d FPS   night %d   cash %s   debt %s   spins %d   next win %s   glass %d/%d   smokes %d\nview %s   busy %s   event %s   guest %s   at %.1f %.1f %.1f   fortune %s" % [
+	return "%d FPS   night %d   cash %s   debt %s   spins %d   next win %s   glass %d/%d   smokes %d\nview %s   busy %s   event %s   bet %s   at %.1f %.1f %.1f" % [
 		Engine.get_frames_per_second(), g.night, Hud.money(g.cash), Hud.money(g.debt), g.spins, Hud.times(g.next_mult), g.drunk, g.blackout_at(), g.cigs,
-		m.view, "yes" if m.busy else "no", g.event if g.event != "" else "-", g.guest.get("id", "-"), p.x, p.y, p.z, "used" if m.seer_used else "free"]
+		m.view, "yes" if m.busy else "no", g.event if g.event != "" else "-", g.wager.get("id", "-"), p.x, p.y, p.z]
 
 func add(text: String, act: Callable, keep := true) -> Button:
 	var b: Button = m.hud.button(text, func():
-		if m.busy or m.picking:
+		if m.busy or m.picking or m.g.reading:
 			return
 		act.call()
 		m.hud.bump()
@@ -122,15 +122,21 @@ func open_page(p: String) -> void:
 			add("Open still + table", func():
 				for x in ["still", "table", "cards"]:
 					if not g.uncovered.has(x): g.uncovered.append(x))
-			for e in Rules.EVENTS:
-				add("Event: " + Rules.EVENTS[e][0].to_lower(), func(): g.event = e)
+			for e in Rules.FATES:
+				add("Card: " + Rules.FATES[e][0].to_lower(), func():
+					g.take_fate(e)
+					m.hall.teller.reset())
 		"Go to":
 			var spots := { "Vince": [m.BAR_SPOT, -PI / 2], "Big machine": [Vector3(0, 0.02, 0.35 + m.DEEP), 0.0], "Fortune teller": [Vector3(0.05, 0.02, -4.42), PI / 2], "Card table": [Casino.TABLE_AT + Vector3(0.1, 0.02, 1.4), 0.05], "Roulette": [Casino.WHEEL_AT + Vector3(-0.95, 0.02, 0), -PI / 2],
-				"Still": [Vector3(3.55, 0.62, 4.2), -2.4], "Guest": [Vector3(0.9, 0.02, 4.0), -2.0] }
+				"Still": [Vector3(3.55, 0.62, 4.2), -2.4], "Lender": [Vector3(3.0, 0.02, -2.3), -1.4], "Gambler": [Vector3(4.0, 0.02, -4.6), -2.4], "Smuggler": [Vector3(0.6, 0.02, 0.4), -2.4] }
 			for s in spots:
 				add(s, go.bind(spots[s][0], spots[s][1]), false)
-			for id in Rules.GUESTS:
-				add("Guest: " + Rules.GUESTS[id][0].to_lower(), guest.bind(id))
+			add("People: new deals", func(): g.draw_people())
+			for b in Rules.BETS:
+				add("Bet: " + Rules.BETS[b][0], func():
+					g.offer = b
+					g.wager = {}
+					g.met.erase("gambler"))
 		"Machine":
 			add("Next spin wins", func(): g.sure_win = true)
 			add("Next win + 5x", func(): g.add_mult(5.0))
@@ -141,14 +147,11 @@ func open_page(p: String) -> void:
 			add("3x duck", force.bind(Rules.DUCK, 3), false)
 			add("Upgrade for free", func(): g.cash += g.feed_cost(); g.feed())
 		"Hall":
-			add("Fortune: again", func():
-				m.seer_used = false
-				Casino.note_book(g).erase("deal")
-				m.hall.teller.reset())
-			for c in Seer.CARDS:
-				add("Card: " + Seer.CARDS[c][0].to_lower(), card.bind(c))
-			add("Next coin misses", func(): m.force_miss = 1)
-			add("Next coin goes in", func(): m.force_miss = 0)
+			add("Three new cards", func(): new_cards(), false)
+			add("Roulette + 5 balls", func(): g.balls += 5)
+			add("Blackjack + 5 hands", func(): g.hands += 5)
+			add("First win again", func(): g.first_win = {})
+			add("Next win X4", func(): g.next_mult = 4.0)
 		"Items":
 			for id in Rules.TRINKETS:
 				add(Rules.TRINKETS[id][0].to_lower(), item.bind(id))
@@ -171,25 +174,16 @@ func item(id: String) -> void:
 	else:
 		m.g.trinkets.append(id)
 
-func card(id: String) -> void:
-	var all: Array = Seer.CARDS.keys()
-	all.erase(id)
-	all.shuffle()
-	m.seer_used = false
-	Casino.note_book(m.g)["deal"] = [id, all[0], all[1]]
-	m.hall.teller.reset()
+func new_cards() -> void:
+	m.g.fates = m.g.deal_fates()
+	m.g.reading = m.g.fates.size() > 0
+	if m.g.reading:
+		m.read_fate()
 
 func force(s: int, n: int) -> void:
 	m.g.forced = [s, n]
 	if m.g.spins <= 0:
 		m.g.spins = 1
-
-func guest(id: String) -> void:
-	var g = m.g
-	if id == "lion" and g.trinkets.is_empty():
-		g.trinkets.append("wedge")
-	g.make_guest(id)
-	m.show_guest(true)
 
 func go(p: Vector3, y: float) -> void:
 	if m.busy or m.picking:
@@ -205,7 +199,7 @@ func go_night(n: int) -> void:
 	m.to_vince()
 	m.busy = true
 	m.g.night = n
-	if n >= 2 and not m.g.uncovered.has("still"):
+	if n >= Rules.STILL_NIGHT and not m.g.uncovered.has("still"):
 		m.g.uncovered.append("still")
 	if n >= 2 and not m.g.uncovered.has("table"):
 		m.g.uncovered.append("table")

@@ -5,7 +5,7 @@ var bad := 0
 func w(s): await get_tree().create_timer(s).timeout
 func ok(what: String, yes: bool, more = "") -> void:
 	if not yes: bad += 1
-	print("ok   " if yes else "FAIL ", what, "  ", more)
+	print("PASS " if yes else "FAIL ", what, "  ", more)
 func _ready() -> void:
 	m = load("res://main.tscn").instantiate(); add_child(m); m.auto = true; await w(0.8)
 	ok("everybody is in the title", m.people.all.values().all(func(p): return p.visible))
@@ -14,25 +14,16 @@ func _ready() -> void:
 		if m.hud.speech.visible: m.hud.click(); m.hud.click()
 		elif not m.busy: break
 		await w(0.1)
-	var seen := {}
-	m.g.uncovered.append("cards") # the pilot only sits at an open card table
-	for n in range(1, 40):
-		m.g.night = n
-		m.people.tonight()
-		var here := 0
-		for id in m.people.all:
-			var p = m.people.all[id]
-			if p.visible: here += 1; seen[id] = seen.get(id, 0) + 1
-			if (p.get_meta("hot").area.collision_layer == 1) != p.visible or p.get_meta("wall").disabled == p.visible: ok("hidden people are really gone", false, id)
-		if here < 1: ok("somebody is here", false, n)
-	ok("they come and go", seen.size() == 7 and seen.values().any(func(v): return v < 39), seen)
+	await w(1.3) # the head turns to the casino by itself at the very first start
+	m.hud.bark_t = 0.0
+	ok("four people, always here", m.people.all.size() == 4 and m.people.all.values().all(func(p): return p.visible), m.people.all.keys())
 	m.g.night = 1
 	for id in m.people.all:
 		var p = m.people.all[id]
 		p.visible = true
 		p.get_meta("hot").area.collision_layer = 1
 		p.next_drink = 0.1
-	var from := { "p_wood": Vector3(3.9, 0.62, 1.6), "p_fisher": Vector3(0.1, 0.02, 1.5), "p_vest": Vector3(4.3, 0.62, 2.9), "p_lady": Vector3(4.3, 0.62, 3.9), "p_pilot": Vector3(0.2, 0.02, -3.47), "p_party": Vector3(3.7, 0.02, -4.55), "p_dealer": Vector3(2.75, 0.02, -2.5) }
+	var from := { "p_fisher": Vector3(0.6, 0.02, 0.4), "p_lady": Vector3(3.0, 0.02, -2.9), "p_party": Vector3(3.9, 0.02, -4.7), "p_dealer": Vector3(2.75, 0.02, -2.5) }
 	for id in from:
 		var p = m.people.all[id]
 		m.player.place(from[id], 0.0)

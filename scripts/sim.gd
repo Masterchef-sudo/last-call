@@ -182,6 +182,12 @@ func _init() -> void:
 			for tb in [0, 1, 2]:
 				tables = tb
 				print("skill %d tables %s  lost n1-5/won: %s" % [sk, ["never     ", "when short", "every night"][tb], score(900, func(s): return run(s, 0, {}, "regular", "", true, sk)).slice(1).map(func(v): return "%d%%" % (100 * v / 900))])
+	elif mode == "big": # 10000 games of one player: part = skill, parts = tables. The numbers in docs/TESTS_2.3.md
+		tables = parts
+		var n := 10000
+		var q := score(n, func(s): return run(s, 0, {}, "regular", "", true, part))
+		var k: float = float(q[6]) / n
+		print("skill %d tables %d  %d games  lost n1-5/key: %s  +-%.2f" % [part, parts, n, q.slice(1).map(func(v): return "%.1f%%" % (100.0 * v / n)), 100.0 * sqrt(k * (1.0 - k) / n)])
 	elif mode == "pledge": # Vince's bet: never, always
 		for sk in [0, 1, 2]:
 			for pl in [false, true]:

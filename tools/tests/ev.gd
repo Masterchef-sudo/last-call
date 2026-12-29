@@ -12,5 +12,9 @@ func _init():
 			if t>0: w+=1
 			elif g.near_miss()>=0: nm+=1
 			sum+=t; du+=int(g.count(Rules.DUCK)>=3)
+		print("PASS " if 100.0*w/N > 38.0 and 100.0*w/N < 46.0 else "FAIL ", "night ", night, ": 38 to 46 of 100 spins win: ", 100.0*w/N)
+		print("PASS " if sum/N > 4.2 and sum/N < 6.2 else "FAIL ", "night ", night, ": a plain spin is worth 4.2 to 6.2: ", sum/N)
+		print("PASS " if 100.0*rat/N < 7.0 else "FAIL ", "night ", night, ": less than 7 rat lines in 100 spins: ", 100.0*rat/N)
 		print(night," win ",100.0*w/N," ev ",sum/N," rats% ",100.0*rat/N," jp% ",100.0*jp/N," near% ",100.0*nm/N," duck% ",100.0*du/N," ",k,by)
+	print("DONE")
 	quit()

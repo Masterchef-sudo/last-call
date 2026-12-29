@@ -4,7 +4,7 @@ extends SceneTree
 var bad := 0
 func ok(what: String, yes: bool, more = "") -> void:
 	if not yes: bad += 1
-	print("ok   " if yes else "FAIL ", what, "  ", more)
+	print("PASS " if yes else "FAIL ", what, "  ", more)
 
 # cards by rank: 0 = ace, 9 = ten, 12 = king
 func hand(ranks: Array) -> Array:

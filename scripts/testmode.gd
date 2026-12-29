@@ -133,7 +133,7 @@ func open_page(p: String) -> void:
 				add(s, go.bind(spots[s][0], spots[s][1]), false)
 			add("People: new deals", func(): g.draw_people())
 			for b in Rules.BETS:
-				add("Bet: " + Rules.BETS[b][0].trim_prefix("win "), func():
+				add("Bet: " + b, func():
 					g.offer = b
 					g.wager = {}
 					g.met.erase("gambler"))

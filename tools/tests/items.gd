@@ -14,7 +14,7 @@ func _ready():
 		if absf(lo) > 0.006 or absf(a + b) > 0.03 or b - a > 0.34:
 			bad += 1; print("BAD ", id, " bottom ", lo, " from ", a, " to ", b)
 		n.free()
-	print("items ", m.PROP.size(), " bad ", bad)
+	print("PASS " if bad == 0 and m.PROP.size() == 33 else "FAIL ", "all 33 items stand on the wood, bad ", bad)
 	# one line pays once, a longer one pays the rest
 	var g = Rules.new(); g.setup(0, {}); g.night = 5; g.cigs = 99
 	var S = Rules.SEVEN; var L = Rules.LEMON; var B = Rules.BOTTLE; var K = Rules.SMOKES; var D = Rules.DUCK
@@ -22,6 +22,7 @@ func _ready():
 	g.paid = {}; g.paid_jackpot = false; g.paid_ducks = 0
 	g.grid = [[L,S,B],[B,S,K],[K,S,L],[L,S,B],[B,K,L]]
 	var one = g.settle(); g.grid[4] = [K,L,B]; var two = g.settle(4); g.grid[4] = [K,S,B]; var three = g.settle(4); var four = g.settle(4)
+	print("PASS " if two.total == 0.0 and two.get("old") == true and four.total == 0.0 and sum.call(three) > 0.0 else "FAIL ", "a line pays once, a longer one the rest")
 	print("4 sevens ", sum.call(one), " jackpot ", one.jackpot, " | again ", two.total, " old ", two.get("old"), " | 5th seven ", sum.call(three), " jackpot ", three.jackpot, " | again ", four.total)
 	var h = Rules.new(); h.setup(0, {}); h.night = 5; h.grid = [[L,S,B],[B,S,K],[K,S,L],[L,S,B],[K,S,B]]; print("5 sevens at once ", sum.call(h.settle()))
 	g.paid_ducks = 0; g.paid = {}; g.grid = [[D,L,B],[D,B,K],[D,K,L],[L,B,K],[B,L,K]]; var d = g.settle(); g.grid[2] = [K,D,L]; print("ducks ", d.spins, " again ", g.settle(2).spins)
@@ -44,8 +45,10 @@ func _ready():
 				for l in res.lines: got += l[2] / (q.pay_scale() * q.drunk_mult())
 				if absf(got - gain) > 0.01: wrong += 1
 				if res.get("old", false): again += 1
+		print("PASS " if wrong == 0 else "FAIL ", "3000 random spins with ", set_, ": no line pays more than its best value")
 		print("random ", set_, " wrong ", wrong, " old lines met ", again)
 	var z = Rules.new(); z.setup(0, {}); z.night = 5
 	var H = Rules.HAT; z.grid = [[L,S,B],[B,H,K],[K,H,L],[L,H,B],[B,H,L]]; print("wild 5: ", z.settle().total)
 	z.grid[0] = [B, L, K]; var y = z.settle(0); print("wild line again with a lemon pays ", y.total, " ", y.lines)
+	print("DONE")
 	get_tree().quit()

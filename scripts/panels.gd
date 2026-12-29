@@ -9,6 +9,7 @@ const FOOT := 318.0 # ... and its last line stands here
 const ICONS := { "cash": 0, "smokes": 1, "health": 2, "spins": 3, "slots": 4, "offers": 5, "haggle": 6, "reroll": 7, "limit": 8, "mercy": 9, "regular": 12, "fisher": 13, "smoker": 14, "drunk": 15, "gambler": 16, "nephew": 17 }
 var m
 var tab := ""
+var sure := false # PLAY was pressed once while an old game is still there
 var daily := false
 var body := Control.new()
 var pick_kit := "regular"
@@ -80,6 +81,7 @@ static func partners(id: String) -> String:
 
 func open_board(t: String) -> void:
 	tab = t
+	sure = false
 	pick_kit = m.save.kit
 	show()
 	m.hud.fade_in(self)
@@ -89,6 +91,10 @@ func open_board(t: String) -> void:
 
 func play() -> void:
 	if m.in_run:
+		return
+	if not sure and m.read_run() is Dictionary: # a new game ends the old one: ask once
+		sure = true
+		draw_board()
 		return
 	hide()
 	m.start_run()
@@ -148,13 +154,12 @@ func _who() -> void:
 		for j in range(1, lv + 1):
 			parts.append(Rules.LEVELS[j])
 		text("%d / 5 keys. Harder now:\n%s" % [mini(int(m.save.asc), 5), ".  ".join(parts)], Rect2(40, 291, 400, 34), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
-	if m.cont_btn.visible: # a new game ends the old one: say so first
+	if sure:
 		var old = m.read_run()
-		if old is Dictionary:
-			text("Your game on night %d will be gone." % int(old.g.night), Rect2(300, 332, 300, 16), Hud.RED, 11, HORIZONTAL_ALIGNMENT_RIGHT)
-	var go := btn("PLAY", Rect2(464, 298, 136, 34), play)
+		text("Your game on night %d will be gone. Really?" % int(old.g.night if old is Dictionary else 1), Rect2(300, 334, 300, 16), Hud.RED, 12, HORIZONTAL_ALIGNMENT_RIGHT)
+	var go := btn("YES, PLAY" if sure else "PLAY", Rect2(464, 298, 136, 34), play)
 	go.add_theme_font_override("font", m.hud.f40)
-	go.add_theme_font_size_override("font_size", 20)
+	go.add_theme_font_size_override("font_size", 16 if sure else 20)
 	var st: StyleBoxFlat = go.get_theme_stylebox("normal").duplicate()
 	st.bg_color = Color("8c2018")
 	go.add_theme_stylebox_override("normal", st)

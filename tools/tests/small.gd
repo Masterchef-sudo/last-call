@@ -4,7 +4,7 @@ extends Node
 var bad := 0
 
 func ok(n: String, c: bool) -> void:
-	print("ok   " if c else "FAIL ", n)
+	print("PASS " if c else "FAIL ", n)
 	if not c: bad += 1
 
 func w(s: float) -> void:
@@ -78,22 +78,6 @@ func _ready() -> void:
 	await w(0.2)
 	ok("the hand forgot", m.me.jobs["R"].is_empty() and m.me.w["R"] == 0.0)
 	m.set_view("walk", 0.0)
-	# nobody vanishes while you look at him
-	var p: Patron = m.people.all["p_fisher"]
-	m.people.come_and_go(true)
-	p.visible = true
-	m.player.place(Vector3(4.1, 0.62, 1.2), PI / 2)
-	m.player.face(p.global_position + Vector3(0, 1, 0), 0.01)
-	await w(0.4)
-	m.people.later = { "p_fisher": false }
-	await w(0.4)
-	ok("he stays while you look", p.in_picture() and p.visible)
-	m.player.face(m.VINCE_AT, 0.01)
-	await w(0.5)
-	ok("gone when you look away", not p.visible and m.people.later.is_empty())
-	m.people.later = { "p_fisher": true }
-	await w(0.2)
-	ok("and back", p.visible)
 	# closing the window in a spin: the spin counts and the money is right
 	m.auto = false
 	for at in [0.3, 2.0]: # drums turn; money is counted
@@ -103,6 +87,7 @@ func _ready() -> void:
 		m.set_view("machine", 0.0)
 		m.g.spins = 6; m.g.drunk = 0; m.g.cash = 100.0; m.g.debt = 1e6
 		m.g.forced = [0, 5]
+		m.g.asleep = true # three rats would take more than five lemons pay
 		await w(0.3)
 		m.pull()
 		await w(at)
@@ -124,7 +109,7 @@ func _ready() -> void:
 		var dd = ff.get_var()
 		ff.close()
 		return dd.g
-	for step in ["chips", "ball", "after"]:
+	for step in ["chips", "after", "ball"]:
 		for i in 200:
 			if not m.busy: break
 			await w(0.05)
@@ -144,14 +129,16 @@ func _ready() -> void:
 			continue
 		rou.spin()
 		await w(0.3)
-		var gets: float = rou.owed
+		var gets: float = rou.owed.get("back", 0.0) + rou.owed.get("bonus", 0.0)
 		if step == "after":
 			for i in 400:
-				if rou.owed < 0.0: break
+				if rou.owed.is_empty(): break
 				await w(0.05)
 			await w(0.2)
 		ok("still busy (%s)" % step, m.busy)
+		var same: Dictionary = rou.owed.duplicate()
 		m.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		rou.owed = same # a real game is gone now, here the ball rolls on
 		var r = read.call()
 		ok("closed, %s: ball used, money right (%s = 85 + %s)" % [step, r.cash, gets], r.balls == 4 and is_equal_approx(r.cash, 85.0 + gets))
 		for i in 400:

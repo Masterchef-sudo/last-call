@@ -417,7 +417,7 @@ func chip(i: int) -> float:
 	var base := maxf(1.0, table_max() / 50.0)
 	var e := pow(10.0, floor(log(base) / log(10.0) + 0.0000001))
 	base = (1.0 if base / e < 2.0 else (2.0 if base / e < 5.0 else 5.0)) * e
-	return floorf(base * [1, 5, 20][i])
+	return floorf(minf(base * [1, 5, 20][i], table_max()))
 
 ## The three bets at the card table: small, bigger, the most it takes.
 func bj_chip(i: int) -> float:

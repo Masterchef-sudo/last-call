@@ -1,4 +1,7 @@
 extends Node
+## play: fps=30 lim=700
+var first := []
+var last := []
 ## A long evening: several games in a row, many spins, menus and nights. Nothing may grow. play.sh <project> soak
 var m
 func w(s): await get_tree().create_timer(s).timeout
@@ -8,14 +11,16 @@ func idle() -> bool:
 			if m.hud.waiting: m.hud.click(); m.hud.click()
 			else: m.hud.chosen.emit(maxi(0, m.hud.btns.get_child_count() - 1))
 		elif m.picking and not m.busy: m.picked.emit(m.g.gifts[0] if m.g.trinkets.size() < m.g.slots() else "")
+		elif m.g.reading and not m.busy: m.hall.teller.take(randi() % 3)
 		elif not m.busy: return true
 		await get_tree().process_frame
 	return false
 func look(n: String) -> void:
 	await w(6.0)
+	last = [OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)]
+	if n == "game 2": first = last
 	print("SOAK %-10s mem %.1f MB  nodes %d  objects %d  orphans %d  resources %d" % [n, OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)])
 func _ready() -> void:
-	Engine.time_scale = 8.0
 	m = load("res://main.tscn").instantiate()
 	add_child(m)
 	m.auto = true
@@ -61,4 +66,9 @@ func _ready() -> void:
 		m.drop_run()
 		if game in [1, 3, 5, 7]: await look("game %d" % (game + 1))
 	print("SOAK done: %d spins, stuck %d" % [spins, stuck])
+	print("PASS " if stuck == 0 and spins > 300 else "FAIL ", "eight games, never stuck: ", spins, " spins, stuck ", stuck)
+	print("PASS " if last[0] - first[0] < 60.0 else "FAIL ", "memory does not grow from game 2 to game 8: %.0f -> %.0f MB" % [first[0], last[0]])
+	print("PASS " if last[1] - first[1] < 80 else "FAIL ", "nodes do not grow: %d -> %d" % [first[1], last[1]])
+	print("PASS " if last[2] < 5 else "FAIL ", "no lost nodes: ", last[2])
+	print("DONE")
 	get_tree().quit()

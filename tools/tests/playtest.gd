@@ -67,5 +67,7 @@ func _ready():
 		if k >= 900: print("STUCK pay")
 		await w(0.3); m.picked.emit("")
 		await w(0.5); await idle()
-	print("end ", m.in_run, " night ", m.g.night)
+	print("PASS " if m.in_run and m.g.night == 8 and is_finite(m.g.cash) else "FAIL ", "seven nights are played: night ", m.g.night)
+	print("PASS " if m.g.stats.spins > 60 else "FAIL ", "spins ", m.g.stats.spins)
+	print("DONE")
 	get_tree().quit()

@@ -399,6 +399,8 @@ func hold(secs: float) -> void:
 	var e := 0.0
 	while e < secs and not book_skip:
 		await get_tree().process_frame
+		if not is_inside_tree(): # you went to the menu meanwhile
+			return
 		e += get_process_delta_time()
 
 ## Moonshine in your hand: what each thing in the bar does with it.

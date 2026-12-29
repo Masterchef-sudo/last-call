@@ -4,7 +4,7 @@ var bad := 0
 func ok(what: String, yes: bool, more = "") -> void:
 	if not yes:
 		bad += 1
-	print("%s %s  %s" % ["ok  " if yes else "BAD ", what, more])
+	print("%s %s  %s" % ["PASS" if yes else "FAIL", what, more])
 
 ## A screen with no three in a row anywhere, then rats on the given reels of one row.
 func screen(g: Rules, reels: Array, row := 1) -> void:

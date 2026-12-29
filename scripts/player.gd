@@ -6,6 +6,7 @@ signal stepped
 @export var accel := 9.0
 @export var friction := 10.0
 const EYE := 1.56
+var held_t := 0.0
 var yaw := 0.0
 var pitch := 0.0
 var enabled := false
@@ -48,7 +49,15 @@ func _physics_process(dt: float) -> void:
 	velocity.x = flat.x
 	velocity.z = flat.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * dt
+	var was := global_position
 	move_and_slide()
+	# A corner between two walls can hold the feet for ever: keys are down and nothing moves. Step up 1 cm, once,
+	# or somebody who leans on a flat wall would shake.
+	var gone := Vector2(global_position.x - was.x, global_position.z - was.z).length()
+	held_t = held_t + dt if i != Vector2.ZERO and gone < 0.0005 else 0.0
+	if held_t > 0.12:
+		held_t = -INF
+		global_position.y += 0.01
 	lean = lerpf(lean, -i.x * 0.012, 8 * dt)
 
 func head(dt: float) -> Transform3D:

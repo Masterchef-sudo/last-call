@@ -5,10 +5,12 @@ var bad := 0
 func w(s): await get_tree().create_timer(s).timeout
 func ok(what: String, yes: bool, more = "") -> void:
 	if not yes: bad += 1
-	print("ok   " if yes else "FAIL ", what, "  ", more)
+	print("PASS " if yes else "FAIL ", what, "  ", more)
 func calm() -> void:
 	for i in 300:
 		if m.hud.speech.visible: m.hud.click(); m.hud.click()
+		elif m.g.reading and not m.busy: m.hall.teller.take(0)
+		elif m.picking: m.picked.emit("")
 		elif not m.busy: return
 		await w(0.1)
 	ok("busy never ends", false)

@@ -1,11 +1,12 @@
 extends Node
+## play: lim=150
 ## The card table in the real game: the sheet, sitting down, a hand, double, leaving and closing in the middle.
 var m
 var bad := 0
 func w(s): await get_tree().create_timer(s).timeout
 func ok(what: String, yes: bool, more = "") -> void:
 	if not yes: bad += 1
-	print("ok   " if yes else "FAIL ", what, "  ", more)
+	print("PASS " if yes else "FAIL ", what, "  ", more)
 func quiet() -> void:
 	for i in 200:
 		if m.hud.speech.visible:
@@ -41,13 +42,14 @@ func _ready() -> void:
 	m.start_run()
 	await w(1.5)
 	await quiet()
+	await w(1.3) # the head turns to the casino by itself at the very first start
 	var g = m.g
 	var bj = m.bj
 	var at: Vector3 = Casino.TABLE_AT
 	m.player.place(at + Vector3(0.1, 0.02, 1.4), 0.0)
 	m.set_view("walk", 0.0)
 	var tip: String = await aim(at + Vector3(0, 0.8, 0))
-	ok("night 1: a sheet on the table", bj.cover.visible and tip == "ANOTHER SHEET", [bj.cover.visible, tip])
+	ok("night 1: a sheet on the table", bj.cover.visible and tip == "BLACKJACK", [bj.cover.visible, tip])
 	ok("nothing pokes through the sheet", not m.hall.on_table.any(func(n): return n.visible) and not bj.deck.any(func(n): return n.visible))
 	m.pull_cards()
 	await w(0.5)
@@ -55,7 +57,7 @@ func _ready() -> void:
 	g.night = 2; m.refresh()
 	ok("night 2: roulette can open, cards can not", not g.cards_open())
 	await w(4.0) # the guard on the last message
-	g.night = 3; m.refresh()
+	g.night = 3; g.first_win = { "cards": true }; m.refresh()
 	tip = await aim(at + Vector3(0, 0.8, 0))
 	if m.hovered: m.use()
 	else: m.pull_cards()
@@ -91,7 +93,7 @@ func _ready() -> void:
 	bj.deal()
 	await w(0.2)
 	await idle()
-	bet = bj.bet(bj.pick)
+	bet = g.bj_chip(bj.pick)
 	ok("blackjack pays by itself", not g.bj_live() and g.cash == 500.0 + bet * 1.5, [g.cash, bet])
 	# double on 11
 	g.cash = 500.0

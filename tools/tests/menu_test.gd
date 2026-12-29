@@ -5,7 +5,7 @@ var bad := 0
 func w(s): await get_tree().create_timer(s).timeout
 func ok(what: String, yes: bool, more = "") -> void:
 	if not yes: bad += 1
-	print("ok   " if yes else "FAIL ", what, "  ", more)
+	print("PASS " if yes else "FAIL ", what, "  ", more)
 func key(a: String) -> void:
 	for down in [true, false]:
 		var e := InputEventAction.new()

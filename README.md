@@ -11,13 +11,15 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 ## The game
 
 - Spin a 5-reel slot machine and pay your debt every night, for five nights
-- The casino opens one table at a time: the machine, then roulette, then blackjack. A fortune teller waits in the hall
-- Drink, smoke and make moonshine. It all fills one glass: when it is full, the night is over
-- 33 items, 6 characters, 24 achievements, small bonus goals and special nights
+- The casino opens one table at a time: the machine, then roulette, then blackjack. The first win at a table brings extra spins, and your "next win" bonus works there too
+- Between two nights the fortune teller lays three cards. You take one, and it is the rule of the night
+- Drink, smoke and make moonshine. It all fills one glass: the fuller it is, the bigger you win. When it is full, the night is over
+- 33 items, 6 characters, 21 achievements
 - 17 combos: two items that belong together multiply your wins
 - Upgrade the machine: more lines, bigger wins. Go double or nothing, chase the jackpot
 - Carry moonshine around the bar: drink it, pour it into the machine, or put Vince to sleep
-- Strange guests in the booth with strange deals
+- Paid already? Vince bets that you can not show him three times the money when the night ends
+- Four people with one job each: the dealer, the lender, the gambler and the smuggler
 - Pay five nights in a row to get a key. Five keys and the bar is yours
 - New characters and upgrades open when you reach a new best night
 - After night 5 it does not end. The debt grows faster and the numbers get silly
@@ -63,9 +65,9 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | `scripts/reel.gd` | one reel of the slot machine |
 | `scripts/roulette.gd` | the roulette table |
 | `scripts/casino.gd`, `scripts/blackjack.gd` | the casino hall, the card table |
-| `scripts/seer.gd`, `scripts/toss.gd` | the fortune teller, throwing a coin |
+| `scripts/seer.gd` | the fortune teller and her three cards |
 | `scripts/me.gd`, `scripts/limb.gd` | your body and hands, the arm solver |
-| `scripts/people.gd`, `scripts/patron.gd` | the regulars: who is here tonight, how they sit, drink, look and clap |
+| `scripts/people.gd`, `scripts/patron.gd` | the four people: their jobs, how they sit, drink, look and clap |
 | `scripts/tray.gd` | the coin tray under the machine |
 | `scripts/street.gd` | everything outside the windows |
 | `scripts/testmode.gd` | test mode (F1) |
@@ -76,7 +78,7 @@ Only play money. Contains alcohol, tobacco and simulated gambling.
 | `scripts/sim.gd` | bots that play the game to check the balance |
 
 ```
-godot --headless -s scripts/sim.gd -- endless 0 1
+godot --headless --path . -s res://scripts/sim.gd -- skill 0 1
 ```
 
 ## Credits

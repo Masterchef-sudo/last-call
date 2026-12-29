@@ -133,6 +133,8 @@ Pictures on the reels: rendered from 3D models (Sketchfab, Poly Haven); the sun 
   the rat on the glass is Openclipart 313618 (CC0)
 Piano key: "Upright Piano Remeau up close XY - G4", by Sadiquecat, freesound.org/s/794463 (CC0)
 Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
+  Swallowing, bottle opened, bottle shaken: "Liquid Bottle Drink Set" by qubodup (CC0), in https://opengameart.org/content/qubodup-audio-cc0
+  Cards, chips: Kenney Casino Audio (CC0), https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
   2.3: new drum stops, heartbeat, payout, low hit, steps on carpet and the voices behind the hall wall were cut and mixed
   only from the sounds that are listed here (tools/make_sounds.py)
 0.12 sounds (all CC0, cut and levelled for the game):

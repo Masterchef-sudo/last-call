@@ -15,7 +15,7 @@ const JOBS := { "p_lady": "lender", "p_party": "gambler", "p_fisher": "smuggler"
 ## where: the point on the floor under the seat, yaw, size, what the body does, table height, what is in the hand
 const SPOTS := {
 	"p_dealer": { "at": Vector3(2.75, 0.0, -4.62), "yaw": 0.0, "size": 0.97, "do": "stand", "table": 0.0, "drink": "", "hide": Vector4(1.80, -4.50, 3.70, -2.60), "hide_y": 0.78, "disc": true },
-	"p_lady": { "at": Vector3(3.55, 0.09, -1.95), "yaw": 180.0, "size": 1.04, "do": "sit", "table": 0.80, "drink": "" },
+	"p_lady": { "at": Vector3(3.55, 0.09, -1.95), "yaw": 180.0, "size": 1.04, "do": "sit", "table": 0.80, "drink": "", "hide": Vector4(3.22, -2.86, 3.88, -2.18), "hide_y": 0.80, "disc": true },
 	"p_party": { "at": Vector3(4.65, 0.0, -5.30), "yaw": -47.0, "size": 0.97, "do": "hold", "table": 0.0, "drink": "B4" },
 	"p_fisher": { "at": Vector3(1.98, 0.02, 1.50), "yaw": -90.0, "size": 1.12, "do": "sit", "table": 1.0, "drink": "B4", "hide": Vector4(0.23, 1.08, 1.57, 2.02), "hide_y": 1.0 },
 }

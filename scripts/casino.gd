@@ -91,6 +91,8 @@ func lights() -> void:
 	for p in [Vector3(-0.35, 2.55, -2.7), Vector3(-0.35, 2.55, -4.4), Vector3(1.9, 2.5, -5.4), Vector3(4.9, 2.5, -2.3)]:
 		warm(p, 0.75, 3.4)
 	warm(Vector3(2.5, 2.2, -2.1), 0.45, 2.0)
+	warm(Vector3(4.25, 2.05, -4.85), 0.85, 1.9) # the Gambler
+	warm(Vector3(3.55, 1.95, -2.55), 0.6, 1.5) # the Lender
 	# over the card table in the middle
 	m.pendant(Vector3(TABLE_AT.x, TOP, TABLE_AT.z), 0.8, 2.2, 60.0, false)
 	var s := SpotLight3D.new()

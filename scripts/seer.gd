@@ -128,7 +128,7 @@ func make_card(i: int) -> Dictionary:
 	return c
 
 func eye() -> Array:
-	return [to_global(Vector3(0, 1.49, 1.28)), to_global(Vector3(0, 1.315, 0.25)), 48.0]
+	return [to_global(Vector3(0, 1.47, 1.24)), to_global(Vector3(0, 1.235, 0.25)), 48.0]
 
 ## What the box says when you walk past.
 func tag() -> String:
@@ -193,12 +193,13 @@ func tell() -> void:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.root.add_child(words)
 	h.root.move_child(words, 1)
-	h.paper(Rect2(60, 268, 520, 60), words)
+	for i in 2: # the cabinet behind the words is lit
+		h.paper(Rect2(60, 278, 520, 46), words)
 	for i in deal.size():
 		var d: Array = Rules.FATES[deal[i]]
-		var r := Rect2(62 + i * 174, 262, 168, 64)
+		var r := Rect2(62 + i * 174, 270, 168, 58)
 		h.card_button(r, words, take.bind(i))
-		for x in [["%d  %s" % [i + 1, d[0]], 12, Hud.GOLD, h.f40, 6, 18], [d[1], 13, Hud.INK, null, 25, 36]]:
+		for x in [["%d  %s" % [i + 1, d[0]], 12, Hud.GOLD, h.f40, 3, 18], [d[1], 13, Hud.INK, null, 21, 36]]:
 			var l := h.label(x[1], x[2], x[3])
 			l.text = x[0]
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

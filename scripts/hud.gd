@@ -135,7 +135,7 @@ func _ready() -> void:
 		s.self_modulate.a = 0.62
 	cash_l = float_label(26, CREAM, f40); put(cash_l, Rect2(14, 6, 300, 32), stats)
 	debt_l = float_label(13, DIM); put(debt_l, Rect2(15, 38, 260, 18), stats)
-	bonus_l = float_label(12, GOLD); put(bonus_l, Rect2(15, 55, 200, 48), stats)
+	bonus_l = float_label(12, GOLD); put(bonus_l, Rect2(15, 55, 270, 48), stats)
 	bonus_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spins_l = float_label(38, CREAM, f40); put(spins_l, Rect2(426, 2, 200, 44), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	spins_l.pivot_offset = Vector2(190, 24)
@@ -422,9 +422,10 @@ func _draw_pips() -> void:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008) if near and not g.passed else 0.0
 		var frame := clampi(int(round(vis_drunk / full * 20.0)), 0, 20)
 		pips.draw_texture_rect_region(GLASS, GLASS_AT.grow(beat * 1.5), Rect2(frame * 96, 0, 96, 187))
-		_word("%d / %d   wins +%d%%" % [g.drunk, full, int(round((g.drunk_mult() - 1.0) * 100.0))], Vector2(50, 351), RED.lightened(0.25 * beat) if near else DIM, 11)
+		_word("%d / %d" % [g.drunk, full], Vector2(50, 351), RED.lightened(0.25 * beat) if near else DIM, 11)
+		_word("wins +%d%%" % int(round((g.drunk_mult() - 1.0) * 100.0)), Vector2(50, 338), DIM, 11)
 		if near:
-			_word("out cold" if g.passed else "almost out", Vector2(50, 338), RED.lightened(0.25 * beat), 12)
+			_word("out cold" if g.passed else "almost out", Vector2(50, 325), RED.lightened(0.25 * beat), 12)
 	# every smoke you own, as a real cigarette
 	pips.draw_set_transform(root.position)
 	var n := mini(g.cigs, 14)
@@ -448,7 +449,7 @@ func longest(d: String, size := 12) -> float:
 func set_hint(s: String) -> void:
 	hint_l.text = s if not speech.visible else ""
 	hint_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if tip_side else HORIZONTAL_ALIGNMENT_CENTER
-	hint_l.position = Vector2(150 if glass_shown() else 14, 334) + root.position * Vector2(-1, 1) if tip_side else Vector2(120, 340 + root.position.y)
+	hint_l.position = Vector2(118 if glass_shown() else 14, 334) + root.position * Vector2(-1, 1) if tip_side else Vector2(120, 340 + root.position.y)
 
 func bark(s: String, who := "VINCE") -> void:
 	note("\"%s\"" % s if who == "VINCE" else s, 3.6)

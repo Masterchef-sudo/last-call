@@ -1,0 +1,66 @@
+# Last Call: changes
+
+## 2.3 (29 December 2026)
+
+The casino is now the centre of the rules, not only of the room. 2.2 stays as it was, on its own branch and in its own file.
+
+### The casino
+- **Tables pay in spins.** The first win of the night at the roulette and at the card table brings +2 spins for the machine (with the middle chip or a bigger one). Gold words on the felt say so, and go dark when the spins are taken.
+- **"Next win +3x" works everywhere.** The bonus from vodka, moonshine and cards also multiplies a win at a table.
+- **The house gets braver.** The roulette takes half of the debt on nights 2 and 3, all of it on nights 4 and 5, and everything you own after night 5. The card table takes half of that. A blackboard at the entrance shows tonight's limits.
+- **Short of money?** The game now tells you that the tables are open ("One red pays it"), and the till has a button TO THE TABLE.
+- **Vince's bet.** You have paid and there are spins left: show him three times the money when you go home and you start tomorrow with +3 spins. If not, he takes half.
+- Tomorrow's debt stands under your money as soon as you are safe tonight. Going home early is worth 3% of the debt for every spin you leave.
+
+### One card between two nights
+- The fortune teller lays three open cards after every paid night. You take one, and it is the rule of the coming night: more spins for more debt, more rats for bigger wins, no tables for a smaller debt, and so on. Ten cards.
+- This replaces the random events, the coin you had to throw, and the closed cards. The card of tonight stays in her window.
+- The night begins where you stand: in the casino.
+
+### People
+- Four people instead of fourteen. Everybody has one job and his own place: the DEALER, the LENDER, the GAMBLER (bets that you can not do something) and the SMUGGLER (one closed box a night). One deal a night each, nobody walks away while you play.
+
+### One glass
+- Everything you drink or smoke fills the glass, and the glass now says what it does: "9 / 14  wins +45%".
+- The still opens on night 4, so night 4 has something new. A bottle has three uses instead of five.
+- The double picture starts at glass 8, is half as strong, and almost disappears while you sit at the machine or a table.
+
+### The machine
+- **Real suspense.** The drum that decides something big turns longer and brakes slowly. In 2.2 the code for this did nothing.
+- "SO CLOSE" only when bars, sevens or crowns were one picture away. In 2.2 it was on 97 of 100 lost spins.
+- A click or Space hurries everything: lines, combos, counting, the roulette ball.
+- What a win brings over the limit of the night goes into the jackpot and is not lost. The limits are twice as high.
+- At the roulette the number comes at once when the ball lies still. In 2.2 you waited 2.2 seconds for it.
+
+### Sound
+- Five clear knocks for five drums, a heavier last one. Wins in steps: small is quiet, huge has a low hit and more coins.
+- The pub and the hall sound different: own room tone, own echo, the record player far away behind the door.
+- Two songs that their composer filed as jazz are gone. 30 to 70 seconds of quiet between songs.
+- Winning the game no longer plays the sound of falling down.
+
+### Balance (bots, see `docs/TESTS_2.3.md`)
+- Items follow the debt. In 2.2 they cost almost nothing from night 4.
+- Money instead of the free item: 10% of the next debt (was 20%, which was always the best choice).
+- LUCKY ELEPHANT pays only when the whole ball loses. In 2.2 a chip on all 37 numbers could not lose.
+- Vince makes his deal at any glass.
+
+### Repaired
+- Main menu while the ball rolls lost a win or gave a lost bet back.
+- A crash while saving could delete all keys and upgrades. The game now writes a second file first and keeps the last good one.
+- The sheet on the roulette said "Night 3", but it opens on night 2.
+- Holding Space for 25 seconds could unlock the game in the middle of a spin.
+- Moonshine could end the night without a warning.
+- Passing out could be undone by closing the game. Quit and Continue gave the small rat's money again.
+- The game lowered your graphics setting at every start on slower screens.
+- PLAY now says that your old game will be gone.
+- Old words "Health" and "Drunk" are gone. $1000M is $1.00B.
+- About 100 MB less graphics memory: people and hands are compressed now.
+
+### Removed, and why
+- 7 guests and 3 regulars: statues with one-line jokes, two rooms away from the game.
+- Random events, bonus goals of the night, the skeleton's bet: three systems that did what one card and one gambler do better.
+- The machine that asked questions three times a night: it stopped the game.
+- Cigar, selling bottles, throwing coins and darts for money: they were worth nothing or doubled something else.
+
+### Saves
+- Keys, cheese, upgrades and achievements from 2.2 stay. A game in progress from 2.2 can be continued: things that are gone are taken out, and money that was in a bet comes back.

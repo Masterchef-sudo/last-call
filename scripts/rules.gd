@@ -102,7 +102,7 @@ const FATES := {
 	"magician": ["THE MAGICIAN", "+5 smokes.  The first 3: glass +0", 2],
 	"empress": ["THE EMPRESS", "Your glass is empty", 2],
 	"justice": ["JUSTICE", "Debt -20%.  The tables are closed", 3],
-	"fortune": ["WHEEL OF FORTUNE", "Tables: double bets, +3 balls and hands.  -1 spin", 3],
+	"fortune": ["THE WHEEL", "Tables: double bets, +3 balls and hands.  -1 spin", 3],
 }
 ## The bets of the Gambler. id: [what you have to do, how many times, first night]
 const BETS := {
@@ -845,7 +845,7 @@ func wager_text() -> String:
 	if wager.is_empty() or wager.won:
 		return ""
 	var need: int = BETS[wager.id][1]
-	return "Bet %s: %s%s" % [_m(wager.n * 3), BETS[wager.id][0], "  (%d of %d)" % [mini(int(wager.have), need), need] if need > 1 else ""]
+	return "Bet %s: %s%s" % [_m(wager.n * 3), BETS[wager.id][0], "   %d/%d" % [mini(int(wager.have), need), need] if need > 1 else ""]
 
 # ---- the suitcase
 

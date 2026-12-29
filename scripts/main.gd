@@ -90,6 +90,7 @@ var tray := Tray.new()
 var paying := false # the camera looks at the tray
 var woke := false # you have already come round from tonight's full glass
 var test := TestMode.new()
+var last_page := false # the last page of a game is open: Space = play again
 var run_over := false # after "you lost" nothing may write the run back
 var pay_icons: Array = []
 var new_sym := -1
@@ -4034,7 +4035,7 @@ func finish(a: String, b: String, tipline := "", won := false) -> void:
 	var opened := []
 	for j in range(int(save.get("best_start", save.best)) + 1, int(save.best) + 1):
 		opened.append_array(Rules.opens(j).map(func(s): return s.to_lower()))
-	var news := "New: " + ", ".join(opened) if opened.size() > 0 else ""
+	var news := "New: " + ", ".join(opened.slice(0, 3)) + (" and %d more" % (opened.size() - 3) if opened.size() > 3 else "") if opened.size() > 0 else ""
 	var y := 48
 	for x in [[a, 24, Hud.INK, hud.title_font, 36], [b, 12, Hud.INK, null, 22]]:
 		var l := hud.label(x[1], x[2], x[3])
@@ -4042,7 +4043,7 @@ func finish(a: String, b: String, tipline := "", won := false) -> void:
 		hud.put(l, Rect2(110, y, 420, x[4]), u, HORIZONTAL_ALIGNMENT_CENTER)
 		y += x[4]
 	# the last nights of this game: what you owed and how it ended
-	for d in g.ledger.slice(-6):
+	for d in g.ledger.slice(-5):
 		for x in [["Night %d" % d.night, 176, 70, Hud.FADED, HORIZONTAL_ALIGNMENT_LEFT], [Hud.money(d.owed), 250, 100, Hud.CREAM, HORIZONTAL_ALIGNMENT_RIGHT], ["paid" if d.paid else ("deal" if d.has("took") else "not paid"), 374, 90, Color("a9c777") if d.paid else Hud.RED, HORIZONTAL_ALIGNMENT_RIGHT]]:
 			var l := hud.label(14, x[3], hud.hand)
 			l.text = x[0]
@@ -4055,10 +4056,12 @@ func finish(a: String, b: String, tipline := "", won := false) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hud.put(l, Rect2(130, y, 380, x[3]), u, HORIZONTAL_ALIGNMENT_CENTER)
 		y += x[3]
-	hud.put(hud.button("Play again", func(): hud.chosen.emit(1)), Rect2(150, y + 10, 165, 26), u)
-	hud.put(hud.button("Menu", func(): hud.chosen.emit(0)), Rect2(325, y + 10, 165, 26), u)
+	hud.put(hud.button("Play again", func(): hud.chosen.emit(1)), Rect2(150, mini(y + 8, 296), 165, 26), u)
+	hud.put(hud.button("Menu", func(): hud.chosen.emit(0)), Rect2(325, mini(y + 8, 296), 165, 26), u)
 	hud.fade_in(u)
+	last_page = true
 	var again: int = await hud.chosen
+	last_page = false
 	if test.on and again != 1: # a fresh start with the real save
 		get_tree().reload_current_scene.call_deferred()
 		return
@@ -4259,7 +4262,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				else:
 					use()
 			KEY_SPACE, KEY_ENTER:
-				if hud.speech.visible:
+				if last_page:
+					hud.chosen.emit(1)
+				elif hud.speech.visible:
 					hud.click()
 				elif title_ui.visible:
 					if not panels.visible:
@@ -4585,7 +4590,7 @@ func machine_lights() -> void:
 	led.text = led_t.replace(" ", "!")
 	var n := maxf(1.0, led_t.replace(".", "").length())
 	led.pixel_size = minf(0.00066, 0.35 / (n * 67.0))
-	jack_l.text = "jackpot\n%s\n4 sevens" % Hud.money(g.jackpot)
+	jack_l.text = "jackpot %s\n4 sevens" % Hud.money(g.jackpot)
 	var here := view in ["machine", "spin"] and in_run and not busy
 	deck.dbl.mat.emission_energy_multiplier = 0.55 + 0.45 * sin(t * 9.0) if here and g.can_double() else 0.05
 	deck.feed.mat.emission_energy_multiplier = 0.40 + 0.20 * sin(t * 4.0) if here and g.cash >= g.feed_cost() else 0.05

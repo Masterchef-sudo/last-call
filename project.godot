@@ -6,7 +6,10 @@ run/main_scene="res://main.tscn"
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.5", "Forward Plus")
 boot_splash/bg_color=Color(0.03, 0.02, 0.02, 1)
-boot_splash/show_image=false
+boot_splash/show_image=true
+boot_splash/image="res://assets/tex/boot.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
 [display]
 window/size/viewport_width=640
 window/size/viewport_height=360

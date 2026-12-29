@@ -1506,9 +1506,11 @@ func build_machine() -> void:
 			var sh := prop("wallshelf", Vector3(sx, y - 0.03, -1.215 + DEEP), 1.25)
 			sh.scale = Vector3(1.25, 1.1, 1.25)
 	# how many things you may have, and that they can be sold: a board on the wall over the left shelves
-	slots_l = note3("", Vector3(-0.98, 2.122, -1.346 + DEEP), 0, 0.40, 0.100, 56, hud.f20, Hud.INK, self, 0.014)
-	slots_l.position.y = 0.022
-	var how := text3("Click an item to sell it", Vector3(0, -0.024, 0.002), 0, 40, Hud.GOLD, 0.0005, hud.f20, slots_l.get_parent())
+	slots_l = note3("", Vector3(-0.98, 2.120, -1.346 + DEEP), 0, 0.46, 0.122, 76, hud.f20, Hud.INK, self, 0.014)
+	slots_l.position.y = 0.026
+	slots_l.shaded = false # to be read from the door of the hall
+	var how := text3("Click an item to sell it", Vector3(0, -0.030, 0.002), 0, 70, Hud.GOLD, 0.0005, hud.f20, slots_l.get_parent())
+	how.shaded = false
 	how.name = "how"
 	hot(lever, root.position + Vector3(0.45, 0.66, 0.05), Vector3(0.16, 0.62, 0.34), "machine", func(): return "SPIN", func(): return "Space.  %d left" % g.spins if g.spins > 0 else "No spins left", pull)
 	omni(Vector3(-0.90, 2.0, -0.80 + DEEP), Color(1.0, 0.74, 0.5), 0.45, 1.3)

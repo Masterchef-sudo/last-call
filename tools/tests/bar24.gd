@@ -91,6 +91,8 @@ func _ready() -> void:
 		ok("night %d: free space between the columns of the pay table" % n, gap > 0.010, [gap, row])
 		ok("night %d: the jackpot fits beside the display" % n, width.call(m.jack_l) < 0.146, [m.jack_l.text, width.call(m.jack_l)])
 		print(row, "  ", m.jack_l.text.replace("\n", " / "))
+	ok("the words fit on the board by the machine", width.call(m.slots_l) * 1.12 < 0.45 and width.call(m.slots_l.get_parent().get_node("how")) < 0.45, [width.call(m.slots_l), width.call(m.slots_l.get_parent().get_node("how"))])
+	print("board ", width.call(m.slots_l), " ", width.call(m.slots_l.get_parent().get_node("how")))
 	# the orange frame stands over its reel, however far the drum has turned
 	for i in 5:
 		m.reels[i].p = 7.0 + i * 2

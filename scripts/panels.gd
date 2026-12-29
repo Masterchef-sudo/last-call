@@ -148,6 +148,10 @@ func _who() -> void:
 		for j in range(1, lv + 1):
 			parts.append(Rules.LEVELS[j])
 		text("%d / 5 keys. Harder now:\n%s" % [mini(int(m.save.asc), 5), ".  ".join(parts)], Rect2(40, 291, 400, 34), Hud.FADED, 11, HORIZONTAL_ALIGNMENT_LEFT, true)
+	if m.cont_btn.visible: # a new game ends the old one: say so first
+		var old = m.read_run()
+		if old is Dictionary:
+			text("Your game on night %d will be gone." % int(old.g.night), Rect2(300, 332, 300, 16), Hud.RED, 11, HORIZONTAL_ALIGNMENT_RIGHT)
 	var go := btn("PLAY", Rect2(464, 298, 136, 34), play)
 	go.add_theme_font_override("font", m.hud.f40)
 	go.add_theme_font_size_override("font_size", 20)

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj0a38xys61l6"
-path="res://.godot/imported/p_lady_p_lady_body_color.jpg-d015a3d2ee2e3a301416bd5562b40e7a.ctex"
+path.bptc="res://.godot/imported/p_lady_p_lady_body_color.jpg-d015a3d2ee2e3a301416bd5562b40e7a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4785a9671ad5f10040e52ee28d5e2b53"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/p_lady_p_lady_body_color.jpg"
-dest_files=["res://.godot/imported/p_lady_p_lady_body_color.jpg-d015a3d2ee2e3a301416bd5562b40e7a.ctex"]
+dest_files=["res://.godot/imported/p_lady_p_lady_body_color.jpg-d015a3d2ee2e3a301416bd5562b40e7a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

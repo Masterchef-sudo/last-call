@@ -5,7 +5,7 @@ func w(s): await get_tree().create_timer(s).timeout
 func idle():
 	await w(0.05)
 	var n := 0
-	while m.busy and not m.picking and n < 600: await w(0.05); n += 1
+	while (m.busy or m.g.reading) and not m.picking and n < 600: await w(0.05); n += 1
 	if n >= 600: print("STUCK busy night ", m.g.night, " view ", m.view, " speech ", m.hud.speech_t.text)
 func talker():
 	while true:

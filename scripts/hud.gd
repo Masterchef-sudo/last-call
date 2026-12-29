@@ -505,6 +505,8 @@ static func money(v: float) -> String:
 		return "$" + s + out
 	var e := int(floor(log(v) / log(10.0) + 0.0000001))
 	var i := e / 3
+	if v / pow(10.0, i * 3) >= 999.5: # $999.6M is $1.00B, not $1000M
+		i += 1
 	if i < UNITS.size():
 		var m := v / pow(10.0, i * 3)
 		return "$%s%s" % [String.num(m, 2 if m < 10 else (1 if m < 100 else 0)), UNITS[i]]

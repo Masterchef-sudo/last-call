@@ -189,7 +189,7 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "drip", "asc", "perks", "kit", "event", "fates", "reading", "offer", "wager", "met", "box", "first_win", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "used", "smokes_tonight", "dry", "deed_done", "streak", "wins_tonight", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight"]
+const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "drip", "asc", "perks", "kit", "event", "fates", "reading", "offer", "wager", "met", "box", "first_win", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "used", "smokes_tonight", "dry", "deed_done", "streak", "wins_tonight", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "dead_spin", "grid", "spun_once", "paid", "paid_rats", "paid_sum", "lemon_now", "paid_ducks", "paid_jackpot", "last_win", "doubles"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
 var fed := 0
@@ -301,9 +301,25 @@ func restore(d: Dictionary) -> void:
 			cash += float(h.get("paid", 0.0))
 		stats.erase("hall")
 		draw_people()
-	if not FATES.has(event):
-		event = ""
-	first_win = first_win if first_win is Dictionary else {}
+	# things that this version does not have
+	trinkets = trinkets.filter(func(x): return TRINKETS.has(x))
+	stock = stock.filter(func(x): return TRINKETS.has(x))
+	gifts = gifts.filter(func(x): return TRINKETS.has(x))
+	fates = fates.filter(func(x): return FATES.has(x))
+	met = met.filter(func(x): return PEOPLE.has(x))
+	if not FATES.has(event): event = ""
+	if not KITS.has(kit): kit = "regular"
+	if not TRINKETS.has(box): box = ""
+	if not wager.is_empty() and not BETS.has(wager.get("id", "")):
+		cash += float(wager.get("n", 0.0))
+		wager = {}
+	if not BETS.has(offer):
+		new_offer()
+	if gift and gifts.is_empty():
+		gifts = offers()
+	if reading and fates.is_empty():
+		fates = deal_fates()
+		reading = fates.size() > 0
 	if grid.size() < COLS:
 		grid = FIRST.duplicate(true)
 
@@ -889,7 +905,7 @@ func gain(t: String) -> void:
 	trinkets.append(t)
 	if t == "ashtray":
 		free_smokes += 3
-	if t == "watch":
+	if t == "watch" and not passed:
 		spins += 4
 	if t == "can":
 		bottles.append([0, 0])
@@ -901,6 +917,8 @@ func gain(t: String) -> void:
 func sell_item(t: String) -> void:
 	cash += sell_price(t)
 	trinkets.erase(t)
+	if not passed: # without the IRON LIVER the glass is smaller, but selling never knocks you out
+		drunk = mini(drunk, blackout_at() - 1)
 
 func end_night() -> void:
 	night += 1
@@ -1174,7 +1192,8 @@ func settle(col := -1) -> Dictionary:
 	res["n_lines"] = n_lines
 	if sum > 0.0:
 		res.watch = count(WATCH) > 0
-		wins_tonight += 1
+		var again := paid_sum > 0.0 # this spin has won already, a smoke only made it better
+		wins_tonight += 0 if again else 1
 		res.mult = next_mult + 0.5 * maxi(0, n_lines - 1)
 		if res.watch:
 			res.mult += 1.0
@@ -1191,7 +1210,7 @@ func settle(col := -1) -> Dictionary:
 		if has("stallion") and n_lines >= 2:
 			res.mult *= 2.0
 		last_sym = top_sym
-		streak += 1
+		streak += 0 if again else 1
 		var k: float = pay_scale() * drunk_mult() * res.mult
 		if has("gnome"):
 			k *= 1.0 + 0.10 * trinkets.size()

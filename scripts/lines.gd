@@ -68,7 +68,7 @@ static func about(g: Rules) -> Array:
 	if g.has("trap"): o.append("You brought a mousetrap to a rat. Very funny.")
 	if g.has("cheat"): o.append("Nice gamepad. I am old, not stupid.")
 	if g.fed >= 4: o.append("You love that machine. Marry it.")
-	if g.stats.smokes >= 10: o.append("%d smokes tonight. Even I feel sick." % g.stats.smokes)
+	if g.smokes_tonight >= 10: o.append("%d smokes tonight. Even I feel sick." % g.smokes_tonight)
 	return o
 const BUY := {
 	"beer": ["Fresh. From Tuesday.", "Half of it is foam. You are welcome.", "Drink. Then play."],

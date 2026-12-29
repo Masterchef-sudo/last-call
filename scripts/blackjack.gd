@@ -197,6 +197,9 @@ func deal() -> void:
 	var g: Rules = m.g
 	if m.busy or g.bj_live():
 		return
+	if g.passed:
+		m.await_guard("You passed out. Pay Vince.")
+		return
 	if g.hands <= 0:
 		m.await_guard("The table is closed until tomorrow.")
 		return

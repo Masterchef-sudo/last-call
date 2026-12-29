@@ -217,6 +217,7 @@ var price_tags := {}
 var offer_nodes: Array = []
 var trinket_nodes: Array = []
 var bottle_nodes: Array = []
+var bottle_key := []
 var line_marks: Array = []
 var fire_light: OmniLight3D
 var neon_light: OmniLight3D
@@ -320,30 +321,59 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		keep_run()
 
+const SAVE_FILE := "user://save.json"
+
+## A file is written next to the old one and then takes its place, so a crash or a full disk never eats it.
+## The one before stays as .old.
+func put_file(path: String, fill: Callable) -> bool:
+	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if f == null:
+		return false
+	fill.call(f)
+	var bad := f.get_error() != OK
+	f.close()
+	if bad:
+		return false
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(path + ".old"):
+			DirAccess.remove_absolute(path + ".old")
+		DirAccess.rename_absolute(path, path + ".old")
+	return DirAccess.rename_absolute(path + ".new", path) == OK
+
+func read_save():
+	for p in [SAVE_FILE, SAVE_FILE + ".old"]:
+		if FileAccess.file_exists(p):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+			if d is Dictionary:
+				return d
+	return null
+
 func load_save() -> void:
-	if FileAccess.file_exists("user://save.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
-		if d is Dictionary:
-			save.merge(d, true)
-			save.goals = save.goals.filter(func(x): return Goals.LIST.has(x)) # an old save may hold goals that are gone
-			if save.get("cfg") is Dictionary:
-				cfg.merge(save.cfg, true)
+	var d = read_save()
+	if d is Dictionary:
+		for k in d: # a field of the wrong kind stays as it is in a new game
+			if not save.has(k) or typeof(save[k]) == typeof(d[k]) or typeof(save[k]) == TYPE_INT and d[k] is float:
+				save[k] = d[k]
+		save.goals = save.goals.filter(func(x): return Goals.LIST.has(x)) # an old save may hold goals that are gone
+		save.seen = save.seen.filter(func(x): return Rules.TRINKETS.has(x))
+		if not Rules.TRINKETS.has(save.keep): save.keep = ""
+		if not Rules.KITS.has(save.kit): save.kit = "regular"
+		if save.get("cfg") is Dictionary:
+			cfg.merge(save.cfg, true)
+	for k in ["gfx", "vince"]:
+		cfg[k] = clampi(int(cfg[k]), 0, 2)
 
 func store_save() -> void:
 	if auto:
 		return
 	if test.on: # only the settings go to the disk, nothing that you did in the test
-		var real = JSON.parse_string(FileAccess.get_file_as_string("user://save.json")) if FileAccess.file_exists("user://save.json") else null
+		var real = read_save()
 		if real is Dictionary:
 			real["cfg"] = cfg
-			var fr := FileAccess.open("user://save.json", FileAccess.WRITE)
-			if fr:
-				fr.store_string(JSON.stringify(real))
+			put_file(SAVE_FILE, func(f): f.store_string(JSON.stringify(real)))
 		return
 	save["cfg"] = cfg
-	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(save))
+	put_file(SAVE_FILE, func(f): f.store_string(JSON.stringify(save)))
 
 func setup_audio() -> void:
 	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "knock", "bell", "clap", "cheer", "stamp",
@@ -1505,7 +1535,9 @@ func bar_sign(txt: String, z: float, w: float, gift: bool) -> void:
 
 ## Long prices get smaller letters, so they stay on the card.
 func fit_card(l: Label3D) -> void:
-	l.font_size = mini(84, int(84.0 * 292.0 / maxf(1.0, l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x)))
+	# one letter size, only scaled: every new size makes a new 2 MB picture of all letters and keeps it
+	l.font_size = 84
+	l.pixel_size = 0.0005 * minf(1.0, 292.0 / maxf(1.0, l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x))
 
 ## A pint from the tap and the soft dark spot under it.
 func pint(n: Node3D) -> void:
@@ -1970,10 +2002,7 @@ func build_title() -> void:
 	title_refresh()
 
 func title_refresh() -> void:
-	cont_btn.visible = false
-	if FileAccess.file_exists(RUN):
-		var fr := FileAccess.open(RUN, FileAccess.READ)
-		cont_btn.visible = fr != null and fr.get_var() is Dictionary
+	cont_btn.visible = read_run() is Dictionary
 	new_plate.visible = not cont_btn.visible
 	new_word.visible = cont_btn.visible
 	show_deed()
@@ -2029,6 +2058,7 @@ func build_pause() -> void:
 		y += 28
 	gfx_btn = hud.button("", func():
 		cfg.gfx = (int(cfg.gfx) + 1) % 3
+		cfg["gfx_own"] = true # your choice, watch_fps() leaves it alone from now on
 		apply_cfg()
 		store_save())
 	hud.put(gfx_btn, Rect2(170, 206, 145, 24), pause_ui)
@@ -2050,8 +2080,7 @@ func build_pause() -> void:
 	hud.put(hud.button("Back", toggle_pause), Rect2(170, 262, 300, 24), pause_ui)
 	menu_btn = hud.button("Main menu", func():
 		await spin_end(menu_btn)
-		if in_run and not busy and not picking:
-			save_run()
+		keep_run()
 		get_tree().reload_current_scene.call_deferred())
 	hud.put(menu_btn, Rect2(170, 290, 300, 24), pause_ui)
 	quit_btn = hud.button("Quit game", func():
@@ -2098,7 +2127,7 @@ func apply_cfg(window := false) -> void:
 
 ## If the game runs badly at the start, it lowers the graphics by itself.
 func watch_fps(dt: float) -> void:
-	if fps_n >= 2 or auto or pause_ui.visible or not DisplayServer.window_is_focused():
+	if fps_n >= 2 or auto or cfg.get("gfx_own", false) or pause_ui.visible or not DisplayServer.window_is_focused():
 		return
 	fps_wait -= dt
 	if fps_wait > 0:
@@ -2248,12 +2277,10 @@ func chat(text: String, chance := 1.0) -> void:
 func save_run() -> void:
 	if auto or test.on or run_over:
 		return
-	var f := FileAccess.open(RUN, FileAccess.WRITE)
-	if f:
-		var chips := rou.total() if not busy else 0.0 # chips that wait on the table are still your money
-		g.cash += chips
-		f.store_var({ "g": g.dump(), "cheese": run_cheese })
-		g.cash -= chips
+	var chips := rou.total() if not busy else 0.0 # chips that wait on the table are still your money
+	g.cash += chips
+	put_file(RUN, func(f): f.store_var({ "v": 23, "g": g.dump(), "cheese": run_cheese, "night": { "nephew": nephew_caught, "knocks": knocks } }))
+	g.cash -= chips
 	unsaved = false
 
 ## Before the game closes, and after every spin.
@@ -2284,14 +2311,24 @@ func end_now() -> bool:
 	return true
 
 func drop_run() -> void:
-	if FileAccess.file_exists(RUN) and not auto and not test.on:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(RUN))
+	if auto or test.on:
+		return
+	for p in [RUN, RUN + ".old", RUN + ".new"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+
+## The saved run, or null. Half a file, a strange file: the one before it.
+func read_run():
+	for p in [RUN, RUN + ".old"]:
+		if FileAccess.file_exists(p):
+			var f := FileAccess.open(p, FileAccess.READ)
+			var d = f.get_var() if f else null
+			if d is Dictionary and d.get("g") is Dictionary and d.g.get("night", 0) > 0:
+				return d
+	return null
 
 func continue_run() -> void:
-	var f := FileAccess.open(RUN, FileAccess.READ)
-	var d = f.get_var() if f else null
-	if f:
-		f.close()
+	var d = read_run()
 	if not d is Dictionary:
 		drop_run()
 		title_refresh()
@@ -2302,11 +2339,17 @@ func continue_run() -> void:
 	g = Rules.new()
 	g.rng.randomize()
 	g.restore(d.g)
-	run_cheese = int(d.cheese)
+	run_cheese = int(d.get("cheese", 0))
 	hud.g = g
 	hud.shown_cash = g.cash
-	reset_night_things()
 	in_run = true
+	reset_night_things()
+	var done: Dictionary = d.get("night", {}) # what you did in the bar tonight stays done
+	nephew_caught = done.get("nephew", false)
+	knocks = int(done.get("knocks", 0))
+	for c in Rules.COLS: # the pictures of your last spin, one smoke may still save them
+		for row in 3:
+			reels[c].set_sym(row, g.grid[c][row])
 	refresh()
 	hud.stats.show()
 	player.place(BAR_SPOT, -PI / 2)
@@ -2426,7 +2469,7 @@ func start_run() -> void:
 	run_cheese = 0
 	tried_smoke_hint = false
 	if save.keep != "":
-		g.trinkets.append(save.keep)
+		g.trinkets.append(save.keep if not g.has(save.keep) else g.best_of(1))
 		save.keep = ""
 		store_save()
 	in_run = true
@@ -2650,6 +2693,7 @@ func pull() -> void:
 		led_t = "NO SPINS"
 		return
 	busy = true
+	stuck_t = 0.0
 	clear_lines()
 	play("lever", -7)
 	var tw := create_tween()
@@ -3218,6 +3262,7 @@ func buy(k: String) -> void:
 	hud.spent(g.price(k))
 	hud.note("+ %s" % GOODS[k][0].to_lower(), 2.2)
 	g.buy(k)
+	save_run()
 	if k in ["beer", "vodka", "lime"]:
 		await gulp(goods[k], k != "lime")
 	else:
@@ -3326,6 +3371,9 @@ func use_bottle(what: String) -> void:
 	if what == "drink" and g.passed:
 		await_guard("You passed out. Pay Vince.")
 		return
+	if what == "drink" and g.drunk + 4 >= g.blackout_at() and not g.has("medkit"):
+		await_guard("You would pass out.")
+		return
 	busy = true
 	goal("shine")
 	var b := carry
@@ -3378,6 +3426,7 @@ func reroll() -> void:
 		return
 	play("cards", -4)
 	play("lever", -12, 1.4)
+	save_run()
 	refresh()
 
 func buy_stock(id: String) -> void:
@@ -3870,6 +3919,8 @@ func lose() -> void:
 			opts.append(Rules.TRINKETS[x][0])
 		hud.stats.hide()
 		var cards := keep_cards(pick)
+		save.keep = pick[-1] # closed the window here: you still keep one
+		store_save()
 		var r := await hud.ask("KEEP ONE", "One item stays with you for the next game. Which one?", opts, -1)
 		cards.queue_free()
 		save.keep = pick[r]
@@ -4029,6 +4080,10 @@ func refresh() -> void:
 	rou.rail()
 	bj.rail()
 	people.refresh()
+	var bk := [g.bottles.map(func(b): return b[0] < 2), carry != null]
+	if bk == bottle_key: # building twelve bottles again on every click was a visible stop
+		return
+	bottle_key = bk
 	for n in bottle_nodes:
 		n.queue_free()
 	bottle_nodes.clear()
@@ -4208,6 +4263,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F11:
 				cfg.full = not cfg.full
 				apply_cfg(true)
+				store_save()
 
 func use() -> void:
 	if hud.speech.visible:
@@ -4389,6 +4445,7 @@ func _process(dt: float) -> void:
 	# safety net: nothing takes this long, so if the game waits for something that never comes, let go
 	stuck_t = stuck_t + dt if in_run and busy and not sp and not picking and not pause_ui.visible else 0.0
 	if stuck_t > 25.0:
+		print("STUCK busy let go: view ", view) # the tests look for this word
 		stuck_t = 0.0
 		busy = false
 		spin_snd.stop()
@@ -4499,7 +4556,7 @@ func machine_lights() -> void:
 	deck.dbl.mat.emission_energy_multiplier = 0.55 + 0.45 * sin(t * 9.0) if here and g.can_double() else 0.05
 	deck.feed.mat.emission_energy_multiplier = 0.40 + 0.20 * sin(t * 4.0) if here and g.cash >= g.feed_cost() else 0.05
 	deck.feed.label.text = "UPGRADE %s" % Hud.money(g.feed_cost()) if in_run else "UPGRADE"
-	deck.feed.label.font_size = mini(46, 590 / deck.feed.label.text.length())
+	deck.feed.label.pixel_size = 0.00046 * minf(1.0, 590.0 / 46.0 / deck.feed.label.text.length()) # not font_size, see fit_card()
 	deck.spin.label.text = "SPIN  %d" % g.spins if in_run else "SPIN"
 	deck.spin.mat.emission_energy_multiplier = 0.45 if here and g.spins > 0 else 0.05
 

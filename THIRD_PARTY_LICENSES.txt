@@ -31,7 +31,6 @@ Fonts
 
 Old Standard TT: Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com), SIL OFL 1.1
 Kalam: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com), SIL OFL 1.1
-Tilt Neon: Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts), SIL OFL 1.1
 Rye, Limelight (only inside pictures): Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), SIL OFL 1.1
 DSEG14: Copyright (c) 2018, keshikan (http://www.keshikan.net), with Reserved Font Name "DSEG", SIL OFL 1.1
 Ultra: Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI), Apache 2.0

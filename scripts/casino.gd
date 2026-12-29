@@ -117,14 +117,6 @@ func lights() -> void:
 	rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(rp)
 
-func neon(txt: String, p: Vector3, yaw: float, size: int, c: Color, px := 0.0021) -> Label3D:
-	var l: Label3D = m.text3(txt, p, yaw, int(size * 1.25), c * 1.15, px, m.NEON_FONT, self)
-	l.shaded = false
-	l.outline_size = 14
-	l.set_meta("c", c)
-	m.light_neon(l, c, 1.0)
-	return l
-
 func things() -> void:
 	# she knows the future
 	seer = m.prop("fortune:fortune", SEER_AT, 0.98, 90, self)
@@ -160,7 +152,7 @@ func things() -> void:
 		m.prop("rope", Vector3(s * 0.93, 0, -5.15), 0.92, 90, self)
 		m.solid(Vector3(s * 0.93, 0.4, -5.8), Vector3(0.12, 0.8, 1.5))
 	# neon and pictures
-	signs.append(neon("CASINO", Vector3(0.0, 2.66, Z1 + 0.06), 0, 128, Color(1.0, 0.20, 0.12), 0.0024))
+	signs.append(m.neon_sign("CASINO", Vector3(0.0, 2.66, Z1 + 0.004), 0.25, Color(1.0, 0.20, 0.12), self))
 	warm(Vector3(0.0, 2.5, Z1 + 0.5), 1.3, 2.6, Color(1.0, 0.16, 0.10))
 	suits()
 	m.poster("glace", Vector3(X1 - 0.005, 2.35, -4.45), -90, 0.72)
@@ -232,6 +224,6 @@ func seer_sign() -> void:
 
 func live(t: float) -> void:
 	for i in signs.size():
-		m.light_neon(signs[i], signs[i].get_meta("c"), 1.0 + (0.6 * float(int(t * 5.0 + i) % 2) if m.party_t > 0.0 and not m.cfg.calm else 0.0))
+		signs[i].set_shader_parameter("power", 1.0 + (0.6 * float(int(t * 5.0 + i) % 2) if m.party_t > 0.0 and not m.cfg.calm else 0.0))
 	seer_l.light_energy = 0.55 + 0.25 * sin(t * 1.3)
 	teller.live(t)

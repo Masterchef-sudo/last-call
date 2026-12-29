@@ -28,6 +28,7 @@ const END_B := 2.0
 const BASE_SPINS := 8
 ## From night 2 there is one more: the night has more places to play at.
 const LATER_SPINS := 1
+const DARTS := 3
 const PRICE := { "beer": 5, "vodka": 7, "smokes": 6, "lime": 7 }
 
 ## id: [name, text, rarity]   rarity 0 = common, 1 = rare, 2 = legendary
@@ -174,6 +175,8 @@ var fates: Array = [] # the three cards on the table
 var reading := false # the night can not begin before you take one of them
 var offer := "" # the bet the Gambler offers tonight
 var wager := {} # the bet you took: id, n = your money, have, won
+var darts := 0 # thrown tonight
+var dart_won := false # the spin for a bullseye is yours
 var met: Array = [] # who has done his job tonight
 var box := "" # what is in the Smuggler's box
 var first_win := {} # tables that have given their spins tonight
@@ -189,7 +192,7 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "drip", "asc", "perks", "kit", "event", "fates", "reading", "offer", "wager", "met", "box", "first_win", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "used", "smokes_tonight", "dry", "deed_done", "streak", "wins_tonight", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "pledge", "pledge_won", "dead_spin", "grid", "spun_once", "paid", "paid_rats", "paid_sum", "lemon_now", "paid_ducks", "paid_jackpot", "last_win", "doubles"]
+const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "drip", "asc", "perks", "kit", "event", "fates", "reading", "offer", "wager", "met", "box", "first_win", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "used", "smokes_tonight", "dry", "deed_done", "streak", "wins_tonight", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "pledge", "pledge_won", "dead_spin", "grid", "spun_once", "paid", "paid_rats", "paid_sum", "lemon_now", "paid_ducks", "paid_jackpot", "last_win", "doubles", "darts", "dart_won"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
 var fed := 0
@@ -678,6 +681,8 @@ func start_night() -> void:
 		drunk = maxi(drunk, 3)
 	if has("apple") and drunk == 0:
 		add_mult(2.0)
+	darts = 0
+	dart_won = false
 	lime_used = false
 	spun_once = false
 	dead_spin = false
@@ -709,6 +714,17 @@ func start_night() -> void:
 	draw_people()
 	fates = deal_fates()
 	reading = fates.size() > 0
+
+## Three darts a night. The first bullseye of the night is worth one spin.
+func throw_dart(bull: bool) -> bool:
+	if darts >= DARTS:
+		return false
+	darts += 1
+	if not bull or dart_won:
+		return false
+	dart_won = true
+	spins += 1
+	return true
 
 ## What the people of the bar have for you tonight. Decided once, so leaving the game changes nothing.
 func draw_people() -> void:
@@ -799,7 +815,7 @@ func job(id: String) -> Array:
 			return ["You cannot %s. %s says so. Do it and get %s." % [BETS[offer][0], _m(n), _m(n * 3)], "BET %s" % _m(n), n >= 1 and cash >= n and spins > 0, "No spins left." if spins < 1 else "You need %s more." % _m(n - cash)]
 		"smuggler":
 			var n := box_price()
-			return ["One closed box, one item in it. Often a good one.", "BUY BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and box != "", "The box is empty tonight." if box == "" else ("No space. Sell an item first." if trinkets.size() >= slots() else "You need %s more." % _m(n - cash))]
+			return ["One closed box, one item in it. Often a good one.", "BUY BOX %s" % _m(n), cash >= n and trinkets.size() < slots() and box != "", "The box is empty tonight." if box == "" else ("You have %d / %d items. Sell one first." % [trinkets.size(), slots()] if trinkets.size() >= slots() else "You need %s more." % _m(n - cash))]
 	return ["", "", false, ""]
 
 func loan() -> float:

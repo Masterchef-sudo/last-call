@@ -122,6 +122,7 @@ Other 3D models, textures and the night sky light: Poly Haven (CC0)
   Street stones: "Patterned Cobblestone" by Rob Tuytel, https://polyhaven.com/a/patterned_cobblestone
   Pavement: "Rectangular Paving" by Dimitrios Savva, https://polyhaven.com/a/rectangular_paving
 Shot glass: OpenGameArt (CC0)
+Darts: one dart from "Dartboard Set" by rayb2 (CC0), https://opengameart.org/content/dartboard-set, changed: new colours, smaller
 Lit windows and traffic light colours outside, relief of the pub boards and floor: made from the pictures of the models above
 Sign "MADAME RATTI": made for this game with the fonts Ultra and Old Standard TT, worn paint from "Plastered Wall 03" by Poly Haven (CC0)
 Glass of the fortune teller: texture of "Fortune Teller" by duz_vr (CC BY 4.0, link above), changed: the old name was taken off
@@ -141,6 +142,7 @@ Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
   Cards, chips: Kenney Casino Audio (CC0), https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
   2.3: new drum stops, heartbeat, payout, low hit, steps on carpet and the voices behind the hall wall were cut and mixed
   only from the sounds that are listed here, the ones with the open question too (tools/make_sounds.py)
+  2.4: a dart hits the board: three hits from "100 CC0 metal and wood SFX" by rubberduck, https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 0.12 sounds (all CC0, cut and levelled for the game):
   Rain: "Rainy night" by Azrael1905, https://freesound.org/s/652359/
   Coins: "Couple of coins on wood top" by nicoproson, https://freesound.org/s/776504/
@@ -163,6 +165,6 @@ Sounds: OpenGameArt and Freesound (CC0), Kenney Casino Audio (CC0)
   Peeling green wall: "Painted Concrete" by Poly Haven (CC0), https://polyhaven.com/a/painted_concrete
   Stains, drips, glass rings, finger marks, scratches: ambientCG.com (CC0): SurfaceImperfections003, 004, 013, 017,
     Leaking001, Leaking003, Fingerprints008, Metal056A
-Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14, Tilt Neon, Rye, Limelight (SIL OFL)
+Fonts: Ultra (Apache 2.0), Old Standard TT, Kalam, DSEG14, Rye, Limelight (SIL OFL)
 Player movement based on GodotPrompter player-controller (MIT)
 Design notes from gamedev-skills/awesome-gamedev-agent-skills (Apache 2.0)

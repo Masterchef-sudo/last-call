@@ -9,7 +9,7 @@ func at(p, l, f := 0.0):
 	m.player.place(p, 0); m.player.face(l, 0.01); m.set_view("walk", 0.0); await w(0.35)
 func _ready():
 	m = load("res://main.tscn").instantiate(); add_child(m); m.auto = true; await w(0.8)
-	m.start_run(); await w(0.9)
+	m.start_run(); await w(2.5)
 	while m.hud.speech.visible: m.hud.click(); m.hud.click(); await w(0.2)
 	await w(0.5)
 	m.hud.card_t = 0; m.hud.bark_t = 0

@@ -20,6 +20,7 @@ var next_extra := 5.0
 var next_drink := 8.0
 var sip := -1.0 # seconds since the hand went for the bottle, -1 = it stands on the table
 var bottle: Node3D
+var in_hand := false # until you see a standing person for the first time, the bottle has no place: it stood on the floor of the pub
 var home := Transform3D.IDENTITY
 var look := Vector2.ZERO
 var notice := 0.0
@@ -77,6 +78,7 @@ func setup(main, id_: String, s: Dictionary, lib: AnimationLibrary) -> void:
 			var b := global_transform.basis.orthonormalized()
 			home = Transform3D(Basis(Vector3.UP, 0.7), Vector3(position.x, s.table, position.z) + b * Vector3(-0.17, 0, 0.47 * s.size))
 			bottle.global_transform = home
+			in_hand = true
 
 func look_at_for(p: Vector3, secs: float) -> void:
 	focus = p
@@ -88,7 +90,7 @@ func clap(wait: float) -> void:
 
 func _process(dt: float) -> void:
 	if bottle:
-		bottle.visible = visible
+		bottle.visible = visible and in_hand
 	focus_t = maxf(0.0, focus_t - dt)
 	notice = maxf(0.0, notice - dt)
 	var cam: Camera3D = m.cam
@@ -135,6 +137,8 @@ func hands(dt: float) -> void:
 		if bottle:
 			var f := world_hand(right)
 			bottle.global_transform = held(right.wrist(), f)
+			in_hand = true
+			bottle.visible = true
 		right.curl("glass", 1.0)
 		return
 	if base != "sit":

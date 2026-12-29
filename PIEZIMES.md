@@ -8,9 +8,9 @@ Vecaku versiju sikumi (0.12 - 2.2) ir git vesture: `git show casino/rc3:PIEZIMES
 
 | Kas | Kur |
 |---|---|
-| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call`. Jaunakais: `Last Call_v2.3.exe`. Katra versija savs fails, vecos neparrakstit |
+| Spele datora | `C:\Users\serge\Documents\Mani projekti\Last Call`. Jaunakais: `Last Call_v2.4.exe`. Katra versija savs fails, vecos neparrakstit |
 | Kods | GitHub `Masterchef-sudo/last-call` |
-| Jaunakais kods | zars `casino/rc4` (2.3). `casino/rc3` = 2.2, neaiztikt. `v2` neaiztikt un neko tur nesapludinat bez atlaujas |
+| Jaunakais kods | zars `casino/v2.4` (2.4). `casino/rc4` = 2.3, `casino/rc3` = 2.2, neaiztikt. `v2` neaiztikt un neko tur nesapludinat bez atlaujas |
 | Itch lapa | https://masterchefss.itch.io/last-call (zip un bildes tur liek pats lietotajs) |
 | Kas mainijas | `CHANGELOG.md`, testi: `docs/TESTS_2.3.md` |
 
@@ -51,6 +51,17 @@ Viens noteikums dzerieniem un smekem: viss lejas viena glaze. Jo pilnaka, jo lie
 
 - **Vinsa modelis**: jaunu nelikt bez vina izveles (ieprieksejie 3 varianti nepatika)
 - Dalai veco skanu (kops 0.6) nav pierakstita avota lapa, saraksts `CREDITS.txt` pie "Open question". Pirms Steam atrast vai nomainit
+
+## 2.4 (29.12., zars `casino/v2.4`): ko sergejs atrada 2.3
+
+- Zimites un plaksnes: `note3` taisa delki ar malu (`scripts/signs.gd` `slab`), `on_foot` tai pieliek kaju. Nekad vairs plakans QuadMesh gaisa. Letes mala ir pie x = 4.25, 8.5 cm augsta
+- Neons: `neon_sign` main.gd, `tubes` signs.gd (burti L A S T C I N O, citi japieliek `LETTERS`)
+- Katrai kartitei ir zala kopija slani `GHOST_LAYER`, lai oranza linija nespid cauri
+- Pudele uz gridas: stavosa cilveka pudelei nebija vietas, kamer vinu neredz (0,0,0). `in_hand` patron.gd
+- Skautrinas: `dart_aim`, `throw_dart` main.gd; `darts`, `dart_won` rules.gd (saglabajas)
+- Mantu skaits: `room()` main.gd, delkis `slots_l` pie automata
+- Sakuma celojums: `coming_in`, peles kustiba to vairs nepagriez
+- Tests: `tools/tests/bar24.gd`
 
 ## 2.3 (29.12., zars `casino/rc4`)
 

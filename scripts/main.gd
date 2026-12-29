@@ -31,7 +31,8 @@ const BOARD_AT := Vector3(1.42, 0.0, -2.12)
 const VINCE_YAW := -PI / 2
 const BAR_SPOT := Vector3(3.62, 0.62, 0.0)
 ## The front of the bar, seen from the bar itself (bar_base).
-const SIGN_AT := Vector2(-1.488, 1.022)
+## The signs are screwed to its edge, which is 8.5 cm high.
+const SIGN_AT := Vector2(-1.560, 1.0175)
 const TILL_AT := Vector3(4.64, 1.98, 1.18)
 const TILL_SPOT := Vector3(3.60, 0.62, 0.92)
 const STILL_AT := Vector3(4.55, 1.5, 5.15)
@@ -64,6 +65,7 @@ var player := Player.new()
 var walk_t := 1.0
 var walk_from: Transform3D
 var walk_fov := 62.0
+var coming_in := false # the camera walks from the door to the bar at the start of a game
 var picking := false
 var panels := Panels.new()
 var suitcase: Node3D
@@ -116,6 +118,7 @@ var drawer_tw: Tween
 var tarp_moving := false
 var still_jug: Node3D
 var still_card: Node3D
+const ROD := 0.76 # up to the pipe
 var bub_t := 5.0
 var tarp: Node3D
 var tarp_home: Transform3D
@@ -130,6 +133,7 @@ var till_rang := false
 var gift_root: Node3D
 var gift_l: OmniLight3D
 var bar_signs: Array = []
+var slots_l: Label3D
 var env: Environment
 var cfg := { "master": 0.8, "sfx": 0.9, "music": 0.7, "mouse": 0.5, "gfx": 2, "full": true, "vince": 1, "calm": false }
 var fps_t := 0.0
@@ -205,6 +209,7 @@ var fast_mat: Array = [] # the same pictures smeared, for a drum that turns fast
 var lever: Node3D
 var led: Label3D
 var pay_labels: Array = []
+var panes: Array = [] # one for each reel, only for the orange frame
 var bulb_mode := 0
 var rat: Node3D
 var rat_home: Transform3D
@@ -222,7 +227,9 @@ var bottle_key := []
 var line_marks: Array = []
 var fire_light: OmniLight3D
 var neon_light: OmniLight3D
-var neon: Label3D
+var neon: ShaderMaterial
+var neon_glow: Array = []
+var green_m: StandardMaterial3D
 var coins: CPUParticles3D
 var drops: CPUParticles3D
 var sfx := {}
@@ -377,7 +384,7 @@ func store_save() -> void:
 	put_file(SAVE_FILE, func(f): f.store_string(JSON.stringify(save)))
 
 func setup_audio() -> void:
-	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "knock", "bell", "clap", "cheer", "stamp",
+	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "knock", "dart", "bell", "clap", "cheer", "stamp",
 			"stop_last", "win_low", "stepc1", "stepc2", "stepc3", "stepc4", "stepc5"]:
 		sfx[n] = load("res://assets/sfx/%s.ogg" % n)
 		for i in range(2, int(TAKES.get(n, 1)) + 1):
@@ -456,7 +463,7 @@ func setup_audio() -> void:
 	add_child(bub)
 
 ## How many recordings there are of the sounds you hear most: coin1, coin1_2, coin1_3...
-const TAKES := { "stop": 6, "payout": 3, "click": 4, "lever": 4, "cards": 4, "chips": 4, "coin1": 3, "coin4": 4, "coin9": 3, "squeak2": 4 }
+const TAKES := { "dart": 3, "stop": 6, "payout": 3, "click": 4, "lever": 4, "cards": 4, "chips": 4, "coin1": 3, "coin4": 4, "coin9": 3, "squeak2": 4 }
 var last_take := {}
 
 ## A different recording than the last time.
@@ -534,6 +541,8 @@ func glass(col: Color, a := 0.45) -> StandardMaterial3D:
 	m.rim_enabled = true
 	m.rim = 0.7
 	return m
+
+const Signs := preload("res://scripts/signs.gd")
 
 func box(pos: Vector3, size: Vector3, m: Material, parent: Node3D = self) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -623,11 +632,24 @@ func text3(txt: String, pos: Vector3, yaw: float, size: int, col: Color, px := 0
 	parent.add_child(l)
 	return l
 
-## A dark worn card with light words on it.
-func note3(txt: String, pos: Vector3, yaw: float, w: float, h: float, size: int, font: Font = null, col := Hud.INK, parent: Node3D = self) -> Label3D:
+## A dark worn card with light words on it, set into a wooden board. The board has an edge and a back: a bare
+## sheet looked like paper hanging in the air. Children: 0 the board, 1 the words.
+func note3(txt: String, pos: Vector3, yaw: float, w: float, h: float, size: int, font: Font = null, col := Hud.INK, parent: Node3D = self, deep := 0.009) -> Label3D:
 	var b := Node3D.new()
 	b.transform = local(pos, parent, deg_to_rad(yaw))
 	parent.add_child(b)
+	var rim := 0.004 if h < 0.5 else 0.022
+	var s := MeshInstance3D.new()
+	s.mesh = Signs.slab(w + rim * 2.0, h + rim * 2.0, deep, rim * 0.6)
+	s.material_override = Signs.wood(Color(0.62, 0.45, 0.32))
+	b.add_child(s)
+	# only the outline camera sees this copy: no orange line through a card
+	var hide := MeshInstance3D.new()
+	hide.mesh = s.mesh
+	hide.material_override = green()
+	hide.layers = GHOST_LAYER
+	hide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(hide)
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
 	qm.size = Vector2(w, h)
@@ -637,9 +659,10 @@ func note3(txt: String, pos: Vector3, yaw: float, w: float, h: float, size: int,
 	pm.uv1_scale = Vector3(minf(1.0, w * 1.2), minf(1.0, h * 2.0), 1)
 	pm.uv1_offset = Vector3(randf() * 0.4, randf() * 0.4, 0)
 	pm.roughness = 1.0
-	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	q.material_override = pm
-	b.add_child(q)
+	q.position.z = 0.0008
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(q)
 	var l := Label3D.new()
 	l.text = txt
 	l.font = font if font else hud.f20
@@ -651,6 +674,29 @@ func note3(txt: String, pos: Vector3, yaw: float, w: float, h: float, size: int,
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	b.add_child(l)
 	return l
+
+func green() -> StandardMaterial3D:
+	if green_m == null:
+		green_m = StandardMaterial3D.new()
+		green_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		green_m.albedo_color = Color(0, 1, 0)
+		green_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return green_m
+
+## Leans a card back and gives it a wooden foot, so it stands on the bar. The middle of the card is at the right height for that.
+func on_foot(c: Node3D, h: float, lean: float) -> void:
+	var half := h / 2.0 + 0.004
+	c.position.y = BAR_Y + half * cos(lean) + 0.003
+	c.rotate_object_local(Vector3.RIGHT, -lean)
+	var s: MeshInstance3D = c.get_child(0)
+	var w: float = s.mesh.get_aabb().size.x
+	var f := MeshInstance3D.new()
+	f.mesh = Signs.slab(w * 0.94, 0.030, 0.009, 0.002)
+	f.material_override = Signs.wood(Color(0.42, 0.29, 0.20))
+	# lies flat under the lower edge
+	var up := Basis(Vector3.RIGHT, lean)
+	f.transform = Transform3D(up * Basis(Vector3.RIGHT, -PI / 2), up * Vector3(0, -half * cos(lean) + 0.006, half * sin(lean) - 0.004))
+	s.add_child(f)
 
 func omni(pos: Vector3, col: Color, e: float, r: float, shadow := false) -> OmniLight3D:
 	var l := OmniLight3D.new()
@@ -792,7 +838,7 @@ func outline_live(dt: float) -> void:
 	if hovered != null and hovered.has("node"):
 		n = hovered.node
 	elif hover_reel >= 0:
-		n = reels[hover_reel].get_node_or_null("pane")
+		n = panes[hover_reel]
 	if n == null and picking and gift_root:
 		n = gift_root
 	if n != null and not is_instance_valid(n):
@@ -1298,10 +1344,11 @@ func build_machine() -> void:
 		var pq := QuadMesh.new()
 		pq.size = Vector2(CW - 0.008, 0.285)
 		pane.mesh = pq
-		pane.name = "pane"
 		pane.layers = 0
-		pane.position.z = Reel.R + 0.018
-		r.add_child(pane)
+		# not a child of the drum: a drum that has turned carries it away, and the orange frame hung beside its reel
+		pane.position = Vector3((c - 2) * CW, WINDOW_Y, 0.004)
+		face_n.add_child(pane)
+		panes.append(pane)
 		for row in 3:
 			r.set_sym(row, g.grid[c][row])
 	for c in 4:
@@ -1458,6 +1505,11 @@ func build_machine() -> void:
 		for y in [0.98, 1.36, 1.74]:
 			var sh := prop("wallshelf", Vector3(sx, y - 0.03, -1.215 + DEEP), 1.25)
 			sh.scale = Vector3(1.25, 1.1, 1.25)
+	# how many things you may have, and that they can be sold: a board on the wall over the left shelves
+	slots_l = note3("", Vector3(-0.98, 2.122, -1.346 + DEEP), 0, 0.40, 0.100, 56, hud.f20, Hud.INK, self, 0.014)
+	slots_l.position.y = 0.022
+	var how := text3("Click an item to sell it", Vector3(0, -0.024, 0.002), 0, 40, Hud.GOLD, 0.0005, hud.f20, slots_l.get_parent())
+	how.name = "how"
 	hot(lever, root.position + Vector3(0.45, 0.66, 0.05), Vector3(0.16, 0.62, 0.34), "machine", func(): return "SPIN", func(): return "Space.  %d left" % g.spins if g.spins > 0 else "No spins left", pull)
 	omni(Vector3(-0.90, 2.0, -0.80 + DEEP), Color(1.0, 0.74, 0.5), 0.45, 1.3)
 	omni(Vector3(0.78, 2.0, -0.80 + DEEP), Color(1.0, 0.74, 0.5), 0.45, 1.3)
@@ -1476,37 +1528,28 @@ func press_anim(key: String) -> void:
 func price_card(title: String, z: float, tint := Hud.INK) -> Label3D:
 	var p := note3("", Vector3(-1.612, 1.093, z), 90, 0.158, 0.078, 84, hud.f40)
 	var c: Node3D = p.get_parent()
-	c.rotate_object_local(Vector3.RIGHT, -0.30)
-	var hide: MeshInstance3D = c.get_child(0).duplicate()
-	var hm := StandardMaterial3D.new()
-	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hm.albedo_color = Color(0, 1, 0)
-	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	hide.material_override = hm
-	hide.layers = GHOST_LAYER # only the outline camera sees it: no line over the card
-	hide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.position.y = -0.013
+	on_foot(c, 0.078, 0.30)
+	p.position.y = -0.011
 	var n: Label3D = p.duplicate()
 	n.font = hud.f20
 	n.text = title
 	n.font_size = mini(44, int(44.0 * 292.0 / n.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x))
-	n.position.y = 0.024
+	n.position.y = 0.025
 	n.modulate = tint
 	c.add_child(n)
-	c.add_child(hide)
 	return p
 
 ## A card that stands in front of a free item: its name and what it does, so nobody has to guess.
 func gift_card(id: String, z: float, w: float) -> Node3D:
 	w = minf(w, 0.40)
-	var a := note3("", Vector3(-1.592, 1.098, z), 90, w, 0.130, 40, hud.f20)
+	var a := note3("", Vector3(-1.622, 1.118, z), 90, w, 0.130, 40, hud.f20)
 	var c: Node3D = a.get_parent()
-	c.rotate_object_local(Vector3.RIGHT, -0.72)
-	var room := (w - 0.02) / 0.0005
+	on_foot(c, 0.130, 0.60)
+	var room_w := (w - 0.02) / 0.0005
 	a.text = Rules.TRINKETS[id][0]
 	a.modulate = rare(id) if Rules.TRINKETS[id][2] > 0 else Hud.GOLD
 	a.font = hud.f40
-	a.font_size = mini(52, int(52.0 * room / a.font.get_string_size(a.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x))
+	a.font_size = mini(52, int(52.0 * room_w / a.font.get_string_size(a.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x))
 	a.position.y = 0.043
 	var d: Label3D = a.duplicate()
 	d.font = hud.f20
@@ -1514,17 +1557,23 @@ func gift_card(id: String, z: float, w: float) -> Node3D:
 	d.font_size = 46
 	d.line_spacing = -6
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.width = room
+	d.width = room_w
 	d.text = Rules.TRINKETS[id][1]
+	if d.font.get_string_size(d.text, HORIZONTAL_ALIGNMENT_LEFT, -1, d.font_size).x > room_w: # two lines of the same length, no lonely last word
+		var cut := d.text.rfind(" ", d.text.length() / 2 + 3)
+		if cut > 0 and d.font.get_string_size(d.text.substr(cut + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, d.font_size).x < room_w:
+			d.text = d.text.left(cut) + "\n" + d.text.substr(cut + 1)
 	d.position.y = -0.018
 	c.add_child(d)
 	return c
 
-## A long card on the front edge of the bar.
+## A long board, screwed to the front edge of the bar.
 func bar_sign(txt: String, z: float, w: float, gift: bool) -> void:
-	var l := note3(txt, Vector3(SIGN_AT.x, SIGN_AT.y, z), 90, w, 0.062 if not gift else 0.10, 72, hud.f20 if not gift else hud.f40, Hud.INK if not gift else Hud.GOLD)
-	l.font_size = mini(100 if gift else 62, int(62.0 * (w - 0.05) / 0.0005 / l.font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 62).x))
+	var l := note3(txt, Vector3(SIGN_AT.x, SIGN_AT.y, z), 90, w, 0.056 if not gift else 0.070, 72, hud.f20 if not gift else hud.f40, Hud.INK if not gift else Hud.GOLD, self, 0.026)
+	l.font_size = mini(92 if gift else 62, int(62.0 * (w - 0.09) / 0.0005 / l.font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 62).x))
 	l.set_meta("gift", gift)
+	for sx in [-1.0, 1.0]:
+		cyl(Vector3(sx * (w / 2 - 0.020), 0, 0.002), 0.0065, 0.004, mat(Color(0.62, 0.44, 0.18), 0.35, 0.9), l.get_parent(), 0.005).rotation.x = PI / 2
 	l.get_parent().visible = not gift
 	bar_signs.append(l)
 
@@ -1614,10 +1663,10 @@ func build_bar() -> void:
 		s.shadow_bias = 0.03
 	var key := omni(Vector3(4.05, 2.35, -0.1), Color(1.0, 0.78, 0.56), 0.55, 1.7)
 	key.light_specular = 0.4
-	neon = text3("LAST CALL", Vector3(1.80, 3.05, -1.37), 0, 168, Color(1.0, 0.16, 0.2), 0.0021, NEON_FONT)
-	neon.shaded = false
-	neon.outline_size = 14
+	neon = neon_sign("LAST CALL", Vector3(1.80, 3.12, -1.394), 0.25, NEON_RED)
 	neon_light = omni(Vector3(1.80, 2.95, -1.0), Color(1.0, 0.14, 0.12), 1.2, 3.0)
+	for sx in [-0.55, 0.55]: # the tubes light their own box from left to right
+		neon_glow.append(omni(Vector3(1.80 + sx, 3.12, -1.20), Color(1.0, 0.10, 0.06), 0.9, 0.7))
 	# Vince
 	rat = Node3D.new()
 	add_child(rat)
@@ -1701,8 +1750,8 @@ func build_bar() -> void:
 				bm.albedo_color = Color(0.46, 0.43, 0.38, bm.albedo_color.a)
 				m.set_surface_override_material(i, bm)
 	# what is what: things that stay with you on the left, things you use up on the right
-	bar_sign("ITEMS:  yours to keep, they work every night", 0.53, 0.64, false)
-	bar_sign("EVERY DAY:  drinks and smokes, you use them up", -0.305, 0.86, false)
+	bar_sign("YOUR ITEMS  10 / 10:  they work every night", 0.53, 0.64, false)
+	bar_sign("EVERY DAY:  drinks and smokes, you use them up", -0.250, 0.74, false)
 	bar_sign("FREE ITEM:  TAKE ONE", 0.12, 1.30, true)
 	# the same card as for the goods, in front of the till
 	till_label = price_card("GO HOME", -0.845)
@@ -1740,6 +1789,8 @@ func build_still() -> void:
 	# what moonshine is good for, for people who see it the first time
 	var card := note3("", Vector3(2.42, 1.53, -0.98), -90, 0.96, 0.90, 60, hud.f20)
 	still_card = card.get_parent()
+	for sx in [-0.40, 0.40]: # it hangs from the pipe on two iron rods
+		cyl(Vector3(sx, 0.47 + ROD / 2.0, -0.006), 0.006, ROD, mat(Color(0.05, 0.045, 0.04), 0.5, 0.6), still_card)
 	card.queue_free()
 	var y := 0.365
 	for r in [["MOONSHINE", 104, Hud.GOLD, hud.f40, 0.115], ["Take a bottle, then click:", 60, Hud.CREAM, hud.f20, 0.110],
@@ -1909,12 +1960,77 @@ func build_extras() -> void:
 	wall_box(2.86, 3.98, 4.70, 5.6)
 	juke_l = omni(Vector3(3.42, 1.75, 4.45), Color(1.0, 0.5, 0.22), 0.8, 1.5)
 	juke_hot = hot(jb, Vector3(3.42, 1.35, 5.0), Vector3(1.0, 1.5, 0.8), "walk", func(): return "JUKEBOX", func(): return "%s\nNext song: click or M" % (SONGS[radio_now] if SONGS.has(radio_now) else "..."), use_radio)
-	# an old dartboard, only to look at
 	base = dart_base
-	prop("dartboard", Vector3(-1.45, 1.55, -1.44), 1.0)
+	dart_hot = hot(prop("dartboard", DARTBOARD, 1.0), DARTBOARD + Vector3(0, 0, 0.02), Vector3(0.62, 0.62, 0.08), "walk", func(): return "DARTS", func():
+		return "No darts left tonight" if g.darts >= Rules.DARTS else "%d left.  %s" % [Rules.DARTS - g.darts, "Click when the dot is on the middle.\nBullseye: +1 spin" if not g.dart_won else "You have the spin already"], throw_dart)
 	base = Transform3D.IDENTITY
 	# nephew
 	nephew_hot = hot(nephew, Vector3(-9, 0.1, 0), Vector3(0.5, 0.35, 0.5), "walk", func(): return "VINCE'S NEPHEW", func(): return "Catch him!" if not nephew_caught else "He has no more money", catch_nephew)
+
+const DARTBOARD := Vector3(-1.45, 1.55, -1.44)
+const BULL := 0.024 # the red middle and its ring, with a little kindness
+var dart_hot := {}
+var darts: Array = [] # they stay in the board until the next night
+var dart_fly := false
+
+## Where the dot is on the board, from its middle. Your hand is never still, and drinks do not help.
+func dart_aim() -> Vector2:
+	var fr := dart_base * Transform3D(Basis.IDENTITY, DARTBOARD + Vector3(0, 0, 0.04))
+	var o := fr.affine_inverse() * cam.global_position
+	var d := fr.basis.inverse() * -cam.global_basis.z
+	var p := Vector2(o.x, o.y) + Vector2(d.x, d.y) * (o.z / maxf(0.05, -d.z))
+	var a := 0.055 + 0.004 * g.drunk
+	return p + Vector2(sin(t * 1.6), sin(t * 2.3 + 0.8)) * a
+
+func throw_dart() -> void:
+	if dart_fly or g.darts >= Rules.DARTS:
+		if not dart_fly:
+			await_guard("No darts left tonight.")
+		return
+	dart_fly = true
+	var at := dart_aim()
+	var bull := at.length() < BULL
+	var spin := g.throw_dart(bull)
+	var now := g
+	save_run() # before it lands: quitting does not bring a dart back
+	var d := prop("dart", Vector3.ZERO, 1.0, 0)
+	darts.append(d)
+	var fr := dart_base * Transform3D(Basis.IDENTITY, DARTBOARD)
+	var on := at.length() < 0.235
+	var to := fr * Vector3(at.x, at.y, 0.022 if on else -0.012)
+	var from := cam.global_position - cam.global_basis.z * 0.25 - cam.global_basis.y * 0.10 + cam.global_basis.x * 0.08
+	var turn := fr.basis * Basis.from_euler(Vector3(randf_range(-0.16, -0.04), randf_range(-0.08, 0.08), randf() * TAU))
+	d.global_transform = Transform3D(turn, from)
+	play("whoosh", -16, 1.6)
+	var tw := create_tween()
+	tw.tween_property(d, "global_position", to, 0.2)
+	await tw.finished
+	dart_fly = false
+	if g != now or not in_run:
+		return
+	play("dart", -9)
+	refresh()
+	if spin:
+		play("bell", -10)
+		hud.bump()
+		hud.stamp("+1 SPIN", Color("a9c777"))
+		bark("Bullseye. Fine. One more spin.")
+	elif bull:
+		bark("Again? Show-off.")
+	elif not on:
+		bark("That is the wall.")
+	elif g.darts >= Rules.DARTS and not g.dart_won:
+		chat(["My nephew throws better.", "Not bad. Not good.", "Tomorrow, maybe."].pick_random())
+
+## The dot on the screen shows where the dart goes.
+func dart_dot() -> void:
+	var on: bool = hovered != null and not dart_hot.is_empty() and hovered == dart_hot and g.darts < Rules.DARTS and view == "walk"
+	var off := Vector2.ZERO
+	if on:
+		var a := dart_aim()
+		var vp := get_viewport().get_visible_rect().size
+		off = (cam.unproject_position(dart_base * (DARTBOARD + Vector3(a.x, a.y, 0.04))) - vp / 2.0) * 360.0 / vp.y
+	hud.cross.position = off
 
 func knock() -> void:
 	knocks += 1
@@ -2367,6 +2483,9 @@ func continue_run() -> void:
 func reset_night_things() -> void:
 	bell_rang = g.spins <= 2
 	doom = false
+	for d in darts:
+		d.queue_free()
+	darts.clear()
 	nephew_caught = false
 	till_rang = false
 	hall.teller.reset()
@@ -2489,8 +2608,11 @@ func start_run() -> void:
 	hud.stats.show()
 	player.place(BAR_SPOT, -PI / 2)
 	player.face(VINCE_AT, 0.01)
-	set_view("walk", 1.3)
-	await wait(1.3)
+	coming_in = true # the mouse must not turn the head on the way, or you end up looking past Vince
+	set_view("walk", 1.3 if auto else 2.6)
+	while walk_t < 1.0:
+		await get_tree().process_frame
+	coming_in = false
 	save["best_start"] = int(save.best)
 	var lv := mini(int(save.asc), 4)
 	if lv == 0 and int(save.best) == 0 and not save.owner:
@@ -3444,7 +3566,7 @@ func buy_stock(id: String) -> void:
 	if busy or picking:
 		return
 	if g.trinkets.size() >= g.slots():
-		await_guard("No space. Sell an item first.")
+		await_guard(no_room())
 		return
 	var cost := g.item_price(id)
 	var had := g.combos()
@@ -3456,7 +3578,7 @@ func buy_stock(id: String) -> void:
 	play("register", -8)
 	play("chips", -6)
 	hud.bump()
-	hud.note("+ %s.  It is by the machine." % Rules.TRINKETS[id][0].to_lower())
+	hud.note("+ %s.  Items %s.  It is by the machine." % [Rules.TRINKETS[id][0].to_lower(), room()])
 	save_run()
 	refresh()
 	new_combo(had)
@@ -3473,6 +3595,13 @@ func new_combo(had: Array) -> void:
 		flash(0.35)
 		hud.stamp("COMBO", Hud.GOLD)
 		hud.note("%s:  %s" % [d[0].capitalize(), d[3]], 6.0)
+
+## How many items you have and may have. "3 / 5"
+func room() -> String:
+	return "%d / %d" % [g.trinkets.size(), g.slots()]
+
+func no_room() -> String:
+	return "You have %s items. Sell one first:\nthey are by the machine, click one there." % room()
 
 func sell_own(id: String) -> void:
 	if busy or picking and g.trinkets.size() < g.slots():
@@ -3492,6 +3621,8 @@ func thing_text(id: String, with_combo := true) -> String:
 	var fin := g.finishes(id)
 	if with_combo and fin.size() > 0:
 		s += "\n" + two_lines("With %s:  %s" % [Rules.TRINKETS[Rules.COMBOS[fin[0]][2] if Rules.COMBOS[fin[0]][1] == id else Rules.COMBOS[fin[0]][1]][0].to_lower(), Rules.COMBOS[fin[0]][3]])
+	if with_combo:
+		s += "\nYou have %s items%s" % [room(), "" if g.trinkets.size() < g.slots() else ". Sell one first"]
 	return s
 
 ## In chalk: the limits of the house.
@@ -3844,13 +3975,13 @@ func pick_trinket() -> void:
 	var of := g.gifts
 	var gap: float = { 4: 0.36, 5: 0.30 }.get(of.size(), 0.5)
 	for o in of:
-		var n := stand(prop(PROP[o][0], Vector3(-1.76, 1.06, z), PROP[o][1] * 1.25, 70), 0.33)
+		var n := stand(prop(PROP[o][0], Vector3(-1.835, 1.06, z), PROP[o][1] * 1.25, 70), 0.33)
 		n.reparent(gift_root)
 		offer_nodes.append(n)
 		offer_nodes.append(gift_card(o, z, gap - 0.03))
-		var h := hot(n, Vector3(-1.76, 1.17, z), Vector3(0.3, 0.32, 0.36), "walk", func(): return "TAKE: %s" % Rules.TRINKETS[o][0], func(): return thing_text(o), func():
+		var h := hot(n, Vector3(-1.80, 1.17, z), Vector3(0.3, 0.32, 0.36), "walk", func(): return "TAKE: %s" % Rules.TRINKETS[o][0], func(): return thing_text(o), func():
 			if g.trinkets.size() >= g.slots():
-				await_guard("No space. Sell an item first.")
+				await_guard(no_room())
 			else:
 				picked.emit(o))
 		h["offer"] = true
@@ -4117,11 +4248,15 @@ func refresh() -> void:
 		else:
 			ls[0].text = { Rules.HAT: "wild", Rules.DUCK: "3 = free spin", Rules.WATCH: "win +1x", Rules.RAT: "3 steal 30%" if not g.has("poison") else "3 pay you" }[i] if known else "later"
 	lines_l.text = "%d lines" % g.line_count()
+	fit_table()
 	for k in price_tags:
 		price_tags[k].text = Hud.money(g.price(k)) if not (k == "lime" and g.lime_used) else "gone"
 		fit_card(price_tags[k])
 		price_tags[k].modulate = Hud.GOLD if g.can_buy(k) else Hud.RED
 	refresh_things()
+	bar_signs[0].text = "YOUR ITEMS  %s:  they work every night" % room()
+	slots_l.text = "YOUR ITEMS  %s" % room()
+	slots_l.modulate = Hud.INK if g.trinkets.size() < g.slots() else Hud.GOLD
 	for l in board_l:
 		l.text = board_text()
 	rou.rail()
@@ -4207,9 +4342,28 @@ func own_text(id: String) -> String:
 	for c in g.combos():
 		if Rules.COMBOS[c][1] == id or Rules.COMBOS[c][2] == id:
 			s += "\n" + two_lines("%s:  %s" % [Rules.COMBOS[c][0].capitalize(), Rules.COMBOS[c][3]])
+	s += "\n" + (("Click: sell for %s" if view == "walk" else "Stand up and click it: sell for %s") % Hud.money(g.sell_price(id)))
 	return s
 
+## The columns are 8.25 cm apart. The longest sum decides the size of all letters in the table, so they never touch.
+func fit_table() -> void:
+	var wide := 0.0
+	var cells := []
+	for ls in pay_labels:
+		if ls.size() == 3:
+			cells.append_array(ls)
+	for l in cells:
+		wide = maxf(wide, l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x)
+	for l in cells:
+		l.pixel_size = 0.0005 * minf(1.0, 0.070 / maxf(0.001, wide * 0.0005))
+
 func short(v: float) -> String:
+	if v >= 1e6 and v < 9.995e14: # two or three figures are enough here
+		var i := 2
+		while v / pow(1000.0, i) >= 999.5:
+			i += 1
+		var n := v / pow(1000.0, i)
+		return "$%s%s" % [String.num(n, 1 if n < 9.95 else 0), Hud.UNITS[i]]
 	if v >= 1000 and v < 1000000:
 		return "$%sK" % String.num(v / 1000, 1 if v < 10000 else 0)
 	return Hud.money(v)
@@ -4256,7 +4410,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.book_skip = true
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if view == "walk" and (not busy or not hud.speech.visible):
+		if view == "walk" and not coming_in and (not busy or not hud.speech.visible):
 			player.look(e.screen_relative)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_LEFT:
@@ -4468,6 +4622,7 @@ func _process(dt: float) -> void:
 		hud.toast_hold(panels.visible or pause_ui.visible)
 	hud.bottle_help(carry != null and view == "walk" and not sp)
 	update_hover()
+	dart_dot()
 	life(dt)
 	watch_fps(dt)
 	# hold SPACE to keep spinning, faster
@@ -4526,7 +4681,9 @@ func _process(dt: float) -> void:
 	var off := fmod(t, 9.0) > 8.8 or (fmod(t, 9.0) > 8.5 and fmod(t, 9.0) < 8.6)
 	off = off and not cfg.calm
 	neon_light.light_energy = 0.2 if off else 1.9
-	light_neon(neon, NEON_RED, 0.12 if off else (1.0 + 0.5 * absf(sin(t * 6.0)) if party_t > 0.0 else 1.0))
+	for l in neon_glow:
+		l.light_energy = 0.1 if off else 0.9
+	neon.set_shader_parameter("power", 0.12 if off else (1.0 + 0.5 * absf(sin(t * 6.0)) if party_t > 0.0 else 1.0))
 	# the glass and the candle on top follow what the machine is doing
 	var k := 1.0
 	match bulb_mode:
@@ -4583,11 +4740,28 @@ func trouble() -> float:
 	return 0.75 if g.spins <= 0 else (0.4 if g.spins <= 2 else 0.0)
 
 const NEON_RED := Color(1.0, 0.13, 0.12)
-const NEON_FONT := preload("res://assets/fonts/TiltNeon.ttf") # letters drawn like bent glass tubes
-## Light that is brighter than white, so it glows, with a dark red edge.
-func light_neon(l: Label3D, c: Color, k: float) -> void:
-	l.modulate = Color((c.r * 1.9 + 0.22) * k, (c.g * 1.9 + 0.10) * k, (c.b * 1.9 + 0.10) * k)
-	l.outline_modulate = Color(c.r, c.g * 0.6, c.b * 0.6) * (0.30 + 0.55 * minf(k, 1.6))
+
+## Glass tubes on a black tin box on the wall, with a cable. Gives back the material of the tubes: "power" 1 = on.
+func neon_sign(txt: String, at: Vector3, h: float, c: Color, parent: Node3D = self) -> ShaderMaterial:
+	var n := Node3D.new()
+	n.transform = local(at, parent)
+	parent.add_child(n)
+	var w: float = Signs.width(txt) * h + 0.17
+	var tall := h + 0.13
+	var b := MeshInstance3D.new()
+	b.mesh = Signs.slab(w, tall, 0.045, 0.006)
+	b.position.z = 0.045
+	b.material_override = mat(Color(0.075, 0.062, 0.058), 0.78, 0.0, "old_metal", 1.6)
+	n.add_child(b)
+	var lit: ShaderMaterial = Signs.lit(c)
+	var black := mat(Color(0.015, 0.014, 0.014), 0.5)
+	var letters: Node3D = Signs.tubes(txt, h, h * 0.048, 0.036, lit, black)
+	letters.position.z = 0.045
+	n.add_child(letters)
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			cyl(Vector3(sx * (w / 2 - 0.022), sy * (tall / 2 - 0.022), 0.046), 0.007, 0.005, mat(Color(0.5, 0.42, 0.3), 0.4, 0.9), n, 0.005).rotation.x = PI / 2
+	return lit
 
 ## Display, button lamps and the coin slot.
 func machine_lights() -> void:
@@ -4602,10 +4776,11 @@ func machine_lights() -> void:
 			say = "NEXT %s" % Hud.times(g.next_mult).to_upper()
 		led_t = say
 	# this font has no real space and no real point width
-	led.text = led_t.replace(" ", "!")
-	var n := maxf(1.0, led_t.replace(".", "").length())
+	led.text = led_t.replace("$", "$ ").replace(" ", "!") # $ and 6 side by side looked like 86
+	var n := maxf(1.0, led.text.replace(".", "").length())
 	led.pixel_size = minf(0.00066, 0.35 / (n * 67.0))
-	jack_l.text = "jackpot %s\n4 sevens" % Hud.money(g.jackpot)
+	jack_l.text = "jackpot %s\n4 sevens" % (Hud.money(g.jackpot) if g.jackpot < 10000.0 else short(g.jackpot))
+	jack_l.pixel_size = 0.0007 * minf(1.0, 0.142 / (0.0007 * jack_l.font.get_multiline_string_size(jack_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, jack_l.font_size).x))
 	var here := view in ["machine", "spin"] and in_run and not busy
 	deck.dbl.mat.emission_energy_multiplier = 0.55 + 0.45 * sin(t * 9.0) if here and g.can_double() else 0.05
 	deck.feed.mat.emission_energy_multiplier = 0.40 + 0.20 * sin(t * 4.0) if here and g.cash >= g.feed_cost() else 0.05

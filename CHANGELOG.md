@@ -1,5 +1,19 @@
 # Last Call: changes
 
+## 2.4 (29 December 2026)
+
+Things that were found while playing 2.3.
+
+- **Price cards and signs on the bar** are boards now, with an edge and a foot. The long signs hung 8 cm in front of the bar in the air; now they are screwed to it.
+- **The free item:** the orange line does not shine through the cards any more, and the items do not stand inside them.
+- **LAST CALL** and **CASINO** are bent glass tubes on a tin box, not flat words on the wall.
+- **Darts are back:** three a night. The dot moves with your hand, the dart goes where the dot is. The first bullseye of the night brings +1 spin. In 2.2 the dart flew to a random place, wherever you aimed.
+- **Your items:** the sign on the bar and a new board by the machine show how many you have and may have. Look at an item of yours and it says what you get when you sell it.
+- **A new game starts slower,** so you see the bar, and you always end up looking at Vince. Moving the mouse on the way turned you to the wall.
+- The display of the machine keeps a space between $ and the number. $67 looked like 867.
+- A bottle stood in the middle of the floor until you saw the Gambler for the first time. It is hers, and now it is in her hand.
+- Bots: a player who hits the middle on two nights of three gets a key in 50 of 100 games instead of 47.
+
 ## 2.3 (29 December 2026)
 
 The casino is now the centre of the rules, not only of the room. 2.2 stays as it was, on its own branch and in its own file.

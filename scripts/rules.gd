@@ -20,7 +20,7 @@ const COLS := 5
 const LINES := [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1], [1, 2, 1, 0, 1]]
 ## What 3, 4 and 5 in a row are worth.
 const RUN_X := [0.0, 0.0, 0.0, 1.0, 3.0, 12.0]
-const DEBTS := [16, 220, 2000, 17000, 160000]
+const DEBTS := [16, 150, 1900, 17000, 170000]
 const LAST_NIGHT := 5
 ## After night 5 the debt grows faster every night.
 const END_A := 6.0

@@ -43,7 +43,7 @@ The casino is now the centre of the rules, not only of the room. 2.2 stays as it
 - Winning the game no longer plays the sound of falling down.
 
 ### Balance (bots, see `docs/TESTS_2.3.md`)
-- The debts are 16, 220, 2000, 17000 and 160000 (were 16, 190, 1700, 15000, 150000), because the tables now help you more.
+- The debts are 16, 150, 1900, 17000 and 170000 (were 16, 190, 1700, 15000, 150000): the second night, when you see the roulette for the first time, is kinder, and the last two are harder, because the tables now help you more.
 - Items follow the debt, and drinks a little too. In 2.2 they cost almost nothing from night 4.
 - Money instead of the free item: 10% of the next debt (was 20%, which was always the best choice).
 - LUCKY ELEPHANT pays only when the whole ball loses. In 2.2 a chip on all 37 numbers could not lose.

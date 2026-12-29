@@ -26,9 +26,10 @@ A first-person game about a dark pub, a slot machine and a rat called Vince. Mad
 
 | | |
 |---|---|
-| ![Slot machine with a combo](docs/1.jpg) | ![The bar and the things for sale](docs/2.jpg) |
-| ![The street outside](docs/4.jpg) | ![Roulette](docs/3.jpg) |
-| ![The casino hall](docs/5.jpg) | ![Blackjack](docs/6.jpg) |
+| ![A big win on the slot machine](docs/1.jpg) | ![The bar and the things for sale](docs/2.jpg) |
+| ![The roulette: a chip on red](docs/3.jpg) | ![Blackjack](docs/6.jpg) |
+| ![The pub, the casino in the back](docs/4.jpg) | ![The casino hall](docs/5.jpg) |
+| ![One card between two nights](docs/7.jpg) | |
 
 Only play money. Contains alcohol, tobacco and simulated gambling.
 

@@ -80,6 +80,8 @@ const BIG := ["HEY. Who fixed that machine?!", "I am happy for you. This is my h
 const BLACKOUT := ["You wake up on the floor. The night is over. Someone drew a rat on your face.", "You wake up next to the barrel. The night is over.", "You wake up. The night is over. These are not your shoes."]
 const CUT := ["That is me. That is my money.", "Three rats. Thank you.", "The rats say thank you.", "I love that picture."]
 const PAID := ["Good. Take one thing.", "Good. I counted it two times.", "Money. From you. Nice.", "Good. Same time tomorrow."]
+const PLEDGE_WON := ["All of it. I counted twice. I hate this.", "Fine. Three spins. Do not smile.", "You have it. Now I feel poor."]
+const PLEDGE_LOST := ["That is not enough. I take half. Fair is fair.", "Half for me. You keep the pockets.", "I can count. You can not."]
 const LOST := ["No money? Then we close. Good night.", "You tried. It was not good. But you tried.", "That is fine. I need a new chair."]
 ## How you paid: with your last coin, much too early, or with full pockets.
 const PAID_CLOSE := ["That was close. I already picked your chair.", "Your hand is shaking. The money is fine.", "Your last coin. My favourite one."]

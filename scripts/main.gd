@@ -2595,6 +2595,8 @@ func read_book(b: Dictionary, left: float) -> void:
 		rows.append(["Vince took", "everything", Hud.RED])
 		if b.get("took", "") != "":
 			rows.append(["and your", Rules.TRINKETS[b.took][0].to_lower(), Hud.RED])
+	if b.get("bet", 0) != 0:
+		rows.append(["Vince's bet", "won, +%d spins" % Rules.PLEDGE_SPINS if b.bet > 0 else "lost, half is gone", Hud.CREAM if b.bet > 0 else Hud.RED])
 	rows.append(["In your pocket", Hud.money(left), Hud.CREAM])
 	rows.append(["Tonight you owe", Hud.money(g.debt), Hud.GOLD])
 	await hud.read_book("Night %d" % b.night, rows, "PAID" if b.paid else "ONE TIME", auto)
@@ -3419,7 +3421,7 @@ func use_bottle(what: String) -> void:
 	busy = false
 
 func skip_cash() -> float:
-	return maxf(4, floorf(g.debt_for(g.night) * 0.2))
+	return maxf(4, floorf(g.debt_for(g.night) * 0.1))
 
 func reroll() -> void:
 	if busy or picking:
@@ -3608,7 +3610,7 @@ func pay() -> void:
 		var txt := "Pay %s?" % Hud.money(g.debt)
 		if broke:
 			txt = short_text() + " Or sell an item."
-			if g.deals == 0 and g.night < Rules.LAST_NIGHT and g.cash < floorf(g.debt * 0.5) and g.can_give_blood():
+			if g.deals == 0 and g.night < Rules.LAST_NIGHT and g.cash < floorf(g.debt * 0.5):
 				txt += " With %s Vince would make a deal." % Hud.money(floorf(g.debt * 0.5))
 		elif g.cash < g.debt:
 			txt = "You can pay a part now. Rats can not steal it from here." if g.cash > 1 else "You have nothing to pay with yet."
@@ -3633,8 +3635,20 @@ func pay() -> void:
 			return
 		last = paid_line()
 	if g.spins > 0:
-		var r2 := await hud.ask("PAY", "%s%d spin%s left. Tomorrow you owe %s. Play, or go home for +%s?" % ["\"%s\"\n" % last if last != "" else "Paid. ", g.spins, "" if g.spins == 1 else "s", Hud.money(g.debt_for(g.night + 1)), Hud.money(g.tip())], ["PLAY", "GO HOME"])
-		if r2 == 0:
+		var o2 := ["PLAY", "GO HOME"]
+		if g.can_pledge():
+			o2.insert(1, "VINCE'S BET")
+		var r2 := await hud.ask("PAY", "%s%d spin%s left. Tomorrow you owe %s. Play on, or go home for +%s?" % ["\"%s\"\n" % last if last != "" else "Paid. ", g.spins, "" if g.spins == 1 else "s", Hud.money(g.debt_for(g.night + 1)), Hud.money(g.tip())], o2)
+		if o2[r2] == "VINCE'S BET":
+			var goal_ := g.pledge_target()
+			if await hud.ask("VINCE", "Show me %s when you go home. Then you get +%d spins tomorrow. If not, I take half of your money." % [Hud.money(goal_), Rules.PLEDGE_SPINS], ["NO", "BET"]) == 1:
+				g.pledge = goal_
+				play("stamp", -6)
+				hud.stamp("DEAL", Hud.GOLD)
+				save_run()
+			busy = false
+			return
+		if o2[r2] == "PLAY":
 			busy = false
 			return
 	elif last != "":
@@ -3706,7 +3720,7 @@ func paid_line() -> String:
 func deal() -> void:
 	to_vince()
 	var best := g.dearest()
-	var r := await hud.ask("VINCE", "One time. I take your money%s, and I hit you a little. Glass +%d. Tomorrow you owe %d%% more. No free item." % ["" if best == "" else ", your %s" % Rules.TRINKETS[best][0].to_lower(), Rules.DEAL_HEALTH, int(Rules.DEAL_HIKE * 100)], ["NO", "DEAL"])
+	var r := await hud.ask("VINCE", "One time. I take your money%s, and I hit you a little. Glass +%d. Tomorrow you owe %d%% more. No free item." % ["" if best == "" else ", your %s" % Rules.TRINKETS[best][0].to_lower(), Rules.DEAL_GLASS, int(Rules.DEAL_HIKE * 100)], ["NO", "DEAL"])
 	if r == 0:
 		busy = false
 		return
@@ -3741,8 +3755,11 @@ func night_over() -> void:
 	to_vince()
 	if g.paid_night != g.night:
 		g.paid_night = g.night
+		var show := g.pledge_end()
 		g.cash += g.tip()
-		g.close_book(true)
+		g.close_book(true)["bet"] = show
+		if show != 0:
+			await pledge_scene(show > 0)
 		run_cheese += g.night
 		save.cheese = int(save.cheese) + g.night
 		save.best = maxi(int(save.best), g.night)
@@ -3774,6 +3791,20 @@ func night_over() -> void:
 	save_run()
 	await pick_trinket()
 	next_night(g.ledger[-1] if g.ledger.size() > 0 else {})
+
+## You empty your pockets on the bar, and he counts.
+func pledge_scene(won: bool) -> void:
+	play("chips", -4, 0.9)
+	await wait(0.6)
+	if won:
+		play("payout", -2)
+		hud.stamp("+%d SPINS" % Rules.PLEDGE_SPINS, Color("a9c777"))
+	else:
+		play("register", -6, 0.8)
+		hud.stamp("HALF", Hud.RED)
+		shake = 0.6
+	hud.bump()
+	await vince(Lines.PLEDGE_WON[randi() % Lines.PLEDGE_WON.size()] if won else Lines.PLEDGE_LOST[randi() % Lines.PLEDGE_LOST.size()])
 
 func two_lines(t: String) -> String:
 	if t.length() < 44:
@@ -4578,6 +4609,8 @@ func objective() -> String:
 		if g.night == 1 and g.used < 2:
 			return "Space: spin     Esc: stand up"
 		return "Esc: stand up"
+	if g.pledge > 0:
+		return "Q: go home and show him the money" if purse() >= g.pledge else "Q: go home"
 	if g.debt <= 0:
 		return "Q: go home"
 	if purse() >= g.debt:

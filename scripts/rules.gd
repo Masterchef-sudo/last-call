@@ -11,7 +11,7 @@ const WEIGHT := [6.0, 4.5, 3.2, 2.0, 0.9, 2.0, 0.8, 1.6, 0.4, 0.7]
 const FROM := [1, 1, 1, 1, 1, 1, 2, 3, 4, 5]
 const MAX_MULT := 6.0
 ## One spin can never pay more than this times the debt of the night.
-const LIMIT := [5.0, 3.0, 2.5, 3.0, 5.0]
+const LIMIT := [10.0, 6.0, 5.0, 6.0, 10.0]
 const RED := [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]
 const WHEEL := [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26]
 const COPY := 0.20
@@ -189,7 +189,7 @@ var medkit_used := false
 var mercy_used := false
 var rat_bank := 0
 var stats := { "spins": 0, "best": 0.0, "smokes": 0, "drinks": 0, "stolen": 0, "dares": 0 }
-const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "drip", "asc", "perks", "kit", "event", "fates", "reading", "offer", "wager", "met", "box", "first_win", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "used", "smokes_tonight", "dry", "deed_done", "streak", "wins_tonight", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "dead_spin", "grid", "spun_once", "paid", "paid_rats", "paid_sum", "lemon_now", "paid_ducks", "paid_jackpot", "last_win", "doubles"]
+const SAVE := ["night", "cash", "debt", "spins", "drunk", "passed", "cigs", "next_mult", "sure_win", "trinkets", "bottles", "mash", "drip", "asc", "perks", "kit", "event", "fates", "reading", "offer", "wager", "met", "box", "first_win", "stock", "rerolls", "lemon_up", "last_sym", "spin_no", "medkit_used", "mercy_used", "total_won", "stats", "free_smokes", "balls", "hands", "bought", "fed", "jackpot", "slosh", "asleep", "uncovered", "used", "smokes_tonight", "dry", "deed_done", "streak", "wins_tonight", "lime_used", "idea_used", "glasses_used", "free_tonight", "gift", "gifts", "paid_night", "deals", "hike", "opened", "ledger", "drinks_tonight", "pledge", "pledge_won", "dead_spin", "grid", "spun_once", "paid", "paid_rats", "paid_sum", "lemon_now", "paid_ducks", "paid_jackpot", "last_win", "doubles"]
 ## Ducks can give this many free spins in one night, not more. Without it some nights never end.
 const FREE_MAX := 30
 var fed := 0
@@ -210,7 +210,7 @@ var deed_done := false
 var asleep := false
 ## Vince lets you go once a game when you can not pay. It costs a lot.
 const DEAL_HIKE := 0.25
-const DEAL_HEALTH := 3
+const DEAL_GLASS := 3
 var deals := 0
 var hike := 0.0
 ## What the money was when the night began, and one line for every night that is over.
@@ -662,6 +662,10 @@ func start_night() -> void:
 	hike = 0.0
 	opened = { "won": total_won, "stolen": stats.stolen, "owed": debt }
 	spins = BASE_SPINS + (LATER_SPINS if night > 1 else 0) + (4 if has("watch") else 0) + perk("spins") - (1 if asc >= 3 else 0) - (2 if kit == "fisher" else (1 if kit == "gambler" else 0))
+	if pledge_won:
+		spins += PLEDGE_SPINS
+	pledge_won = false
+	pledge = 0.0
 	mash = 3 + (2 if has("pot") else 0)
 	if has("can"):
 		bottles.append([0, 0])
@@ -875,16 +879,20 @@ func restock() -> void:
 		if t != "":
 			stock.append(t)
 
+## Items follow the debt, or from night 4 they cost nothing: a common one stays at 5% of what you owe.
+func item_scale() -> float:
+	return maxf(night_scale(), 0.0056 * debt_for(night, false))
+
 func item_price(t: String) -> float:
-	return maxf(1, roundf((ITEM_PRICE[TRINKETS[t][2]] * night_scale() * (1.0 - 0.12 * perk("haggle")))))
+	return maxf(1, roundf((ITEM_PRICE[TRINKETS[t][2]] * item_scale() * (1.0 - 0.12 * perk("haggle")))))
 
 func sell_price(t: String) -> float:
-	return maxf(1, roundf((ITEM_PRICE[TRINKETS[t][2]] * night_scale() * 0.4)))
+	return maxf(1, roundf((ITEM_PRICE[TRINKETS[t][2]] * item_scale() * 0.4)))
 
 func reroll_price() -> float:
 	if rerolls < perk("reroll"):
 		return 0
-	return roundf((3.0 * night_scale() * pow(1.6, rerolls - perk("reroll"))))
+	return roundf((3.0 * item_scale() * pow(1.6, rerolls - perk("reroll"))))
 
 func reroll() -> bool:
 	if cash < reroll_price():
@@ -1228,6 +1236,9 @@ func settle(col := -1) -> Dictionary:
 		dry = 0
 		res.total = roundf((sum * k))
 		if paid_sum + res.total > limit():
+			# the house pays no more in one spin. What it keeps goes into the jackpot, so it is not gone
+			var cut: float = paid_sum + res.total - maxf(paid_sum, limit())
+			jackpot = maxf(jackpot, minf(jackpot + cut, debt_for(night) * 3.0))
 			res.total = maxf(0.0, limit() - paid_sum)
 			limited = true
 		paid_sum += res.total
@@ -1404,11 +1415,7 @@ func _m(v: float) -> String:
 
 ## Enough on the table to talk about it: half of what you owe, something to lose and no key tonight.
 func can_beg() -> bool:
-	return deals == 0 and night < LAST_NIGHT and debt > 0 and cash < debt and cash >= floorf(debt * 0.5) and can_give_blood()
-
-## Vince takes some blood with a deal. A sleeping man gives it too.
-func can_give_blood() -> bool:
-	return passed or drunk + DEAL_HEALTH < blackout_at()
+	return deals == 0 and night < LAST_NIGHT and debt > 0 and cash < debt and cash >= floorf(debt * 0.5)
 
 ## The best thing you own. He knows which one it is.
 func dearest() -> String:
@@ -1425,8 +1432,8 @@ func beg() -> String:
 	hike = DEAL_HIKE
 	cash = 0
 	debt = 0
-	if not passed:
-		drunk += DEAL_HEALTH
+	if not passed: # it never knocks you out, the night is over anyway
+		drunk = maxi(drunk, mini(blackout_at() - 1, drunk + DEAL_GLASS))
 	trinkets.erase(took)
 	return took
 
@@ -1436,6 +1443,31 @@ func close_book(paid: bool) -> Dictionary:
 	if not ledger.any(func(x): return x.night == night):
 		ledger.append(d)
 	return d
+
+# ---- Vince's bet: you have paid, there are spins left, and he wants to see more
+
+const PLEDGE_X := 3.0
+const PLEDGE_SPINS := 3
+var pledge := 0.0 # the money you promised to show when the night ends, 0 = no bet
+var pledge_won := false # brings spins tomorrow
+
+func can_pledge() -> bool:
+	return debt <= 0 and pledge <= 0 and spins >= 3 and not passed
+
+func pledge_target() -> float:
+	return maxf(floorf(opened.get("owed", debt_for(night)) * PLEDGE_X), ceilf(cash * 1.5))
+
+## The night ends. Returns 1 = you showed the money, -1 = he takes half of what you have, 0 = there was no bet.
+func pledge_end() -> int:
+	if pledge <= 0:
+		return 0
+	var ok := cash >= pledge
+	pledge = 0.0
+	if ok:
+		pledge_won = true
+		return 1
+	cash = floorf(cash * 0.5)
+	return -1
 
 ## Every spin you do not use is worth 3% of the debt.
 func tip() -> float:

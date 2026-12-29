@@ -19,8 +19,8 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 		while g.spins > 0 and guard < 120:
 			guard += 1
 			var rich := g.night > 1 or g.cash > g.debt
-			while g.spins >= 3 and g.cash >= g.feed_cost() and rich and g.feed_cost() < maxf(12.0, g.debt / (2.5 if skill > 0 else 5.0)): g.feed()
-			if shop and g.trinkets.size() < g.slots():
+			while g.spins >= 3 and g.cash >= g.feed_cost() and g.pledge <= 0 and rich and g.feed_cost() < maxf(12.0, g.debt / (2.5 if skill > 0 else 5.0)): g.feed()
+			if shop and g.pledge <= 0 and g.trinkets.size() < g.slots():
 				for t in g.stock.duplicate():
 					if skill > 1 and g.trinkets.size() >= 3 and g.finishes(t).is_empty() and g.trinkets.size() + 2 > g.slots(): continue
 					if g.cash > g.item_price(t) * 1.6 and g.spins >= 3 and g.trinkets.size() < g.slots() and (g.night > 1 or g.cash > g.debt + g.item_price(t)): g.buy_item(t)
@@ -34,6 +34,10 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 			if g.can_buy("lime") and g.cash > g.price("lime") * 2 and g.drunk > g.blackout_at() - 5: g.buy("lime")
 			if g.cigs == 0 and g.drunk < g.blackout_at() - 5 and g.cash > g.price("smokes") * 2: g.buy("smokes")
 			if skill > 0 and g.night > 1: people(g, false)
+			if g.debt > 0 and g.cash >= g.debt * 1.1 and g.spins >= 3 and pledging: # pays early and takes Vince's bet
+				g.pay(g.debt); paid_early += 1
+				if g.can_pledge(): g.pledge = g.pledge_target()
+			safe += int(g.debt <= 0 and g.pledge <= 0); shown += int(g.pledge > 0 and g.cash >= g.pledge)
 			g.spin()
 			var r := g.settle()
 			if r.has("again"): g.free_reel(r.again); r = g.settle(r.again)
@@ -50,7 +54,10 @@ func run(sd: int, lv := 0, pk := {}, kit := "regular", give := "", shop := true,
 		if g.cash < g.debt:
 			if not beg or not g.can_beg(): return g
 			begged += 1; g.beg(); g.end_night(); continue
-		g.pay(g.debt); g.cash += g.tip(); g.end_night()
+		if g.debt > 0: g.pay(g.debt)
+		var show := g.pledge_end()
+		if show != 0: pledges[1 if show > 0 else 0] += 1
+		g.cash += g.tip(); g.end_night()
 		if shop and skill > 1 and g.trinkets.size() >= g.slots():
 			# throw out something that is in no combo
 			for t in g.trinkets.duplicate():
@@ -122,6 +129,11 @@ func play_tables(g: Rules, short: bool) -> void:
 		if not short and g.cash < b * 3.0: break
 		one_hand(g, b)
 var tab := 0.0
+var pledging := false
+var pledges := [0, 0]
+var paid_early := 0
+var safe := 0
+var shown := 0
 var only := ""
 var wins := 0
 var begged := 0
@@ -170,6 +182,12 @@ func _init() -> void:
 			for tb in [0, 1, 2]:
 				tables = tb
 				print("skill %d tables %s  lost n1-5/won: %s" % [sk, ["never     ", "when short", "every night"][tb], score(900, func(s): return run(s, 0, {}, "regular", "", true, sk)).slice(1).map(func(v): return "%d%%" % (100 * v / 900))])
+	elif mode == "pledge": # Vince's bet: never, always
+		for sk in [0, 1, 2]:
+			for pl in [false, true]:
+				tables = 2; pledging = pl; pledges = [0, 0]; spun = 0; paid_early = 0
+				var q := score(900, func(s): return run(s, 0, {}, "regular", "", true, sk))
+				print("skill %d bet %s  lost n1-5/won: %s   bets won %d%% of %d" % [sk, pl, q.slice(1).map(func(v): return "%d%%" % (100 * v / 900)), 100 * pledges[1] / maxi(1, pledges[0] + pledges[1]), pledges[0] + pledges[1]])
 	elif mode == "skill":
 		for sk in [0, 1, 2]:
 			wins = 0; spun = 0

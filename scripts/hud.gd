@@ -135,7 +135,7 @@ func _ready() -> void:
 		s.self_modulate.a = 0.62
 	cash_l = float_label(26, CREAM, f40); put(cash_l, Rect2(14, 6, 300, 32), stats)
 	debt_l = float_label(13, DIM); put(debt_l, Rect2(15, 38, 260, 18), stats)
-	bonus_l = float_label(12, GOLD); put(bonus_l, Rect2(15, 55, 180, 32), stats)
+	bonus_l = float_label(12, GOLD); put(bonus_l, Rect2(15, 55, 200, 48), stats)
 	bonus_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spins_l = float_label(38, CREAM, f40); put(spins_l, Rect2(426, 2, 200, 44), stats, HORIZONTAL_ALIGNMENT_RIGHT)
 	spins_l.pivot_offset = Vector2(190, 24)
@@ -701,7 +701,7 @@ func _process(dt: float) -> void:
 				spins_l.scale = Vector2.ONE * (1.35 if g.spins > last_spins else 1.15)
 				create_tween().tween_property(spins_l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			last_spins = g.spins
-		bonus_l.text = g.wager_text()
+		bonus_l.text = "\n".join([g.wager_text(), "Vince's bet: show %s" % money(g.pledge) if g.pledge > 0 else ""].filter(func(x): return x != ""))
 		vis_drunk = lerpf(vis_drunk, g.drunk, 1.0 - exp(-6.0 * dt))
 		spins_l.add_theme_color_override("font_color", Color("e0604e") if g.spins <= 1 else CREAM)
 		night_l.text = "night %d%s" % [g.night, " / 5" if g.night <= 5 else ""]
@@ -735,7 +735,7 @@ func _process(dt: float) -> void:
 		for s in shade_b:
 			s.visible = glass_shown()
 			s.position = Vector2(-10.0, 280.0) + root.position * Vector2(-1, 1)
-		shade_l.size.y = (88.0 if bonus_l.text != "" else 56.0) + 32.0
+		shade_l.size.y = (56.0 + 16.0 * (bonus_l.get_line_count() if bonus_l.text != "" else 0)) + 32.0
 	# soft fades instead of popping in
 	var k := 1.0 - exp(-14.0 * dt)
 	if speech.visible:

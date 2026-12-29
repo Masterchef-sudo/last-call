@@ -4454,6 +4454,7 @@ func _process(dt: float) -> void:
 	hands_idle()
 	hud.set_hint(objective())
 	hud.bark_low = view in ["machine", "spin"]
+	hud.at_table = view in ["roulette", "wheel", "blackjack", "seer"]
 	hud.tip_up = hovered != null and hovered == vince_hot and player.global_position.x > 2.9
 	hud.stats.modulate.a = 0.0 if panels.visible or pause_ui.visible else 1.0 # no numbers behind a menu
 	hud.quiet = view == "spin" or panels.visible or pause_ui.visible or hud.card.visible

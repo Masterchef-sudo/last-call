@@ -44,6 +44,7 @@ var spins_t: Label
 var last_spins := -1
 var bottle_box := Control.new()
 var vis_drunk := 0.0
+var at_table := false
 var tip_bg: NinePatchRect
 var tip_bg2: NinePatchRect
 var tip_up := false # over the bar: Vince stands behind the price tags
@@ -426,7 +427,9 @@ func _draw_pips() -> void:
 		_word("wins +%d%%" % int(round((g.drunk_mult() - 1.0) * 100.0)), Vector2(50, 338), DIM, 11)
 		if near:
 			_word("out cold" if g.passed else "almost out", Vector2(50, 325), RED.lightened(0.25 * beat), 12)
-	# every smoke you own, as a real cigarette
+	# every smoke you own, as a real cigarette. Not at a table and not under a question: there they are in the way
+	if at_table or speech.visible:
+		return
 	pips.draw_set_transform(root.position)
 	var n := mini(g.cigs, 14)
 	for i in n:

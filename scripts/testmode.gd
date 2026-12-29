@@ -133,7 +133,7 @@ func open_page(p: String) -> void:
 				add(s, go.bind(spots[s][0], spots[s][1]), false)
 			add("People: new deals", func(): g.draw_people())
 			for b in Rules.BETS:
-				add("Bet: " + Rules.BETS[b][0], func():
+				add("Bet: " + Rules.BETS[b][0].trim_prefix("win "), func():
 					g.offer = b
 					g.wager = {}
 					g.met.erase("gambler"))
@@ -156,7 +156,10 @@ func open_page(p: String) -> void:
 			for id in Rules.TRINKETS:
 				add(Rules.TRINKETS[id][0].to_lower(), item.bind(id))
 			add("Take all away", func(): g.trinkets.clear())
-	list.columns = 7 if p == "Items" else 5
+	list.columns = 7 if p == "Items" else (4 if p in ["Night", "Go to", "Hall"] else 5)
+	if list.columns == 4:
+		for c in list.get_children():
+			c.custom_minimum_size.x = 146
 	if p == "Items":
 		for c in list.get_children():
 			c.custom_minimum_size.x = 79

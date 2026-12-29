@@ -394,14 +394,15 @@ func read_book(title: String, rows: Array, mark: String, quick := false) -> void
 	await tw.finished
 	u.queue_free()
 
-## Waits, but a click ends it.
+## Waits, but a click ends it. If you go to the menu meanwhile, it never ends: this bar is thrown away
+## a moment later, and nothing of the old night may go on until then.
 func hold(secs: float) -> void:
+	var tree := get_tree()
 	var e := 0.0
-	while e < secs and not book_skip:
-		await get_tree().process_frame
-		if not is_inside_tree(): # you went to the menu meanwhile
-			return
-		e += get_process_delta_time()
+	while (e < secs and not book_skip) or not is_inside_tree():
+		await tree.process_frame
+		if is_inside_tree():
+			e += get_process_delta_time()
 
 ## Moonshine in your hand: what each thing in the bar does with it.
 func bottle_help(on: bool) -> void:

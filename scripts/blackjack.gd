@@ -37,7 +37,7 @@ func setup(main) -> void:
 		deck.append(c)
 	you_l = _label(Vector3(-0.19, TOP + 0.004, YOU_Z))
 	house_l = _label(Vector3(-0.19, TOP + 0.004, HOUSE_Z))
-	rail_l = _label(Vector3(-0.150, TOP + 0.0015, 0.02)) # inside the circle, between the two totals. No card and no chip lies there
+	rail_l = _label(Vector3(-0.158, TOP + 0.0015, 0.02)) # inside the circle, between the two totals. No card and no chip lies there
 	rail_l.text = "FIRST WIN\nTONIGHT\n+%d SPINS" % Rules.TABLE_SPINS
 	rail_l.pixel_size = 0.00034
 	rail_l.line_spacing = -14
@@ -120,7 +120,7 @@ func rail() -> void:
 	rail_l.visible = m.g.cards_open()
 	var sum := "WITH " + Hud.money(m.g.bj_chip(1))
 	rail_l.text = "FIRST WIN\n%s\n+%d SPINS" % [sum, Rules.TABLE_SPINS]
-	rail_l.pixel_size = 0.00034 * minf(1.0, 11.0 / sum.length())
+	rail_l.pixel_size = 0.00032 * minf(1.0, 11.0 / sum.length())
 	rail_l.modulate = Color(0.30, 0.25, 0.17) if m.g.first_win.has("cards") else Color(0.95, 0.74, 0.36)
 
 func refresh() -> void:

@@ -409,7 +409,7 @@ func paying() -> void:
 
 	# a debt with the lender, a bet with the Gambler, a box
 	for who in ["p_lady", "p_party", "p_fisher"]:
-		g = await fresh(4, 2000.0)
+		g = await fresh(4, 8000.0)
 		g.new_offer()
 		m.save_run()
 		m.people.talk(who)
@@ -418,7 +418,7 @@ func paying() -> void:
 		await until(func(): return not m.busy, 10.0)
 		a = state(g)
 		var job: String = m.people.JOBS[who]
-		ok("the %s did his job" % job, g.met == [job] and g.cash != 2000.0, [g.met, g.cash])
+		ok("the %s did his job" % job, g.met == [job] and g.cash != 8000.0, [g.met, g.cash])
 		if who == "p_lady": await menu()
 		else: await close()
 		await same("after the %s" % job, a)

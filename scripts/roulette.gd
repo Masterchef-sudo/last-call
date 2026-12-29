@@ -1,6 +1,6 @@
 class_name Roulette
 extends Node3D
-## The table in the back. Opens on night 3. Bets sit on "spots": a number, or red, black, even, odd, low, high, d1, d2, d3.
+## The table in the back. Opens on night 2. Bets sit on "spots": a number, or red, black, even, odd, low, high, d1, d2, d3.
 const TOP := 0.838
 const BOARD := Vector2(1.02, 0.76)
 const BX := 0.31
@@ -185,8 +185,8 @@ func total() -> float:
 
 func refresh() -> void:
 	for i in 3:
-		chip_btns[i].text = Hud.money(chip(i))
-		chip_btns[i].add_theme_color_override("font_color", Hud.RED if i == chip_i else Hud.INK)
+		chip_btns[i].text = ("[ %s ]" if i == chip_i else "%s") % Hud.money(chip(i)) # the same sign as at the card table
+		chip_btns[i].add_theme_color_override("font_color", Hud.GOLD if i == chip_i else Hud.INK)
 	spin_btn.text = "Spin (%d)" % m.g.balls
 	for s in stacks:
 		s.queue_free()
@@ -345,46 +345,47 @@ func spin() -> void:
 	m.set_view("wheel", 1.6)
 	m.chat(["No more bets. No more hope.", "Round and round. Like my nephew.", "Do not blow on the ball. It is a health thing."][randi() % 3])
 	await stopped
-	spinning = false
-	await m.wait(1.1)
-	m.set_view("roulette", 1.2)
-	await m.wait(1.1)
+	# the answer comes at once, while you still look at the wheel. The money right after it.
 	var win := 0.0
+	var lost := 0.0
 	for k in bets:
 		if Rules.bet_wins(k, n):
 			win += bets[k] * Rules.bet_pays(k)
-	put_mark(win_mark, str(n), 0.003)
-	var cn := "RAT" if n == 0 else "%d %s" % [n, "RED" if Rules.RED.has(n) else "BLACK"]
+			if String(k).is_valid_int():
+				m.goal("number")
+		else:
+			lost += bets[k]
+	var staked := win_stake(n)
+	var back := floorf(lost * 0.3) if m.g.has("elephant") else 0.0
 	hist.push_front("RAT" if n == 0 else str(n))
 	hist = hist.slice(0, 7)
 	info.text = "  ".join(hist)
-	var lost := 0.0
-	for k in bets:
-		if not Rules.bet_wins(k, n):
-			lost += bets[k]
-	var back := floorf(lost * 0.3) if m.g.has("elephant") else 0.0
-	for k in bets:
-		if Rules.bet_wins(k, n):
-			m.dare_note("red")
-			break
-	big_text(cn, Color("ff6a50") if Rules.RED.has(n) else (Color("7dff8a") if n == 0 else Color("f4ead0")), Vector3(BX, 0.98, -0.22), 1.0)
-	await m.wait(0.9)
+	var cn := "RAT" if n == 0 else "%d %s" % [n, "RED" if Rules.RED.has(n) else "BLACK"]
+	big_text(cn, Color("ff6a50") if Rules.RED.has(n) else (Color("7dff8a") if n == 0 else Color("f4ead0")), Vector3(-0.54, 1.06, -0.10), 0.62)
+	m.play("coin9" if win > 0 else "stop_last", -14 if win > 0 else -8, 1.1)
+	put_mark(win_mark, str(n), 0.003)
+	await m.wait(0.75)
+	spinning = false
+	m.set_view("roulette", 0.7)
+	await m.wait(0.55)
 	if win > 0:
 		big_text("+%s" % Hud.money(win), Color("ffd84a"), Vector3(BX, 0.98, 0.12), 1.3)
 		m.coins.position = to_global(Vector3(BX, 1.0, 0.0))
 		m.coins.amount = 40
 		m.coins.restart()
+		m.dare_note("red")
 	m.g.cash += win + back
 	owed = -1.0
-	for k in bets:
-		if String(k).is_valid_int() and Rules.bet_wins(k, n):
-			m.goal("number")
 	m.g.total_won += win
 	if n == 0 and win == 0:
 		m.play("squeak2", -8, 0.8)
 		m.hud.note("RAT. You lose it all.")
 	elif win > 0:
-		m.play("payout" if win > total() * 2 else "coin4", -5)
+		var straight := win >= staked * 30.0 # one number
+		m.play("payout" if win > total() * 2 else "coin4", 0 if straight else -5)
+		if straight:
+			m.play("win_low", -1)
+			m.party(1.8, "clap")
 		m.hud.bump()
 		m.hud.note("%s.  +%s" % [label(str(n)), Hud.money(win)])
 	else:
@@ -397,14 +398,32 @@ func spin() -> void:
 		var won: bool = Rules.bet_wins(bets.keys()[idx], n)
 		idx += 1
 		var tw := create_tween()
-		tw.tween_property(s, "position", Vector3(s.position.x, TOP, 0.62 if won else -0.42), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.06 * idx)
+		tw.tween_property(s, "position", Vector3(s.position.x, TOP, 0.62 if won else -0.42), 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_delay(0.05 * idx)
 	bets.clear()
-	await m.wait(1.4)
+	await m.wait(0.95)
+	m.fast = false
 	m.coins.position = m.machine_root.position + Vector3(0, 0.62, 0.3)
 	ui.visible = m.view == "roulette"
 	refresh()
 	m.busy = false
 	m.keep_run() # like the machine: a finished ball is in the file
+
+## The chips that stood on the right places.
+func win_stake(n: int) -> float:
+	var s := 0.0
+	for k in bets:
+		if Rules.bet_wins(k, n):
+			s += bets[k]
+	return s
+
+## A click while the ball rolls: it goes on just before it drops, picture and sound together.
+func hurry() -> void:
+	if not spinning:
+		return
+	if tt < T * 0.52:
+		tt = T * 0.52
+		snd.seek(tt)
+	m.fast = true
 
 func big_text(txt: String, col: Color, at: Vector3, sz: float) -> void:
 	var l := Label3D.new()

@@ -213,7 +213,7 @@ func _things() -> void:
 	text("%d / %d found" % [m.save.seen.size(), Rules.TRINKETS.size()], Rect2(400, TOP + 2, 200, 18), Hud.FADED, 12, HORIZONTAL_ALIGNMENT_RIGHT)
 
 const GOODS_TEX: Texture2D = preload("res://assets/tex/goods.png")
-const DAILY := [["Beer", "+1 spin.  Drunk +1"], ["Vodka", "Next win +1x.  Drunk +2"], ["Smokes", "3 smokes. Click a reel: 1 smoke spins it again.  Health -1"], ["Cigar", "Next spin wins.  Health -3.  One a night"], ["Lime", "Health +3.  Drunk -3.  One a night"],
+const DAILY := [["Beer", "+1 spin.  Glass +1"], ["Vodka", "Next win +1x.  Glass +2"], ["Smokes", "3 smokes. Click a reel: 1 smoke spins it again.  Glass +1"], ["Cigar", "Next spin wins.  Glass +3.  One a night"], ["Lime", "Glass -4.  One a night"],
 	["Moonshine", "From your still, night 2.  Drink it: next win +3x.  Machine: 5 lucky spins.  Vince: sleeps, no stealing.  Till: sell it"]]
 
 func _daily() -> void:

@@ -134,7 +134,7 @@ func _process(dt: float) -> void:
 			rat.rotation = Vector3(0.15, t * 5.0, 0)
 			cam.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.15, 1.45)).looking_at(Vector3.ZERO)
 			var bt := int(t * 2.2)
-			if bt != beat and bt < 9:
+			if bt != beat and bt < 3:
 				play.call("squeak1", -16, [1.0, 1.2, 1.5, 1.2][bt % 4])
 			beat = bt
 		3:

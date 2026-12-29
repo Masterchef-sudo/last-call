@@ -54,7 +54,7 @@ func _physics_process(dt: float) -> void:
 func head(dt: float) -> Transform3D:
 	var v := Vector2(velocity.x, velocity.z).length()
 	var old := int(floor(bob / PI))
-	bob += v * dt * 4.6
+	bob += v * dt * 3.2 # 2.4 steps a second at a walk
 	if int(floor(bob / PI)) != old and v > 0.5:
 		stepped.emit()
 	bob_amt = lerpf(bob_amt, clampf(v / speed, 0, 1.3), 1.0 - exp(-9.0 * dt))

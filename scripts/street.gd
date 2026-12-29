@@ -324,7 +324,7 @@ var stop_mat: BaseMaterial3D
 
 ## One car every half a minute or so. Its light runs over the walls through the blinds.
 func live(dt: float, t: float) -> void:
-	hotel.light_energy = 6.0 if fmod(t, 11.0) > 0.35 or int(t * 24.0) % 3 == 0 else 1.0
+	hotel.light_energy = 6.0 if fmod(t, 11.0) > 0.35 or int(t * 24.0) % 3 == 0 or bar.cfg.calm else 1.0
 	stop_mat.emission_texture = STOP_RED if fmod(t, 26.0) < 13.0 else STOP_GREEN
 	passer_t -= dt
 	if passer_t < 0.0:

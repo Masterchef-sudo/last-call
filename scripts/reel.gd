@@ -19,6 +19,8 @@ var fast := false
 var age := 0.0
 const WIND := 0.09 # seconds it winds back
 const RAMP := 0.13 # seconds till full speed
+const BRAKE := 5.5 # how hard it brakes. A smaller number = the last pictures crawl by
+var brake := BRAKE
 
 func setup(m: Array, width: float, smeared: Array) -> void:
 	mats = m
@@ -70,8 +72,9 @@ func rest() -> void:
 		p = round(target)
 
 ## `wait` lets the drums start one after another. A drum first gives way a little, then it runs.
-func start(col: Array, turns: int, spd: float, wait := 0.0) -> void:
+func start(col: Array, turns: int, spd: float, wait := 0.0, brake_ := BRAKE) -> void:
 	rest()
+	brake = brake_
 	age = -wait
 	want = col
 	target = round(p) + turns
@@ -79,18 +82,13 @@ func start(col: Array, turns: int, spd: float, wait := 0.0) -> void:
 	spinning = true
 	placed = false
 
-func slow(f: float, extra: int) -> void:
-	speed *= f
-	if not placed:
-		target += extra
-
 func _process(dt: float) -> void:
 	if spinning:
 		# slow down smoothly over the last faces instead of stopping dead
 		age += dt
 		if age < 0.0:
 			return
-		var v := minf(speed, 2.2 + maxf(0.0, target - p) * 5.5)
+		var v := minf(speed, 2.2 + maxf(0.0, target - p) * brake)
 		if age < WIND:
 			v = -3.2 * sin(age / WIND * PI)
 		else:

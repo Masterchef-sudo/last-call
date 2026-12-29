@@ -1075,6 +1075,25 @@ func settle(col := -1) -> Dictionary:
 		res.dare = note("streak", streak) or (n_lines >= 2 and note("lines")) or (hat_line and note("hat")) or (res.total >= debt_for(night) * 0.5 and note("big"))
 	return res
 
+## Reel `c` (2 to 4) decides something big: the reels before it already show the start of a top line.
+## Two sevens or crowns, three bars or better, or four of anything that pays.
+func tease(c: int) -> bool:
+	if c < 2:
+		return false
+	for li in line_count():
+		var s := -1
+		var ok := true
+		for i in c:
+			var v: int = grid[i][LINES[li][i]]
+			if v == HAT:
+				continue
+			if s < 0:
+				s = v
+			ok = ok and v == s
+		if ok and (s < 0 or PAYING.has(s) and (c == 4 or PAY[s] >= PAY[SEVEN if c == 2 else BULL])):
+			return true
+	return false
+
 ## Spins one reel again for free (Dead Man's Glasses).
 func free_reel(c: int) -> void:
 	var old: Array = grid[c].duplicate()
@@ -1086,10 +1105,17 @@ func near_miss() -> int:
 	var c := near_cell()
 	return -1 if c.is_empty() else int(c[0])
 
+## A line of bars, sevens or crowns was one picture away. Only that is worth the words "so close".
+func near_big() -> bool:
+	return not near_cell().is_empty() and near_sym >= 0 and PAY[near_sym] >= PAY[BULL]
+
+var near_sym := -1 # what the line of near_cell() would have been
+
 ## The one picture that is in the way of the best line: [reel, row], or [].
 func near_cell() -> Array:
 	var best := []
 	var top := 0.0
+	near_sym = -1
 	for li in line_count():
 		if run_on(li).size() > 0:
 			continue
@@ -1101,6 +1127,7 @@ func near_cell() -> Array:
 			grid[c][row] = old
 			if r.size() > 0 and r[1] != RAT and PAY[r[1]] * RUN_X[r[0].size()] > top:
 				top = PAY[r[1]] * RUN_X[r[0].size()]
+				near_sym = r[1]
 				best = [c, row]
 	return best
 

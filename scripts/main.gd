@@ -139,6 +139,7 @@ var env: Environment
 var cfg := { "master": 0.8, "sfx": 0.9, "music": 0.7, "mouse": 0.5, "gfx": 2, "full": true, "vince": 1, "calm": false }
 var fps_t := 0.0
 var fps_n := 0
+var fps_f := 0
 var fps_wait := 6.0
 var said := {}
 var chat_wait := 0.0
@@ -236,6 +237,7 @@ var pi := 0
 var music := AudioStreamPlayer.new()
 var crowd := AudioStreamPlayer.new()
 var rain := AudioStreamPlayer.new()
+var hall_bed := AudioStreamPlayer.new()
 var spin_snd := AudioStreamPlayer.new()
 var bub := AudioStreamPlayer3D.new()
 var heart := AudioStreamPlayer.new()
@@ -291,7 +293,7 @@ func _ready() -> void:
 	cam.near = 0.03
 	add_child(player)
 	player.place(BAR_SPOT, -PI / 2)
-	player.stepped.connect(func(): play("step%d" % randi_range(1, 5), -17, randf_range(0.9, 1.05)))
+	player.stepped.connect(func(): play(("stepc%d" if hall_k() > 0.5 else "step%d") % randi_range(1, 5), -17, randf_range(0.9, 1.05)))
 	add_child(me)
 	me.setup(self)
 	add_child(people)
@@ -311,7 +313,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.g = g
 	hud.blip = func(who): squeak() if who.begins_with("VINCE") else null
-	hud.sfx = play
+	hud.sfx = func(n: String, db: float, pitch: float): play(n, db, pitch, "Sfx")
 	hud.stats.hide()
 	build_title()
 	hud.root.add_child(panels)
@@ -354,7 +356,8 @@ func store_save() -> void:
 		f.store_string(JSON.stringify(save))
 
 func setup_audio() -> void:
-	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "dart", "knock", "bell", "clap", "cheer", "stamp"]:
+	for n in ["spin", "piano", "stop", "payout", "coins", "squeak1", "squeak2", "inhale", "sizzle", "register", "fall", "heart", "cough", "drop", "glass", "lighter", "swallow1", "swallow2", "swallow3", "pop", "slosh", "lever", "click", "coin1", "coin4", "coin9", "step1", "step2", "step3", "step4", "step5", "whoosh", "creak", "cards", "chips", "dart", "knock", "bell", "clap", "cheer", "stamp",
+			"stop_last", "win_low", "stepc1", "stepc2", "stepc3", "stepc4", "stepc5"]:
 		sfx[n] = load("res://assets/sfx/%s.ogg" % n)
 		for i in range(2, int(TAKES.get(n, 1)) + 1):
 			sfx["%s_%d" % [n, i]] = load("res://assets/sfx/%s_%d.ogg" % [n, i])
@@ -362,9 +365,8 @@ func setup_audio() -> void:
 		AudioServer.remove_bus(1)
 	AudioServer.add_bus(1)
 	AudioServer.set_bus_name(1, "Sfx")
-	for i in 12:
+	for i in 20:
 		var p := AudioStreamPlayer.new()
-		p.bus = "Sfx"
 		add_child(p)
 		players.append(p)
 	AudioServer.add_bus(2)
@@ -372,14 +374,6 @@ func setup_audio() -> void:
 	var lp := AudioEffectLowPassFilter.new()
 	lp.cutoff_hz = 9000
 	AudioServer.add_bus_effect(2, lp)
-	for a in [[crowd, "crowd", -22.0], [rain, "rain", -60.0]]:
-		var s: AudioStreamOggVorbis = load("res://assets/sfx/%s.ogg" % a[1])
-		s.loop = true
-		a[0].stream = s
-		a[0].volume_db = a[2]
-		a[0].bus = "Music" if a[0] == crowd else "Sfx"
-		add_child(a[0])
-		a[0].play()
 	# the radio: old records, far away, with quiet between them
 	AudioServer.add_bus(3)
 	AudioServer.set_bus_name(3, "Radio")
@@ -389,19 +383,48 @@ func setup_audio() -> void:
 	rv.wet = 0.12
 	rv.dry = 0.95
 	AudioServer.add_bus_effect(3, rv)
+	# what happens in the room sounds like the room you stand in, the quiet bed under it too (both hang on "Effects")
+	AudioServer.add_bus(4)
+	AudioServer.set_bus_name(4, "Room")
+	AudioServer.set_bus_send(4, "Sfx")
+	var rr := AudioEffectReverb.new()
+	rr.dry = 1.0
+	rr.hipass = 0.15
+	rr.spread = 0.8
+	AudioServer.add_bus_effect(4, rr)
+	AudioServer.add_bus(5)
+	AudioServer.set_bus_name(5, "Bed")
+	AudioServer.set_bus_send(5, "Sfx")
+	var bl := AudioEffectLowPassFilter.new()
+	bl.cutoff_hz = 9000
+	AudioServer.add_bus_effect(5, bl)
+	while AudioServer.get_bus_effect_count(0) > 0: # the scene may start again, the master bus stays
+		AudioServer.remove_bus_effect(0, 0)
+	var lim := AudioEffectHardLimiter.new()
+	lim.ceiling_db = -1.0
+	lim.release = 0.12
+	AudioServer.add_bus_effect(0, lim)
+	for a in [[crowd, "crowd"], [hall_bed, "bed_hall"], [rain, "rain"]]:
+		var s: AudioStreamOggVorbis = load("res://assets/sfx/%s.ogg" % a[1])
+		s.loop = true
+		a[0].stream = s
+		a[0].volume_db = -60.0
+		a[0].bus = "Bed"
+		add_child(a[0])
+		a[0].play(randf() * 20.0)
 	music.bus = "Radio"
 	music.volume_db = MUSIC_DB
 	add_child(music)
-	music.finished.connect(func(): radio_gap = randf_range(6.0, 20.0))
+	music.finished.connect(func(): radio_gap = randf_range(GAP.x, GAP.y))
 	sfx["spin"].loop = true
 	spin_snd.stream = sfx["spin"]
-	spin_snd.volume_db = -13
-	spin_snd.bus = "Sfx"
+	spin_snd.volume_db = -15
+	spin_snd.bus = "Room"
 	add_child(spin_snd)
 	sfx["heart"].loop = true
 	heart.stream = sfx["heart"]
-	heart.volume_db = -4
-	heart.bus = "Sfx"
+	heart.volume_db = -5
+	heart.bus = "Room"
 	add_child(heart)
 	bub.stream = sfx["drop"]
 	bub.bus = "Sfx"
@@ -412,15 +435,16 @@ func setup_audio() -> void:
 	add_child(bub)
 
 ## How many recordings there are of the sounds you hear most: coin1, coin1_2, coin1_3...
-const TAKES := { "stop": 4, "click": 4, "lever": 4, "cards": 4, "chips": 4, "coin1": 3, "coin4": 4, "coin9": 3, "squeak2": 4 }
+const TAKES := { "stop": 6, "payout": 3, "click": 4, "lever": 4, "cards": 4, "chips": 4, "coin1": 3, "coin4": 4, "coin9": 3, "squeak2": 4 }
 var last_take := {}
 
 ## A different recording than the last time.
 func take(n: String) -> String:
-	if n.begins_with("step"):
-		if n == last_take.get("step", ""):
-			n = "step%d" % (int(n.right(1)) % 5 + 1)
-		last_take["step"] = n
+	if n.begins_with("step") or n.begins_with("swallow"): # five steps, three gulps: only never the same one twice
+		var fam := n.left(-1)
+		if n == last_take.get(fam, ""):
+			n = fam + str(int(n.right(1)) % (3 if fam == "swallow" else 5) + 1)
+		last_take[fam] = n
 		return n
 	var k: int = TAKES.get(n, 1)
 	if k < 2:
@@ -429,7 +453,13 @@ func take(n: String) -> String:
 	last_take[n] = i
 	return n if i == 0 else "%s_%d" % [n, i + 1]
 
-func play(n: String, db := -6.0, pitch := 1.0) -> void:
+## The recordings of one sound are not equally loud. This makes them so (measured, dB).
+const TRIM := { "lever": 1.6, "lever_2": -1.6, "lever_3": 2.0, "lever_4": -1.9, "cards": 0.5, "cards_2": -0.8, "cards_3": 1.5, "cards_4": -1.2,
+	"coin4": -0.7, "coin4_2": 1.0, "coin4_3": 1.3, "coin4_4": -1.6, "coin9": 2.9, "coin9_2": -0.8, "coin9_3": -2.1,
+	"step1": 1.3, "step2": 1.7, "step3": 0.4, "step4": -2.5, "step5": -0.9 }
+
+## `bus`: "Room" for everything that happens in the bar, "Sfx" (dry) for the menus.
+func play(n: String, db := -6.0, pitch := 1.0, bus := "Room") -> void:
 	# a free player first, so that a long sound is not cut
 	for i in players.size():
 		if not players[pi].playing:
@@ -437,8 +467,10 @@ func play(n: String, db := -6.0, pitch := 1.0) -> void:
 		pi = (pi + 1) % players.size()
 	var p := players[pi]
 	pi = (pi + 1) % players.size()
-	p.stream = sfx[take(n)]
-	p.volume_db = db
+	var f := take(n)
+	p.stream = sfx[f]
+	p.bus = bus
+	p.volume_db = db + TRIM.get(f, 0.0) + randf_range(-1.0, 0.5)
 	p.pitch_scale = pitch * randf_range(0.97, 1.03)
 	p.play()
 
@@ -2122,14 +2154,19 @@ func watch_fps(dt: float) -> void:
 	if fps_wait > 0:
 		return
 	fps_t += dt
+	fps_f += 1
 	if fps_t > 5.0:
+		var mean := fps_f / fps_t # the mean of 5 seconds, not one number from one bad moment
+		var goal_ := minf(60.0, DisplayServer.screen_get_refresh_rate() if DisplayServer.screen_get_refresh_rate() > 0.0 else 60.0)
 		fps_t = 0.0
+		fps_f = 0
 		fps_n += 1
-		if Engine.get_frames_per_second() < 50 and int(cfg.gfx) > 0:
+		if mean < goal_ * 0.8 and int(cfg.gfx) > 0:
 			cfg.gfx = int(cfg.gfx) - 1
 			apply_cfg()
 			store_save()
 			fps_wait = 2.0
+			hud.note("Graphics: %s, so the game runs well." % ["low", "medium", "high"][int(cfg.gfx)], 4.0)
 
 ## A spin that turns counts, also when you leave. So the button waits for it (never longer than 20 seconds).
 func spin_end(b: Button) -> void:
@@ -2359,16 +2396,30 @@ func reset_night_things() -> void:
 
 ## Piano with drums, bass, cello, accordion or guitar. Dark, not sleepy. One song at a time, never two.
 const SONGS := {
-	"p_tango": "Tango de Manzana", "p_spy": "Spy Groove", "p_cards": "Five Card Shuffle", "p_kool": "Kool Kats",
-	"p_danse": "Danse of Questionable Tuning", "p_cumbia": "No Frills Cumbia", "p_unity": "Unity", "p_figure": "As I Figure",
+	"p_tango": "Tango de Manzana", "p_spy": "Spy Groove", "p_cards": "Five Card Shuffle",
+	"p_danse": "Danse of Questionable Tuning", "p_cumbia": "No Frills Cumbia", "p_unity": "Unity",
 }
 ## These come first when it looks bad for you.
 const TENSE := ["p_unity", "p_danse", "p_spy", "p_cumbia"]
 const MUSIC_DB := -9.0
+const GAP := Vector2(30.0, 70.0) # seconds of quiet between two songs. The room gets a little louder meanwhile
 var radio_tw: Tween
+
+## 0 = you are in the pub, 1 = in the casino hall.
+func hall_k() -> float:
+	return clampf(-1.1 - cam.global_position.z, 0.0, 1.0)
 
 func radio(dt: float) -> void:
 	rain.volume_db = lerpf(rain.volume_db, rain_db(cam.global_position), minf(1.0, dt * 2.5))
+	var hk := hall_k()
+	var up := 0.0 if music.playing else 5.0
+	var k := minf(1.0, dt * 1.5)
+	crowd.volume_db = lerpf(crowd.volume_db, lerpf(-20.0, -36.0, hk) + up, k)
+	hall_bed.volume_db = lerpf(hall_bed.volume_db, lerpf(-40.0, -21.0, hk) + up, k)
+	var rr: AudioEffectReverb = AudioServer.get_bus_effect(4, 0)
+	rr.room_size = lerpf(0.30, 0.55, hk)
+	rr.damping = lerpf(0.70, 0.55, hk)
+	rr.wet = lerpf(0.05, 0.10, hk)
 	if music.playing:
 		return
 	radio_gap -= dt
@@ -2380,7 +2431,7 @@ func rain_db(at: Vector3) -> float:
 	if at.z < -1.6:
 		return lerpf(-28.0, -34.0, clampf((-1.6 - at.z) / 5.0, 0.0, 1.0))
 	var d := minf(absf(at.x + 1.96), absf(6.12 - at.z))
-	return lerpf(-14.0, -26.0, clampf(d / 5.0, 0.0, 1.0))
+	return lerpf(-14.0, -22.0, clampf(d / 5.0, 0.0, 1.0))
 
 func in_trouble() -> bool:
 	return in_run and (g.night >= 6 or g.debt > 0 and g.spins <= 3 and g.cash < g.debt * 0.5)
@@ -2403,7 +2454,7 @@ func next_song() -> void:
 				i = k
 				break
 	radio_now = radio_list.pop_at(i)
-	radio_gap = randf_range(6.0, 20.0)
+	radio_gap = randf_range(GAP.x, GAP.y)
 	if radio_tw:
 		radio_tw.kill()
 	radio_tw = create_tween()
@@ -2735,7 +2786,7 @@ func pull() -> void:
 		return
 	busy = true
 	clear_lines()
-	play("lever", -3)
+	play("lever", -7)
 	var tw := create_tween()
 	fast = Input.is_physical_key_pressed(KEY_SPACE) and held > 0.35
 	var down := 0.06 if fast else 0.17
@@ -2753,16 +2804,21 @@ func pull() -> void:
 	bulb_mode = 1
 	# the drums let go when the lever hits the bottom, one after another
 	await wait(down)
-	play("knock", -20, 1.5)
-	spin_snd.play()
+	drums_on()
+	# The pictures are known before the drums turn. A drum that decides something big gets a longer way
+	# and brakes slowly, so you can follow the last pictures. All drums after it wait for it.
+	var more := 0
+	var hot_reel := 9
 	for c in Rules.COLS:
-		reels[c].start(g.grid[c], (7 + c * 3) if fast else (9 + c * 5), 40.0 if fast else 36.0, c * (0.0 if fast else 0.03))
+		var hot_ := g.tease(c)
+		if hot_:
+			more += 4 if fast else 13
+			hot_reel = mini(hot_reel, c)
+		reels[c].start(g.grid[c], ((7 + c * 3) if fast else (9 + c * 5)) + more, 40.0 if fast else 36.0, c * (0.0 if fast else 0.03), (4.5 if fast else 2.8) if hot_ else Reel.BRAKE)
 	for c in Rules.COLS:
-		if c >= 2 and tease(c):
-			if not heart.playing:
-				heart.play()
+		if c == hot_reel:
+			heart.play()
 			bulb_mode = 2
-			reels[c].slow(0.5, 4)
 		if reels[c].spinning:
 			await reels[c].landed
 			stop_fx(c)
@@ -2772,26 +2828,17 @@ func pull() -> void:
 	await resolve(-1)
 	keep_run()
 
-## True when the reels before this one already show something good on a line.
-func tease(c: int) -> bool:
-	for li in g.line_count():
-		var l: Array = Rules.LINES[li]
-		var s := -1
-		var ok := true
-		for i in c:
-			var v: int = g.grid[i][l[i]]
-			if v == Rules.HAT:
-				continue
-			if s < 0:
-				s = v
-			ok = ok and v == s
-		if ok and (s in [Rules.BULL, Rules.SEVEN, Rules.CUP, -1] or c >= 3 and Rules.PAYING.has(s)):
-			return true
-	return false
+## The noise of the drums starts at another place every time, or you hear the same second again and again.
+func drums_on() -> void:
+	spin_snd.pitch_scale = randf_range(0.95, 1.05)
+	spin_snd.play(randf() * 3.0)
 
-## Every reel stops a little higher than the one before.
+## Every reel stops a little higher than the one before, the last one is the heaviest.
 func stop_fx(c := 2) -> void:
-	play("stop", -7, 0.88 + c * 0.06)
+	if c == 4:
+		play("stop_last", -6)
+	else:
+		play("stop", -8, 0.94 + c * 0.04)
 	shake = maxf(shake, 0.25)
 
 func clear_lines() -> void:
@@ -2821,7 +2868,7 @@ func shade_losers(lines: Array) -> void:
 ## One picture was in the way. It blinks if you have a smoke to change it.
 func near_flash() -> void:
 	var c := g.near_cell()
-	if c.is_empty() or g.cigs <= 0:
+	if c.is_empty() or g.cigs <= 0 or cfg.calm:
 		return
 	var q: MeshInstance3D = cells[c[0]][c[1]]
 	var seq := win_seq
@@ -2840,7 +2887,7 @@ func near_flash() -> void:
 func party(secs: float, crowd := "") -> void:
 	party_t = maxf(party_t, secs)
 	if crowd != "":
-		play(crowd, -13)
+		play(crowd, -7 if crowd == "cheer" else -9)
 	people.cheer(cam.global_position - Vector3(0, 0.1, 0), crowd != "")
 	duck(-9.0, secs)
 
@@ -2857,7 +2904,7 @@ func duck(db: float, secs: float) -> void:
 ## Two spins to go. The bell rings and the lamps blink, like in any pub.
 func last_call() -> void:
 	bell_rang = true
-	play("bell", -7)
+	play("bell", -12)
 	led_t = "LAST CALL"
 	idle_t = t + 3.0
 	duck(-12.0, 1.6)
@@ -2871,7 +2918,23 @@ func last_call() -> void:
 		tw.tween_property(self, "lamp_dip", 1.0, 0.45)
 		tw.tween_interval(0.25)
 
+## A click or Space while the game shows what you got: everything goes on faster.
+var showing := false
+func hurry() -> bool:
+	if not showing:
+		return false
+	fast = true
+	count_skip = true
+	return true
+
 func resolve(col: int) -> void:
+	var was_fast := fast
+	showing = true
+	await show_result(col)
+	showing = false
+	fast = was_fast
+
+func show_result(col: int) -> void:
 	var before := g.cash
 	var best0: float = g.stats.best
 	tray.tidy()
@@ -2891,7 +2954,7 @@ func resolve(col: int) -> void:
 		var cn := 0
 		for c in res.combos:
 			led_t = c[0]
-			play("coin9", -7, 0.9 + cn * 0.14)
+			play("coin9", -12 + minf(cn, 4) * 1.5, 0.9 + cn * 0.14)
 			shake = minf(0.8, 0.2 + 0.12 * cn)
 			await wait(0.34)
 			led_t = Hud.times(c[1])
@@ -2902,12 +2965,14 @@ func resolve(col: int) -> void:
 		var size: float = res.total / maxf(1.0, g.debt_for(g.night))
 		# later the debts are so big that only your own record counts
 		var record: bool = g.night > 1 and best0 > 0.0 and res.total > best0 and (size >= 0.15 or g.night > 5)
-		var big: bool = size >= 0.5 or res.jackpot > 0.0 or record
-		var huge: bool = size >= 1.5 or res.jackpot > 0.0
+		# the first debt is tiny, half of it is not a big win yet
+		var big: bool = size >= (1.0 if g.night == 1 else 0.5) or res.jackpot > 0.0 or record
+		var huge: bool = size >= (3.0 if g.night == 1 else 1.5) or res.jackpot > 0.0
 		if res.jackpot > 0.0:
 			await jackpot_show(res.jackpot)
 		if big:
 			pop(5, "HUGE WIN" if huge else ("NEW BEST" if record else "BIG WIN"), Vector3(0, WINDOW_Y + 0.185, 0.09), Color("ffd24a") if huge else Color("ffe9b0"), 1.5 if huge else 1.15)
+			play("win_low", 3 if res.jackpot > 0.0 else (1 if huge else -3))
 			party(4.0 if huge else 1.8, "cheer" if huge else ("clap" if size >= 1.0 or record else ""))
 		g.cash = before
 		if big: # first the pictures, then the money: look down where the coins come out
@@ -2915,16 +2980,17 @@ func resolve(col: int) -> void:
 			paying = true
 			glance("payout", 0.45)
 			await wait(0.15)
-			play("payout", -1) # the coins are heard while they fall, not after
+			play("payout", 4 if res.jackpot > 0.0 else (2 if huge else 0)) # the coins are heard while they fall, not after
 			if huge:
-				play("coins", -3, 1.05)
+				play("coins", 0, 1.05)
+				get_tree().create_timer(0.9).timeout.connect(func(): play("payout", 0 if res.jackpot > 0.0 else -3, 0.94))
 		await count_up(res.total, clampf(0.35 + size * 1.6, 0.35, 2.6 if huge else 1.9))
 		g.cash = after
 		hud.bump()
 		if g.limited:
 			hud.note("Max win tonight: %s." % Hud.money(g.limit()))
 		if big:
-			play("coin9", -4, 1.35)
+			play("coin9", -9, 1.35)
 			chat(Lines.BIG[randi() % Lines.BIG.size()].replace("%d", str(g.night)))
 			shake = 0.8
 			flash(0.8)
@@ -2948,15 +3014,15 @@ func resolve(col: int) -> void:
 		await wait(0.2)
 	else:
 		win_run = 0
-		led_t = ["NOTHING", "AGAIN", "NOPE"][randi() % 3] if g.near_miss() < 0 else "SO CLOSE"
+		led_t = "SO CLOSE" if g.near_big() else ["NOTHING", "AGAIN", "NOPE"][randi() % 3]
 		if g.limited:
 			led_t = "MAX"
 			hud.note("Max win tonight: %s." % Hud.money(g.limit()))
 		elif res.get("old", false):
 			led_t = "PAID"
 			hud.note("This line is already paid. Only a better line pays more.", 4.0)
-		elif led_t == "SO CLOSE":
-			near_flash()
+		else:
+			near_flash() # shows which drum a smoke would help, that is a hint and not a drama
 		await wait(0.1)
 	true_cash = -1.0
 	if res.dare:
@@ -2967,7 +3033,9 @@ func resolve(col: int) -> void:
 	if res.get("duck_stop", false):
 		hud.note("The ducks are tired. No more free spins tonight.", 3.5)
 	if res.spins > 0:
-		play("coin9", -5, 1.2)
+		if res.dare:
+			await wait(0.25)
+		play("coin9", -10, 1.2)
 		pop(4, "+%d SPIN%s" % [res.spins, "" if res.spins == 1 else "S"], Vector3(0, 0.0, 0.09), Color("8fd0ff"), 0.8)
 		await wait(0.7)
 	if res.has("again"):
@@ -2981,7 +3049,7 @@ func resolve(col: int) -> void:
 		await reels[c2].landed
 		stop_fx()
 		await wait(0.15)
-		await resolve(c2)
+		await show_result(c2)
 		return
 	bulb_mode = 0
 	idle_t = t + 2.2
@@ -2989,7 +3057,7 @@ func resolve(col: int) -> void:
 	paying = false
 	set_view("machine", 0.6)
 	if res.bet > 0:
-		play("coin9", -4, 1.3)
+		play("coin9", -9, 1.3)
 		hud.note("Bet won. +%s" % Hud.money(res.bet))
 		hud.bump()
 	if res.stolen > 0:
@@ -3026,6 +3094,7 @@ func count_up(total: float, secs: float) -> void:
 	var dur := secs * (0.45 if fast else 1.0) * (0.3 if auto else 1.0)
 	var e := 0.0
 	var tick := 0.0
+	var loud := clampf((secs - 0.35) / 1.5, 0.0, 1.0) # a small win ticks slowly and quietly
 	while e < dur and not count_skip:
 		var dt := get_process_delta_time()
 		e += dt
@@ -3035,8 +3104,8 @@ func count_up(total: float, secs: float) -> void:
 		led_t = Hud.money(total * k)
 		g.cash = start + total * k
 		if tick <= 0.0:
-			tick = 0.055
-			play("coin1", -13, 0.9 + k * 0.7 + minf(0.4, win_run * 0.05))
+			tick = lerpf(0.11, 0.062, loud)
+			play("coin1", lerpf(-15.0, -11.0, loud), 0.9 + k * 0.7 + minf(0.4, win_run * 0.05))
 		await get_tree().process_frame
 	counting = false
 	led_t = Hud.money(total)
@@ -3049,7 +3118,7 @@ func flash(v: float) -> void:
 func jackpot_show(v: float) -> void:
 	for i in 6:
 		led_t = "JACKPOT" if i % 2 == 0 else Hud.money(v)
-		play("register", -8, 0.9 + i * 0.08)
+		play("register", -9 + i * 1.2, 0.9 + i * 0.08)
 		bulb_mode = 2 + i % 2
 		shake = 0.6
 		await wait(0.24)
@@ -3068,7 +3137,7 @@ func double_up() -> void:
 	var gap := 0.06
 	for i in 11:
 		led_t = ["DOUBLE", "NOTHING"][i % 2]
-		play("stop", -12, 1.0 + (i % 2) * 0.25)
+		play("stop", -14, 1.0 + (i % 2) * 0.25)
 		await wait(gap)
 		gap *= 1.17
 	var had := g.last_win
@@ -3102,7 +3171,9 @@ func double_up() -> void:
 func show_thieves(res: Dictionary) -> void:
 	await show_line([res.rat_line, Rules.RAT, -res.stolen], 0)
 	led_t = "-%s" % Hud.money(res.stolen)
-	play("squeak2", -18, 0.8)
+	play("squeak2", -9, 0.8)
+	for i in 4: # your coins roll away
+		get_tree().create_timer(0.12 + i * 0.09).timeout.connect(func(): play("coin1", -15 - i * 2, 1.25 - i * 0.15))
 	shake = 0.8
 	await wait(0.9)
 
@@ -3121,7 +3192,7 @@ func show_line(l: Array, n: int) -> void:
 		b.material_override.albedo_color = col
 		b.material_override.emission = col
 		get_tree().create_timer(c * 0.04).timeout.connect(func(): b.visible = true)
-	play("coin4" if l[2] > 0 else "knock", -6, 1.0 + minf(n, 8) * 0.10)
+	play("coin4" if l[2] > 0 else "knock", -7, 1.0 + minf(n, 8) * 0.10)
 	for i in cs.size():
 		var q: MeshInstance3D = cells[cs[i][0]][cs[i][1]]
 		q.material_override.albedo_color = col
@@ -3129,7 +3200,7 @@ func show_line(l: Array, n: int) -> void:
 		q.scale = Vector3.ONE * 1.25
 		tw.tween_property(q, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(i * 0.05)
 		if cs.size() >= 4:
-			get_tree().create_timer(i * 0.07).timeout.connect(func(): play("coin9", -12, 0.9 + i * 0.14))
+			get_tree().create_timer(i * 0.07).timeout.connect(func(): play("coin9", -17, 0.9 + i * 0.14))
 	var last: Array = cs[-1]
 	if l[2] != 0:
 		pop(n % 5, ("+%s" if l[2] > 0 else "-%s") % Hud.money(absf(l[2])), Vector3((last[0] - 2) * CW, WINDOW_Y + (1 - last[1]) * 0.095, 0.05), col.lightened(0.35), 0.62 if cs.size() < 5 else 0.95)
@@ -3159,7 +3230,7 @@ func dare_win() -> void:
 	run_cheese += 2
 	store_save()
 	hud.bump()
-	play("coin9", -4, 1.3)
+	play("coin9", -9, 1.3)
 	hud.note("Bonus done!  +%s, +2 cheese" % Hud.money(g.dare_prize()), 4.5)
 
 func dare_note(what: String, n := 1) -> void:
@@ -3217,7 +3288,7 @@ func smoke(c: int) -> void:
 	dare_note("smoke")
 	if g.drunk >= g.blackout_at() - 3:
 		play("cough", -6)
-	spin_snd.play()
+	drums_on()
 	bulb_mode = 1
 	reels[c].start(g.grid[c], 24, 26.0)
 	await reels[c].landed
@@ -3301,7 +3372,7 @@ func good_desc(k: String) -> String:
 		return "Only one a night."
 	var d: String = GOODS[k][1]
 	if k == "beer" and g.has("goblet"):
-		d = "+2 spins.  You get a bit drunk."
+		d = "+2 spins.  Glass +1"
 	if k in ["beer", "vodka"] and g.drunk + (1 if k == "beer" else 2) >= g.blackout_at():
 		d += "   YOU WILL PASS OUT"
 	return d
@@ -3757,7 +3828,7 @@ func paid_line() -> String:
 func deal() -> void:
 	to_vince()
 	var best := g.dearest()
-	var r := await hud.ask("VINCE", "One time. I take your money%s, and I hit you a little. Health -%d. Tomorrow you owe %d%% more. No free item." % ["" if best == "" else ", your %s" % Rules.TRINKETS[best][0].to_lower(), Rules.DEAL_HEALTH, int(Rules.DEAL_HIKE * 100)], ["NO", "DEAL"])
+	var r := await hud.ask("VINCE", "One time. I take your money%s, and I hit you a little. Glass +%d. Tomorrow you owe %d%% more. No free item." % ["" if best == "" else ", your %s" % Rules.TRINKETS[best][0].to_lower(), Rules.DEAL_HEALTH, int(Rules.DEAL_HIKE * 100)], ["NO", "DEAL"])
 	if r == 0:
 		busy = false
 		return
@@ -3952,14 +4023,15 @@ func win_deed() -> void:
 func walk_out() -> void:
 	drop_run()
 	run_over = true
-	await finish("THE BAR IS YOURS" if save.owner else "YOU WON", "Night %d.  %s.  %d / 5 keys." % [g.night, Hud.money(g.cash), mini(int(save.asc), 5)])
+	await finish("THE BAR IS YOURS" if save.owner else "YOU WON", "Night %d.  %s.  %d / 5 keys." % [g.night, Hud.money(g.cash), mini(int(save.asc), 5)], "", true)
 
 func show_deed(pop_last := false) -> void:
 	for i in deed.size():
 		deed[i].visible = i < int(save.asc)
 	var k := int(save.asc) - 1
 	if pop_last and k >= 0 and k < deed.size():
-		play("payout", -6)
+		play("payout", 2)
+		play("win_low", 0)
 		var s: Vector3 = deed[k].scale
 		deed[k].scale = s * 2.4
 		create_tween().tween_property(deed[k], "scale", s, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -4036,10 +4108,16 @@ func lose_tip() -> String:
 		return "Items work in pairs. Look for \"Best with\" in the menu."
 	return "Pay a part early. Rats can not steal it from the till."
 
-func finish(a: String, b: String, tipline := "") -> void:
+func finish(a: String, b: String, tipline := "", won := false) -> void:
 	save.top = maxf(float(save.get("top", 0.0)), g.stats.best)
 	store_save()
-	play("fall", -6)
+	if won:
+		play("cheer", -7)
+		play("payout", 2)
+		play("win_low", 1)
+	else:
+		play("fall", -6)
+	duck(-14.0, 600.0) # the last page is quiet
 	in_run = false
 	drop_bottle()
 	hud.stats.hide()
@@ -4087,6 +4165,7 @@ func finish(a: String, b: String, tipline := "") -> void:
 	hud.g = g
 	refresh()
 	post.set_shader_parameter("dark", 0.0)
+	duck(0.0, 0.0)
 	busy = true
 	doom = false
 	gloom = 0.0
@@ -4260,8 +4339,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if pause_ui.visible or panels.visible or test.visible:
 		return
-	if (counting or hud.book_on) and e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey and e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_E]):
-		count_skip = true
+	if (showing or hud.book_on or rou.spinning) and not hud.speech.visible and e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey and e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_E]):
+		if rou.spinning:
+			rou.hurry()
+		hurry()
 		hud.book_skip = true
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -4427,7 +4508,7 @@ func update_hover() -> void:
 		hud.tip("%s  pays %d to 1" % [rou.label(rou.hover_spot), Rules.bet_pays(rou.hover_spot) - 1], "Bet %s.  Limit %s." % [Hud.money(rou.chip(rou.chip_i)), Hud.money(g.table_max())])
 	elif hover_reel >= 0:
 		if g.cigs > 0:
-			hud.tip("SMOKE ONE", "This reel spins again. Only new or better lines pay.\n" + ("Health -1" if g.free_smokes <= 0 else "This one does not hurt."))
+			hud.tip("SMOKE ONE", "This reel spins again. Only new or better lines pay.\n" + ("Glass +1" if g.free_smokes <= 0 else "This one is free: glass +0"))
 		else:
 			hud.tip("NO SMOKES", "The bar sells them.")
 	else:
@@ -4503,13 +4584,15 @@ func _process(dt: float) -> void:
 		spin_snd.stop()
 		heart.stop()
 		refresh()
-	(AudioServer.get_bus_effect(2, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(9000, 1400, drunk_vis)
+	# the record player stands in the pub: from the hall you hear it through the door
+	(AudioServer.get_bus_effect(2, 0) as AudioEffectLowPassFilter).cutoff_hz = minf(lerpf(9000, 1400, drunk_vis), lerpf(9000, 2600, hall_k()))
+	(AudioServer.get_bus_effect(5, 0) as AudioEffectLowPassFilter).cutoff_hz = lerpf(9000, 1500, drunk_vis)
 	# camera life
 	shake = move_toward(shake, 0.0, dt * 1.6)
 	var sway := 0.0015 + drunk_vis * 0.018
-	var jolt := 0.0 if cfg.calm else 0.006
-	cam.h_offset = sin(t * 0.9) * sway + randf_range(-1, 1) * shake * jolt
-	cam.v_offset = cos(t * 0.7) * sway * 0.7 + randf_range(-1, 1) * shake * jolt
+	var jolt := 0.0 if cfg.calm else 0.0085 * shake * shake # a wave, the same at every frame rate
+	cam.h_offset = sin(t * 0.9) * sway + sin(t * 51.0) * jolt
+	cam.v_offset = cos(t * 0.7) * sway * 0.7 + sin(t * 69.0 + 1.0) * jolt
 	outline_live(dt)
 	# lights
 	party_t = maxf(0.0, party_t - dt)
@@ -4528,8 +4611,8 @@ func _process(dt: float) -> void:
 	match bulb_mode:
 		0: k = 1.0 + 0.06 * sin(t * 1.7)
 		1: k = 0.75
-		2: k = 1.5 if cfg.calm or int(t * 7.0) % 2 == 0 else 0.6
-		3: k = 1.9 if cfg.calm or int(t * 12.0) % 2 == 0 else 1.0
+		2: k = 1.5 if cfg.calm or int(t * 5.0) % 2 == 0 else 0.6 # at most 2.5 flashes a second
+		3: k = 1.9 if cfg.calm or int(t * 5.0) % 2 == 0 else 1.0
 	top_mat.emission_energy_multiplier = lerpf(top_mat.emission_energy_multiplier, 0.55 * k, minf(1.0, dt * 22.0))
 	candle.emission_energy_multiplier = lerpf(candle.emission_energy_multiplier, 0.35 if bulb_mode < 2 else 2.4 * k - 1.0, minf(1.0, dt * 18.0))
 	candle_l.light_energy = candle.emission_energy_multiplier * 0.7
